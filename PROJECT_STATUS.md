@@ -4,7 +4,7 @@ _Last updated: 2026-12-20_
 
 ## Current phase
 
-**Phase 2 (LLM gateway): complete, except live provider verification (needs API keys).**
+**Phase 2 (LLM gateway): complete. Gemini verified live; xAI and Mistral blocked on account issues (below).**
 Next: **Phase 3 (Agent framework).**
 
 ## Environment (verified)
@@ -49,13 +49,20 @@ AI budget ($5/business/month). Don't deploy before the MVP works locally.
   gateway refuses calls once the DB-recorded budget is spent, provider status hides keys.
 * `next build` passes.
 
+## Live provider check (2026-12-20, `npm run llm:smoke`)
+
+| Provider | Key | Model ids | Live call |
+|---|---|---|---|
+| Gemini | ✅ | ✅ all 3 exist | ✅ plain call (flash-lite) and structured JSON reasoning call (3.6-flash, ~870 output tokens incl. thinking, ≈$0.007) |
+| Mistral | ✅ valid (models listed) | ✅ fixed to `mistral-small-2603`, `mistral-medium-2604` (no "large" model offered) | ❌ "You need a subscription to access this API" (`billing_no_api_budget_configured`). Owner must activate a plan in the Mistral console. Gateway classified it as `quota` correctly |
+| xAI | ❌ rejected on both `api.x.ai` and `api.grok.com` | not checked | not run. The configured value doesn't start with `xai-`, so it is likely not an xAI key |
+
+Observed: xAI reports a bad key as HTTP 400 `invalid-argument` (not 401); the classifier maps it to `auth` correctly.
+
 ## Not verified
 
-* **No live provider call has been made.** No API keys are configured. The adapters follow
-  the providers' current docs, but several details couldn't be confirmed there:
-  Gemini error bodies, xAI Responses API base URL (`api.grok.com` per docs examples) and
-  error format, and exact Mistral model ids. Run `npm run llm:smoke` (then `-- --call`)
-  after adding keys.
+* xAI adapter (Responses API request/response shape) — needs a valid key.
+* Mistral chat completion response parsing against the live API — needs an active plan.
 * **Prices** in `packages/llm-gateway/src/models.js` are estimates from mixed sources
   (higher figure used where they disagree). All costs shown are estimates.
 
