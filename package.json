@@ -20,15 +20,21 @@
     "db:seed": "npm run seed -w @nexora/database",
     "db:test:prepare": "node scripts/with-env.js TEST npm run migrate:deploy -w @nexora/database",
     "test": "npm run test --workspaces --if-present",
-    "test:unit": "npm run test -w @nexora/security -w @nexora/shared",
+    "test:unit": "npm run test -w @nexora/security -w @nexora/shared -w @nexora/llm-gateway",
     "test:integration": "npm run test -w @nexora/api",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "worker:ping": "node scripts/ping-worker.js"
+    "worker:ping": "node scripts/ping-worker.js",
+    "llm:smoke": "node scripts/llm-smoke.js"
   },
   "allowScripts": {
     "@prisma/client@6.19.3": true,
     "prisma@6.19.3": true,
     "@prisma/engines@6.19.3": true
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0"
   }
 }

@@ -3,7 +3,6 @@ import { Prisma } from '@nexora/database';
 
 /** @param {any} logger */
 export function errorHandler(logger) {
-  // eslint-disable-next-line no-unused-vars
   return (err, req, res, _next) => {
     let status = 500;
     let body = { code: 'internal', message: 'An unexpected error occurred' };

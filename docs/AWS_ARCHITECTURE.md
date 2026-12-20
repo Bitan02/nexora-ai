@@ -3,7 +3,31 @@
 > Design only. **No AWS resources have been created.** Nothing in this repo applies
 > Terraform automatically. Deployment requires explicit approval and a cost review.
 
-## 1. Topology (per environment)
+## 0. Starting plan: single low-cost server (current choice)
+
+The owner has $200 of AWS credits and wants the lowest cost. Until there are paying
+users, run everything on **one instance** instead of the full topology below:
+
+| Item | Approx. monthly |
+|---|---|
+| EC2 `t4g.small` (2 vCPU burst, 2 GB, ARM) — or a Lightsail 2 GB plan if credits apply to it | ~$12 |
+| 20 GB gp3 disk | ~$2 |
+| Public IPv4 address | ~$3.6 |
+| Nightly `pg_dump` to S3 (lifecycle: 14 days) | < $1 |
+| **Total** | **~$15–20 → $200 lasts ~10–12 months** |
+
+* Same `docker-compose.yml` (`app` profile) plus a Caddy container for HTTPS (free certificates).
+* Images built in GitHub Actions or locally and pulled from a registry; the 2 GB box should not build Next.js.
+* Postgres and Redis run as containers with volumes on the disk; port 5432/6379 never exposed publicly (security group: 80/443 only, SSH from your IP or SSM).
+* Secrets in an `.env` file on the server with `chmod 600`, or SSM Parameter Store (free tier).
+* AWS Budgets alert at $10/$15/$20 per month.
+* No NAT gateway, ALB, CloudFront, WAF, RDS or ElastiCache at this stage.
+* Trade-offs: single point of failure, manual scaling, restore from nightly dumps (RPO ≤ 24 h).
+* Move to the topology below when uptime or load requires it; the app code doesn't change.
+
+Prices are estimates; confirm with the AWS Pricing Calculator before deploying.
+
+## 1. Topology (per environment) — scale-up target
 
 ```
 Route 53 ─> CloudFront (+ WAF) ─> ALB (public subnets)

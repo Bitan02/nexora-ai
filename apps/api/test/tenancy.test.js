@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { withTenant } from '@nexora/database';
 import { resetDb, closeAll, registerUser, createBusiness, appDb } from './helpers.js';
 
-let alice, bob, aBiz1, aBiz2, bBiz, aObj;
+let alice, bob, aBiz1, aBiz2, aObj;
 
 beforeAll(async () => {
   await resetDb();
@@ -10,7 +10,7 @@ beforeAll(async () => {
   bob = await registerUser({ name: 'Bob' });
   aBiz1 = await createBusiness(alice.http, alice.workspaceId, { name: 'Alpha Agency', industry: 'Marketing' });
   aBiz2 = await createBusiness(alice.http, alice.workspaceId, { name: 'Alpha Realty', industry: 'Real estate' });
-  bBiz = await createBusiness(bob.http, bob.workspaceId, { name: 'Bravo Shop', industry: 'E-commerce' });
+  await createBusiness(bob.http, bob.workspaceId, { name: 'Bravo Shop', industry: 'E-commerce' });
   const o = await alice.http.post(`/workspaces/${alice.workspaceId}/businesses/${aBiz1.id}/objectives`)
     .send({ title: 'Launch agency' });
   aObj = o.body.data;

@@ -20,13 +20,16 @@ import { businessRoutes } from './modules/businesses/routes.js';
 import { objectiveRoutes } from './modules/objectives/routes.js';
 import { auditRoutes } from './modules/audit/routes.js';
 import { healthRoutes } from './modules/health/routes.js';
+import { aiProviderRoutes, aiBusinessRoutes } from './modules/ai/routes.js';
+import { createGateway, createHealthTracker, redisHealthStore, createPrismaUsageStore, providersFromEnv } from '@nexora/llm-gateway';
 
 /**
  * Build the Express app. Dependencies are injected so tests can use their own clients.
  * @param {{ prisma: import('@prisma/client').PrismaClient, redis: import('ioredis').Redis,
- *           config: import('./config.js').ApiConfig, logger?: import('pino').Logger }} deps
+ *           config: import('./config.js').ApiConfig, logger?: import('pino').Logger,
+ *           llmProviders?: ReturnType<typeof providersFromEnv> }} deps
  */
-export function createApp({ prisma, redis, config, logger = createLogger('api') }) {
+export function createApp({ prisma, redis, config, logger = createLogger('api'), llmProviders = providersFromEnv() }) {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', config.TRUST_PROXY);
@@ -55,6 +58,12 @@ export function createApp({ prisma, redis, config, logger = createLogger('api') 
   const workspaceService = createWorkspaceService({ prisma });
   const businessService = createBusinessService({ prisma });
   const idem = idempotency(prisma);
+  // The API only reads provider status; LLM calls run in workers (Phase 4). Health is shared via Redis.
+  const gateway = createGateway({
+    providers: llmProviders, logger,
+    health: createHealthTracker({ store: redisHealthStore(redis) }),
+    usageStore: createPrismaUsageStore({ prisma, defaultMonthlyLimitUsd: config.LLM_DEFAULT_MONTHLY_BUDGET_USD }),
+  });
 
   const authLimiter = rateLimit({ redis, logger, name: 'auth', limit: config.RATE_LIMIT_AUTH_PER_MIN,
     key: (req) => req.ip ?? 'unknown' });
@@ -78,8 +87,10 @@ export function createApp({ prisma, redis, config, logger = createLogger('api') 
   v1.use(`${wsPath}/businesses`, biz.list);
   v1.use(bizPath, requireBusiness(prisma));
   v1.use(`${bizPath}/objectives`, objectiveRoutes({ prisma }));
+  v1.use(`${bizPath}/ai`, aiBusinessRoutes({ prisma, config }));
   v1.use(bizPath, biz.scoped);
   v1.use(`${wsPath}/audit-logs`, auditRoutes({ prisma }));
+  v1.use(`${wsPath}/ai`, aiProviderRoutes({ gateway }));
   v1.use(wsPath, ws.scoped);
 
   app.use('/api/v1', v1);

@@ -11,6 +11,8 @@ export function getConfig(env = process.env) {
       TRUST_PROXY: z.coerce.number().int().min(0).default(0),
       RATE_LIMIT_AUTH_PER_MIN: z.coerce.number().int().positive().default(10),
       RATE_LIMIT_API_PER_MIN: z.coerce.number().int().positive().default(300),
+      /** Monthly AI spend limit for businesses without their own budget. Kept low on purpose. */
+      LLM_DEFAULT_MONTHLY_BUDGET_USD: z.coerce.number().min(0).default(5),
     },
     env,
   );

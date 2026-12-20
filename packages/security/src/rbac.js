@@ -22,6 +22,8 @@ export const PERMISSIONS = /** @type {const} */ ({
   'objective.read': 'viewer',
   'objective.write': 'member',
   'audit.read': 'admin',
+  'ai.read': 'viewer',
+  'ai.budget.update': 'admin',
 });
 
 /** @typedef {keyof typeof PERMISSIONS} Action */

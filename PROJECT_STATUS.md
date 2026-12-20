@@ -4,81 +4,93 @@ _Last updated: 2026-12-20_
 
 ## Current phase
 
-**Phase 1 (Foundation): complete.** Next: **Phase 2 (LLM gateway).**
+**Phase 2 (LLM gateway): complete, except live provider verification (needs API keys).**
+Next: **Phase 3 (Agent framework).**
 
 ## Environment (verified)
 
 Windows 11, Node 24.9, npm 11.21, Docker 29.10 / Compose 5.8. pnpm, Terraform and a
 local psql are not installed. Host port 5432 is held by a local Postgres and 5433
 by another project's container (`nexusai-postgres-1`), so NEXORA uses **5442**
-(Postgres) and **6380** (Redis).
+(Postgres) and **6380** (Redis). Git repository on `main`.
+
+## Cost priority
+
+The owner wants the cheapest workable hosting and has $200 of AWS credits. Plan: one
+small server (docs/AWS_ARCHITECTURE.md §0), cheapest-first model routing, low default
+AI budget ($5/business/month). Don't deploy before the MVP works locally.
 
 ## What works (built and tested)
 
 | Area | Status | Evidence |
 |---|---|---|
-| Monorepo (npm workspaces) | ✅ | `apps/{api,web,worker}`, `packages/{shared,database,security}` |
+| Monorepo (npm workspaces) | ✅ | `apps/{api,web,worker}`, `packages/{shared,database,security,llm-gateway}` |
 | Docker Compose infra | ✅ | pgvector/pg16 + Redis 7 healthy; api/worker/web images build. Full `docker compose --profile app up` stack not yet run end to end |
-| Prisma schema + migration | ✅ | users, sessions, workspaces, members, businesses, profiles, objectives, audit_logs, idempotency_keys |
-| Row-Level Security | ✅ | Forced RLS on all tenant tables; runtime role `nexora_app` (no BYPASSRLS); transaction-local tenant settings |
-| Auth | ✅ | Register/login/logout/me; argon2id; hashed opaque session tokens; httpOnly cookie or Bearer; rate limited |
-| CSRF | ✅ | `X-Requested-With: nexora` required for cookie/anonymous writes |
-| Workspaces + members + RBAC | ✅ | owner/admin/member/viewer; no privilege escalation; last-owner protection |
-| Businesses + profiles + objectives | ✅ | CRUD, soft delete, autonomy level stored (enforced from Phase 3) |
-| Audit log | ✅ | Append-only for the app role (UPDATE/DELETE denied by grants) |
-| Idempotency-Key | ✅ | Replay, body-mismatch 409, in-progress 409 |
-| Health | ✅ | `/api/v1/health/live`, `/api/v1/health/ready` (DB + Redis) |
-| Worker skeleton | ✅ | BullMQ `system` queue, `ping` job, heartbeat, graceful drain; `npm run worker:ping` verified |
-| Web app | ✅ | Login/register, workspace + business switchers, business create/edit/delete, objectives, members; verified in a browser against the real API |
+| Prisma schema + migrations | ✅ | Phase 1 tables + `ai_usage`, `ai_budgets` |
+| Row-Level Security | ✅ | Forced RLS on all tenant tables incl. AI tables; runtime role `nexora_app` (no BYPASSRLS) |
+| Auth, CSRF, RBAC, workspaces, businesses, objectives, audit, idempotency, health | ✅ | Phase 1 |
+| Worker skeleton | ✅ | BullMQ `system` queue, `ping` job, graceful drain |
+| **LLM gateway** | ✅ (mock-tested) | `packages/llm-gateway`: Gemini, xAI, Mistral adapters (plain `fetch`); capability routing; error classification; bounded retry with jittered backoff; fallback; per-provider circuit breaker shared via Redis; auth failures disable a key until it changes; Zod structured output with one repair; cost estimation; monthly business budget + per-workflow budget checked **before** every call; every attempt recorded in `ai_usage` |
+| AI API | ✅ | `GET /workspaces/:wid/ai/providers`, `GET .../businesses/:bid/ai/usage`, `PUT .../businesses/:bid/ai/budget` |
+| Web app | ✅ | Phase 1 screens + AI usage card (real data only), budget setting, provider status; checked in a browser |
+| Lint | ✅ | ESLint 10 flat config, clean |
+| Smoke check | ✅ (no keys yet) | `npm run llm:smoke` lists models per configured provider and flags registry ids that don't exist; `--call` sends one tiny prompt each |
 
-### Test results (actually run, 2026-12-20)
+### Test results (actually run, 2026-12-20): 71 passed
 
-* `@nexora/security` unit: **7 passed**
-* `@nexora/shared` unit: **2 passed**
-* `@nexora/api` integration (real Postgres + Redis): **31 passed**, including:
-  * acceptance 1: one account, multiple businesses
-  * acceptance 2 (Phase 1 scope): business A's objectives not visible from business B, at API and DB level
-  * acceptance 13: other tenants' resources → 404 via API; RLS blocks reads/writes/updates directly as `nexora_app`
-  * no tenant-context leakage across pooled connections
-  * regression: user-membership policy must not widen tenant queries (a real bug found and fixed during Phase 1)
-* `next build`: passes.
+* `@nexora/security` 7, `@nexora/shared` 2
+* `@nexora/llm-gateway` 22 (mocked HTTP): error classification per class, adapter parsing,
+  fallback on quota, retry on rate limit, no fallback on invalid request / content filter,
+  **acceptance 11** (bad keys tried once each, then no calls at all), circuit breaker,
+  key redaction, **acceptance 12** (budget refuses before any HTTP call; workflow budget stops a run),
+  schema repair then fallback.
+* `@nexora/api` 40 (real Postgres + Redis): Phase 1 suite + usage recording under RLS,
+  cross-tenant usage blocked, usage append-only, budgets (default, per business, hard),
+  gateway refuses calls once the DB-recorded budget is spent, provider status hides keys.
+* `next build` passes.
+
+## Not verified
+
+* **No live provider call has been made.** No API keys are configured. The adapters follow
+  the providers' current docs, but several details couldn't be confirmed there:
+  Gemini error bodies, xAI Responses API base URL (`api.grok.com` per docs examples) and
+  error format, and exact Mistral model ids. Run `npm run llm:smoke` (then `-- --call`)
+  after adding keys.
+* **Prices** in `packages/llm-gateway/src/models.js` are estimates from mixed sources
+  (higher figure used where they disagree). All costs shown are estimates.
 
 ## Not built yet (nothing is simulated)
 
-Everything in Phases 2–12: LLM gateway, agents, CEO orchestration, workflows,
-approvals, memory/pgvector, Creator sandbox, integrations, analytics, billing,
-Terraform, CI/CD. The UI shows these as disabled nav items labelled with their
-phase, and dashboard cards show honest "not built yet" empty states.
+Phases 3–12: agents, CEO orchestration, workflows, approvals, memory/pgvector and
+embeddings (moved to Phase 6), Creator sandbox, integrations, analytics, billing,
+Terraform, CI/CD. The UI labels each with its phase.
 
 ## Known issues / decisions to revisit
 
-1. `npm audit`: 4 high findings, all in the **Prisma CLI** dev dependency
-   (`@prisma/config` → `effect`, `deepmerge-ts`). Not in the runtime client. Fix requires
-   Prisma 7+ (decision D2 in ARCHITECTURE.md). Revisit in Phase 12.
-2. `npm install --workspace` sometimes doesn't record dependencies on the first run
-   into a newly created workspace package; re-running fixes it. Check `package.json`
-   after adding deps.
-3. Members can only be added if they already have an account. Email invitations
-   arrive with notifications (Phase 11).
-4. Rate limiter fails open if Redis is down (readiness reports Redis health).
-5. No ESLint config yet (root `lint` script exists). Add in Phase 2.
-6. Not a git repository yet.
+1. `npm audit`: 4 high findings, all in the Prisma CLI dev dependency. Fix requires
+   Prisma 7+ (ARCHITECTURE D2). Revisit in Phase 12.
+2. `npm install --workspace` sometimes doesn't record dependencies on the first run into a
+   newly created workspace; re-run and check `package.json`.
+3. On Windows, `prisma generate` fails while a dev server holds the engine file. The
+   postinstall now warns instead of failing; stop servers and run `npm run db:generate`.
+4. Members must already have an account to be added (invitations: Phase 11).
+5. Rate limiter fails open if Redis is down.
+6. Budget checks are estimates, not reservations: parallel calls can overshoot by their
+   combined estimates. Phase 4 serializes per workflow run.
+7. Provider keys are platform-wide env vars. Per-workspace keys (BYOK) are deferred.
+8. The web layout needs responsive work below ~900px width (Phase 11).
+9. xAI requests don't set a data-retention flag; check xAI's storage defaults before production.
 
-## Exact next steps (Phase 2: LLM gateway)
+## Exact next steps (Phase 3: Agent framework)
 
-1. `packages/llm-gateway`: provider adapter interface (`complete`, `embed`), error
-   classifier (`auth | quota | rate_limit | timeout | server | invalid_request | content_filter`).
-2. Adapters: Gemini (`@google/genai`), xAI Grok (OpenAI-compatible endpoint), Mistral
-   (`@mistralai/mistralai`). Verify each SDK's current API before coding.
-3. Migration: `ai_providers`, `ai_models` (capabilities, prices), `ai_usage`, `budgets`
-   with RLS + grants.
-4. Router: capability tag → candidate models by priority and health; bounded
-   retries (exponential backoff + jitter); fallback only on eligible errors; a
-   circuit breaker per provider; `auth` errors mark the credential unhealthy, no retry.
-5. Budget pre-check (per business and per workflow) before each call; usage + cost
-   row after each call (success or failure).
-6. Zod-validated structured output with one repair attempt.
-7. Tests with mocked HTTP for each error class; acceptance 11 (invalid credentials
-   don't loop) and 12 (budget stop) at the gateway level.
-8. `scripts/llm-smoke.js`: live call per configured provider, run only when keys exist.
-9. Show provider status (configured / unconfigured / unhealthy) in the UI.
+1. `packages/agents`: `AgentDefinition` contract (AGENT_DESIGN §1) and registry with versions.
+2. Agent message schema (Zod, AGENT_DESIGN §3) + `agent_messages` table with RLS; validate on send and receive.
+3. `packages/tools`: tool registry; each tool declares an action kind (read / draft / external)
+   and risk; deterministic permission check against agent permissions + business autonomy level.
+4. `packages/approvals`: approval policy engine; `approvals` + `approval_decisions` tables;
+   approval bound to `payloadHash` (already in `@nexora/security`); re-verify at execution.
+5. Agent run harness: executes one agent with the gateway, limits (iterations, tool calls,
+   tokens, time), structured output, logs; evaluation hooks.
+6. Tests: message validation, permission denial, approval-required action cannot run,
+   rejected approval blocks, modified payload needs new approval (acceptance 7–9).
+7. Optional when keys exist: run `npm run llm:smoke` and fix model ids/prices.

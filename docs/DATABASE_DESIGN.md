@@ -53,11 +53,10 @@ USING (
 | AuditLog | 1 | workspace | actor (user/agent/system), action, target, metadata, ip; append-only (no UPDATE/DELETE grant) |
 | IdempotencyKey | 1 | user | (user_id, key) unique + route + request hash → stored response, TTL |
 | Event (outbox) | 4 | business | type, payload, correlation_id, published_at — transactional outbox; relay uses a dedicated BYPASSRLS role |
-| AIProvider | 2 | global | gemini / xai / mistral; enabled, priority |
-| AIModel | 2 | global | provider, model id, capabilities[], context window, price per 1M in/out tokens |
-| ProviderCredential | 2 | workspace (nullable = platform) | encrypted key ref (Secrets Manager ARN or envelope-encrypted blob), status |
-| AIUsage | 2 | business | provider, model, tokens in/out, cost_usd (numeric 12,6), latency, outcome, workflow_run_id, task_id |
-| Budget | 2 | business | period, limit_usd, scope (business / workflow), hard/soft |
+| ~~AIProvider, AIModel~~ | — | — | Replaced by the in-code registry (ARCHITECTURE D10) |
+| ProviderCredential | later | workspace | per-workspace keys (BYOK); platform keys are env/Secrets Manager for now |
+| AiUsage (`ai_usage`) | 2 ✅ | business | one row per provider call: provider, model, capability, agent, outcome, error_kind, tokens, cost_usd numeric(14,8), latency, workflow_run_id, task_id. Append-only |
+| AiBudget (`ai_budgets`) | 2 ✅ | business | monthly_limit_usd, hard_limit. Per-workflow limits are passed per run |
 | Agent | 3 | global | key (ceo, researcher…), name, role description |
 | AgentVersion | 3 | global | agent_id, version, input/output schema JSON, default model policy |
 | AgentConfiguration | 3 | business | agent enabled, version pin, model policy override, limits |

@@ -12,7 +12,7 @@
     "migrate:deploy": "node ../../scripts/prisma.js migrate deploy",
     "migrate:status": "node ../../scripts/prisma.js migrate status",
     "seed": "node src/seed.js",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate || node -e \"console.warn('prisma generate failed, often because a running server holds the engine file. Stop dev servers, then run: npm run db:generate')\""
   },
   "dependencies": {
     "@prisma/client": "6.19.3",

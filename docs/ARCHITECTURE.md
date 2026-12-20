@@ -170,3 +170,8 @@ and is checked against business/workflow budgets **before** the call.
 | D6 | Agents as directories in one `agents` package | One contract/registry; less packaging overhead. |
 | D7 | Transactional outbox for events → BullMQ | Avoids "row written but job lost" and vice versa. |
 | D8 | Express 5 + SSE (not WebSocket) for live updates | One-directional updates; SSE works through ALB/CloudFront with less infra. |
+| D9 | LLM adapters use plain `fetch`, not provider SDKs | Full control of error classification and timeouts; no SDK churn; three small files. |
+| D10 | Model registry + routing table in code (`llm-gateway/src/models.js`), not DB tables | Reviewable in git, testable; admin-editable config can come later. Replaces the planned `AIProvider`/`AIModel` tables. |
+| D11 | xAI via the Responses API | xAI documents it as the primary text interface; Chat Completions status unclear. |
+| D12 | Cheapest-first routing, $5/month default business budget | Owner's cost priority (see AWS_ARCHITECTURE §0). |
+| D13 | Provider health shared through Redis | API status and all workers see the same circuit state. |

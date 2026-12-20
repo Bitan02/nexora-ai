@@ -53,6 +53,14 @@ Base path `/api/v1`. JSON only. All input validated with Zod; unknown keys strip
 | PATCH | /workspaces/:wid/businesses/:bid/objectives/:oid | member | update |
 | GET | /workspaces/:wid/audit-logs | admin | list |
 
+## Phase 2 endpoints
+
+| Method | Path | Role | Purpose |
+|---|---|---|---|
+| GET | /workspaces/:wid/ai/providers | viewer | provider configured/available state, models, prices (never keys) |
+| GET | /workspaces/:wid/businesses/:bid/ai/usage?days=30 | viewer | totals, by model, month-to-date spend vs budget, last 20 calls (estimates) |
+| PUT | /workspaces/:wid/businesses/:bid/ai/budget | admin | `{ monthlyLimitUsd, hardLimit }`, audited |
+
 ## Later phases (shape only)
 
 ```

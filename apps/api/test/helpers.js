@@ -3,6 +3,7 @@ import { Redis } from 'ioredis';
 import { PrismaClient } from '@prisma/client';
 import { getConfig } from '../src/config.js';
 import { createApp } from '../src/app.js';
+import { providersFromEnv } from '@nexora/llm-gateway';
 
 /** Owner connection, bypasses RLS. Only for test cleanup and direct assertions. */
 export const ownerDb = new PrismaClient({ datasourceUrl: process.env.MIGRATION_DATABASE_URL });
@@ -18,11 +19,13 @@ export const config = getConfig({
   RATE_LIMIT_AUTH_PER_MIN: '1000',
   RATE_LIMIT_API_PER_MIN: '10000',
 });
-export const app = createApp({ prisma: appDb, redis, config });
+/** Fixed provider config for tests: only Gemini "configured", and no network access. */
+export const llmProviders = providersFromEnv({ GEMINI_API_KEY: 'test-gemini-key-abcdef' }, async () => { throw new Error('network disabled in tests'); });
+export const app = createApp({ prisma: appDb, redis, config, llmProviders });
 
 export async function resetDb() {
   await ownerDb.$executeRawUnsafe(`TRUNCATE TABLE
-    audit_logs, idempotency_keys, business_objectives, business_profiles, businesses,
+    ai_usage, ai_budgets, audit_logs, idempotency_keys, business_objectives, business_profiles, businesses,
     workspace_members, workspaces, sessions, users CASCADE`);
   await redis.flushdb();
 }
@@ -50,7 +53,7 @@ export function client(token) {
     const r = request(app)[method](`/api/v1${url}`).set('X-Requested-With', 'nexora');
     return token ? r.set('Authorization', `Bearer ${token}`) : r;
   };
-  return { get: wrap('get'), post: wrap('post'), patch: wrap('patch'), delete: wrap('delete') };
+  return { get: wrap('get'), post: wrap('post'), put: wrap('put'), patch: wrap('patch'), delete: wrap('delete') };
 }
 
 export async function createBusiness(http, workspaceId, body = {}) {

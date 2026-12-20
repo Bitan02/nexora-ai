@@ -19,11 +19,16 @@ and PROJECT_STATUS.md records what works and what doesn't.
 - [x] Tests: unit (security, rbac, validation) + integration (auth, CRUD, **tenant isolation via API and via RLS directly**)
 - [x] Dockerfiles for api/web/worker; worker stub with BullMQ health
 
-## Phase 2 — LLM gateway
-Provider adapters (Gemini, xAI Grok, Mistral), model registry, capability routing,
-error classification, fallback with bounded retries + jitter, circuit breaker,
-AIUsage + cost, budget pre-check. Tests with mocked HTTP for failure classes;
-live smoke test script only when keys are supplied.
+## Phase 2 — LLM gateway ✅ (live provider check pending keys)
+- [x] Provider adapters: Gemini, xAI Grok (Responses API), Mistral; plain `fetch`
+- [x] Model registry + per-capability routing table (cheapest-first)
+- [x] Error classification; bounded retries with jitter; fallback; circuit breaker (Redis-shared)
+- [x] `ai_usage` + `ai_budgets` with RLS; cost estimation; budget pre-check (business + workflow)
+- [x] Zod structured output with one repair attempt
+- [x] API: provider status, usage, budget; UI: usage card, budget, provider status
+- [x] Mocked-HTTP tests incl. acceptance 11 and 12; ESLint added
+- [ ] Live smoke test with real keys (`npm run llm:smoke`)
+- Embeddings moved to Phase 6 (needed there; API details unconfirmed now)
 
 ## Phase 3 — Agent framework
 Registry, base contract, message schema + persistence, tool registry with

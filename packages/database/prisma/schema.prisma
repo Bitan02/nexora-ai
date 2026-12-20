@@ -118,6 +118,8 @@ model Business {
   workspace  Workspace           @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   profile    BusinessProfile?
   objectives BusinessObjective[]
+  aiUsage    AiUsage[]
+  aiBudget   AiBudget?
 
   /// Target of composite FKs so child rows cannot reference another workspace's business.
   @@unique([id, workspaceId])
@@ -204,4 +206,51 @@ model IdempotencyKey {
   @@unique([userId, key])
   @@index([expiresAt])
   @@map("idempotency_keys")
+}
+
+/// One row per LLM provider call (success or failure). Append-only for the app role.
+model AiUsage {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  workspaceId   String   @map("workspace_id") @db.Uuid
+  businessId    String   @map("business_id") @db.Uuid
+  workflowRunId String?  @map("workflow_run_id") @db.Uuid /// FK added when workflow_runs exists (Phase 4)
+  taskId        String?  @map("task_id") @db.Uuid
+  agentKey      String?  @map("agent_key")
+  requestId     String?  @map("request_id")
+  capability    String
+  provider      String
+  model         String
+  outcome       String /// success | error
+  errorKind     String?  @map("error_kind")
+  inputTokens   Int      @default(0) @map("input_tokens")
+  outputTokens  Int      @default(0) @map("output_tokens")
+  /// Estimated from the model registry's prices (see llm-gateway/src/models.js)
+  costUsd       Decimal  @default(0) @map("cost_usd") @db.Decimal(14, 8)
+  latencyMs     Int?     @map("latency_ms")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  business Business @relation(fields: [businessId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+
+  @@index([businessId, createdAt(sort: Desc)])
+  @@index([workflowRunId])
+  @@index([workspaceId])
+  @@map("ai_usage")
+}
+
+/// Monthly AI spending limit per business. Absent row = platform default (LLM_DEFAULT_MONTHLY_BUDGET_USD).
+model AiBudget {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  workspaceId     String   @map("workspace_id") @db.Uuid
+  businessId      String   @unique @map("business_id") @db.Uuid
+  monthlyLimitUsd Decimal  @map("monthly_limit_usd") @db.Decimal(12, 2)
+  /// hard: calls are refused once the limit would be exceeded; soft: allowed, flagged in UI
+  hardLimit       Boolean  @default(true) @map("hard_limit")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business Business @relation(fields: [businessId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+
+  @@unique([businessId, workspaceId])
+  @@index([workspaceId])
+  @@map("ai_budgets")
 }

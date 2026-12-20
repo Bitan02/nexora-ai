@@ -7,6 +7,7 @@ import { api } from '@/lib/api';
 import { useWorkspace, PageHeader } from '@/components/app-shell';
 import { useSession } from '@/components/session';
 import { AUTONOMY } from '@/components/business-form';
+import { AiUsageCard } from '@/components/ai-usage';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, Badge, EmptyState } from '@/components/ui/card';
@@ -88,10 +89,7 @@ export default function BusinessOverview() {
           <CardHeader><div><CardTitle>Pending approvals</CardTitle><CardDescription>Sensitive actions awaiting you</CardDescription></div><Badge>Phase 3</Badge></CardHeader>
           <CardContent><EmptyState icon={ShieldCheck} title="No approval system yet" /></CardContent>
         </Card>
-        <Card>
-          <CardHeader><div><CardTitle>AI usage & cost</CardTitle><CardDescription>Tokens and estimated spend</CardDescription></div><Badge>Phase 2</Badge></CardHeader>
-          <CardContent><EmptyState title="No AI calls have been made">Usage is recorded per call once the LLM gateway exists.</EmptyState></CardContent>
-        </Card>
+        <AiUsageCard basePath={base} />
       </div>
     </>
   );

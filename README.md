@@ -71,6 +71,20 @@ docker compose --profile app up --build
 
 Runs migrations, then API, worker and web containers.
 
+## AI providers
+
+Add any of `GEMINI_API_KEY`, `XAI_API_KEY`, `MISTRAL_API_KEY` to `.env` (missing keys
+show as "Not configured"; the gateway routes around them). Then:
+
+```powershell
+npm run llm:smoke              # free: checks keys and that registry model ids exist
+npm run llm:smoke -- --call    # sends one tiny prompt per provider (fractions of a cent)
+```
+
+Models, prices and routing live in `packages/llm-gateway/src/models.js`. Each business
+has a monthly AI budget (default `LLM_DEFAULT_MONTHLY_BUDGET_USD`, $5); calls that could
+exceed a hard limit are refused before they are sent.
+
 ## Tests
 
 ```powershell

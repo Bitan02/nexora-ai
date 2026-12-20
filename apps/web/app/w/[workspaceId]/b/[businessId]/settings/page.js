@@ -4,6 +4,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
 import { useWorkspace, PageHeader } from '@/components/app-shell';
 import { BusinessForm } from '@/components/business-form';
+import { AiSettings } from '@/components/ai-usage';
 import { Button } from '@/components/ui/button';
 
 export default function BusinessSettings() {
@@ -41,6 +42,7 @@ export default function BusinessSettings() {
             {saved ? <p className="text-xs text-emerald-500">Saved.</p> : null}
           </>
         ) : <p className="text-sm text-muted-foreground">Only workspace admins can edit business settings.</p>}
+        <AiSettings basePath={path} workspaceId={workspaceId} canEdit={canEdit} />
         {role === 'owner' ? (
           <section className="max-w-2xl rounded-xl border border-destructive/40 p-5">
             <h2 className="text-sm font-semibold">Delete business</h2>

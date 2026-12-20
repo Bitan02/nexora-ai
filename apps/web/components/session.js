@@ -26,7 +26,8 @@ export function SessionProvider({ children }) {
     }
   }, [router, pathname]);
 
-  useEffect(() => { refresh(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // Load once on mount; refresh() is also exposed for callers that change memberships.
+  useEffect(() => { refresh(); }, []);
 
   if (state.status === 'loading') return <FullPageMessage>Loading…</FullPageMessage>;
   if (state.status === 'error') return <FullPageMessage>Could not reach the API: {state.error}</FullPageMessage>;
