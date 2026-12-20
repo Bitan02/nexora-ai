@@ -1,0 +1,78 @@
+# NEXORA AI — API Design
+
+Base path `/api/v1`. JSON only. All input validated with Zod; unknown keys stripped.
+
+## Conventions
+
+* **Auth**: `nexora_session` httpOnly, Secure (prod), SameSite=Lax cookie, or
+  `Authorization: Bearer <token>`. Tokens are 32 random bytes, base64url; only
+  their SHA-256 is stored.
+* **CSRF**: cookie-authenticated unsafe methods require header
+  `X-Requested-With: nexora` (forces a CORS preflight; CORS allows only the web origin).
+  Bearer requests are exempt.
+* **Tenancy in the path**: `/workspaces/:workspaceId/...` and
+  `/workspaces/:workspaceId/businesses/:businessId/...`. Middleware loads the
+  membership; the body cannot change tenant.
+* **Errors**: `{ error: { code, message, details?, requestId } }`.
+  Codes: `validation_error` 400, `unauthenticated` 401, `forbidden` 403,
+  `not_found` 404 (also used for other-tenant resources, to avoid existence leaks),
+  `conflict` 409, `rate_limited` 429, `internal` 500.
+* **Pagination**: cursor-based: `?limit=20&cursor=<opaque>` → `{ data, nextCursor }`.
+* **Idempotency**: `Idempotency-Key` header on side-effecting POSTs (workflow
+  creation, approval decisions). Same key + same body → stored response; same key
+  + different body → 409.
+* **Rate limiting**: Redis fixed-window per IP for auth routes, per user elsewhere.
+* **Request id**: `X-Request-Id` echoed/generated, included in logs.
+* **Long work**: returns `202 { data: { runId, status: "queued" } }`; progress via SSE.
+
+## Phase 1 endpoints
+
+| Method | Path | Role | Purpose |
+|---|---|---|---|
+| GET | /health/live | — | process alive |
+| GET | /health/ready | — | DB + Redis reachable |
+| POST | /auth/register | — | create user + personal workspace |
+| POST | /auth/login | — | create session |
+| POST | /auth/logout | user | revoke session |
+| GET | /auth/me | user | current user + memberships |
+| GET | /workspaces | user | list my workspaces |
+| POST | /workspaces | user | create workspace (caller becomes owner) |
+| GET | /workspaces/:wid | member | details |
+| PATCH | /workspaces/:wid | admin | rename |
+| GET | /workspaces/:wid/members | member | list |
+| POST | /workspaces/:wid/members | admin | add an existing user by email |
+| PATCH | /workspaces/:wid/members/:uid | owner | change role |
+| DELETE | /workspaces/:wid/members/:uid | admin | remove |
+| GET | /workspaces/:wid/businesses | member | list |
+| POST | /workspaces/:wid/businesses | admin | create (with profile) |
+| GET | /workspaces/:wid/businesses/:bid | member | details + profile |
+| PATCH | /workspaces/:wid/businesses/:bid | admin | update business / profile |
+| DELETE | /workspaces/:wid/businesses/:bid | owner | soft delete |
+| GET | /workspaces/:wid/businesses/:bid/objectives | member | list |
+| POST | /workspaces/:wid/businesses/:bid/objectives | member | create |
+| PATCH | /workspaces/:wid/businesses/:bid/objectives/:oid | member | update |
+| GET | /workspaces/:wid/audit-logs | admin | list |
+
+## Later phases (shape only)
+
+```
+/workspaces/:wid/businesses/:bid/
+  ceo/objectives            POST → creates Workflow + Run (202)
+  workflows                 GET list; /:id GET; /:id/runs/:rid/{pause,resume,cancel} POST
+  workflows/:id/runs/:rid/events   GET (SSE)
+  tasks, tasks/:id          GET; /:id/messages GET
+  approvals                 GET (pending first); /:id/decision POST {decision, reason, payloadHash}
+  agents                    GET registry + config; /:key PATCH config
+  memory                    GET search, POST, PATCH, DELETE
+  knowledge/documents       POST upload (multipart), GET, DELETE
+  projects (Creator)        CRUD; /:id/files; /:id/builds POST
+  integrations              GET; /:key/connect (OAuth start); /:key DELETE (revoke)
+  analytics/usage           GET aggregated AIUsage
+/admin/providers            platform-admin provider/model configuration
+```
+
+The approval decision request must echo the `payloadHash` the user saw; a mismatch
+returns 409 so a user can never approve a payload different from the one displayed.
+
+OpenAPI: `apps/api/openapi.yaml`, generated/maintained alongside routes, served at
+`/api/v1/openapi.json` in non-production.

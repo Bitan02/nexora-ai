@@ -1,0 +1,75 @@
+name: nexora
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: nexora
+      POSTGRES_PASSWORD: nexora_dev
+      POSTGRES_DB: nexora
+    ports: ["5442:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infrastructure/docker/postgres/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nexora -d nexora"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports: ["6380:6379"]
+    volumes: [redisdata:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    profiles: [app]
+    build: { context: ., dockerfile: infrastructure/docker/api.Dockerfile, target: deps }
+    command: ["npm", "run", "migrate:deploy", "-w", "@nexora/database"]
+    environment:
+      DATABASE_URL: postgresql://nexora:nexora_dev@postgres:5432/nexora
+    depends_on: { postgres: { condition: service_healthy } }
+
+  api:
+    profiles: [app]
+    build: { context: ., dockerfile: infrastructure/docker/api.Dockerfile }
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgresql://nexora_app:nexora_app_dev@postgres:5432/nexora
+      REDIS_URL: redis://redis:6379
+      WEB_ORIGIN: http://localhost:3000
+      API_PORT: "4000"
+    ports: ["4000:4000"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  worker:
+    profiles: [app]
+    build: { context: ., dockerfile: infrastructure/docker/worker.Dockerfile }
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgresql://nexora_app:nexora_app_dev@postgres:5432/nexora
+      REDIS_URL: redis://redis:6379
+    stop_grace_period: 60s
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  web:
+    profiles: [app]
+    build: { context: ., dockerfile: infrastructure/docker/web.Dockerfile }
+    environment:
+      API_INTERNAL_URL: http://api:4000
+    ports: ["3000:3000"]
+    depends_on: [api]
+
+volumes:
+  pgdata:
+  redisdata:

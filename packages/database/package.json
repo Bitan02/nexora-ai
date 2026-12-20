@@ -1,0 +1,24 @@
+{
+  "name": "@nexora/database",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "scripts": {
+    "generate": "prisma generate",
+    "migrate:dev": "node ../../scripts/prisma.js migrate dev",
+    "migrate:deploy": "node ../../scripts/prisma.js migrate deploy",
+    "migrate:status": "node ../../scripts/prisma.js migrate status",
+    "seed": "node src/seed.js",
+    "postinstall": "prisma generate"
+  },
+  "dependencies": {
+    "@prisma/client": "6.19.3",
+    "@nexora/security": "*"
+  },
+  "devDependencies": {
+    "prisma": "6.19.3"
+  }
+}

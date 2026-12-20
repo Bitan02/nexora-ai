@@ -1,0 +1,27 @@
+import {
+  LayoutDashboard, Crown, Bot, Workflow, ListChecks, FolderKanban, Code2, Megaphone, Handshake,
+  Wallet, LifeBuoy, BookOpen, Plug, BarChart3, ShieldCheck, Settings,
+} from 'lucide-react';
+
+/**
+ * Main navigation. `phase` marks modules not built yet: they render disabled with a
+ * phase label instead of linking to a fake page.
+ */
+export const NAV = [
+  { key: 'overview', label: 'Overview', icon: LayoutDashboard, href: '' },
+  { key: 'ceo', label: 'AI CEO', icon: Crown, phase: 4 },
+  { key: 'agents', label: 'Agents', icon: Bot, phase: 3 },
+  { key: 'workflows', label: 'Workflows', icon: Workflow, phase: 4 },
+  { key: 'tasks', label: 'Tasks', icon: ListChecks, phase: 4 },
+  { key: 'projects', label: 'Projects', icon: FolderKanban, phase: 7 },
+  { key: 'creator', label: 'Creator Studio', icon: Code2, phase: 7 },
+  { key: 'marketing', label: 'Marketing', icon: Megaphone, phase: 8 },
+  { key: 'sales', label: 'Sales', icon: Handshake, phase: 8 },
+  { key: 'finance', label: 'Finance', icon: Wallet, phase: 9 },
+  { key: 'support', label: 'Customer Support', icon: LifeBuoy, phase: 9 },
+  { key: 'knowledge', label: 'Knowledge Base', icon: BookOpen, phase: 6 },
+  { key: 'integrations', label: 'Integrations', icon: Plug, phase: 8 },
+  { key: 'analytics', label: 'Analytics', icon: BarChart3, phase: 11 },
+  { key: 'approvals', label: 'Approvals', icon: ShieldCheck, phase: 10 },
+  { key: 'settings', label: 'Settings', icon: Settings, href: '/settings' },
+];
