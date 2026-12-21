@@ -4,8 +4,9 @@ A multi-tenant, agentic AI business operating system: one AI CEO plans and
 coordinates specialist agents for each of your businesses, with human approval
 for anything sensitive.
 
-> **Status:** runs on your own PC. Phases 1–10 are built: businesses, AI gateway, agents with approvals, AI CEO
-> workflows, web research, knowledge base, videos, projects, marketing, sales, finance, support, operations and access per person. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for what is missing.
+> **Status:** runs on your own PC. Phases 1–11 are built: businesses, AI gateway, agents with approvals, AI CEO
+> workflows, web research, knowledge base, videos, projects, marketing, sales, finance, support, operations, access per person,
+> analytics, notifications and invitations. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for what is missing.
 
 ## Documentation
 

@@ -90,7 +90,8 @@ permissions, Level-4 allow rules, audit review. Built.
 
 ## Phase 11 — Product experience
 Dashboard, agent control centre, workflow graph, Creator Studio, integrations
-centre, analytics, notifications, settings, dark/light polish.
+centre, analytics, notifications, settings, dark/light polish, invitations by
+link, phone layout, CSP with nonces. Built.
 
 ## Phase 12 — Production readiness
 Security review, load test, Docker hardening, Terraform modules complete,

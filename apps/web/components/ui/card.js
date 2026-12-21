@@ -1,6 +1,6 @@
 import { cn } from '@/lib/utils';
 
-export const Card = ({ className, ...p }) => <div className={cn('rounded-xl border border-border bg-card', className)} {...p} />;
+export const Card = ({ className, ...p }) => <div className={cn('min-w-0 rounded-xl border border-border bg-card', className)} {...p} />;
 export const CardHeader = ({ className, ...p }) => <div className={cn('flex items-start justify-between gap-4 p-5 pb-3', className)} {...p} />;
 export const CardTitle = ({ className, ...p }) => <h3 className={cn('text-sm font-semibold', className)} {...p} />;
 export const CardDescription = ({ className, ...p }) => <p className={cn('text-xs text-muted-foreground', className)} {...p} />;

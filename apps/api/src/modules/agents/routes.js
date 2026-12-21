@@ -12,6 +12,7 @@ import { requirePermission } from '../../middleware/tenant.js';
 
 const MAX_ACTIVE_RUNS = 5;
 const runSchema = z.strictObject({ instruction: text(8000), isPrivate: z.boolean().default(false) });
+const runQuery = paginationQuery.extend({ agentKey: z.string().max(50).optional(), status: z.enum(['queued', 'running', 'completed', 'failed', 'cancelled']).optional() });
 const configSchema = z.strictObject({ enabled: z.boolean() });
 const planSchema = z.strictObject({ title: text(200) });
 const runSummary = {
@@ -32,13 +33,17 @@ export function agentRoutes({ prisma, workerOnline, webSearch }) {
   const meta = (req) => ({ ...reqMeta(req), workspaceId: req.tenant.workspaceId, businessId: req.tenant.businessId });
 
   agents.get('/', requirePermission('agent.read'), async (req, res) => {
-    const configs = await withTenant(req.tenant, (tx) => tx.agentConfiguration.findMany({ where: { businessId: req.tenant.businessId } }), opts);
+    const { businessId } = req.tenant;
+    const [configs, busy] = await withTenant(req.tenant, async (tx) => [await tx.agentConfiguration.findMany({ where: { businessId } }),
+      await tx.agentRun.groupBy({ by: ['agentKey', 'status'], where: { AND: [{ businessId, status: { in: ['queued', 'running'] } }, visibleRuns(req.tenant)] }, _count: true })], opts);
+    const count = (key, status) => busy.find((b) => b.agentKey === key && b.status === status)?._count ?? 0;
     const enabled = new Map(configs.map((c) => [c.agentKey, c.enabled]));
     res.json({ data: {
       workerOnline: await workerOnline(),
       webSearch,
       agents: listAgents().map((a) => ({
         key: a.key, version: a.version, name: a.name, role: a.role, capabilities: a.capabilities, needsWeb: a.needsWeb ?? false, enabled: enabled.get(a.key) ?? true,
+        running: count(a.key, 'running'), queued: count(a.key, 'queued'),
         tools: a.allowedTools.filter((t) => !TOOLS[t].byPerson).map((t) => ({ key: t, kind: TOOLS[t].kind, description: TOOLS[t].description })),
       })),
     } });
@@ -77,8 +82,8 @@ export function agentRoutes({ prisma, workerOnline, webSearch }) {
   const runId = (req) => parse(idParam('runId'), { runId: req.params.runId }).runId;
 
   runs.get('/', requirePermission('agent.read'), async (req, res) => {
-    const q = parse(paginationQuery, req.query);
-    const rows = await withTenant(req.tenant, (tx) => tx.agentRun.findMany({ where: { AND: [{ businessId: req.tenant.businessId, workflowId: null }, visibleRuns(req.tenant)] }, select: runSummary, ...pageArgs(q) }), opts);
+    const q = parse(runQuery, req.query);
+    const rows = await withTenant(req.tenant, (tx) => tx.agentRun.findMany({ where: { AND: [{ businessId: req.tenant.businessId, workflowId: null, ...(q.agentKey ? { agentKey: q.agentKey } : {}), ...(q.status ? { status: q.status } : {}) }, visibleRuns(req.tenant)] }, select: runSummary, ...pageArgs(q) }), opts);
     res.json(toPage(rows.map(num), q.limit));
   });
 

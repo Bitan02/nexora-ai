@@ -27,7 +27,7 @@ export function AiUsageCard({ basePath }) {
           <>
             <BudgetBar budget={data.budget} />
             {data.totals.calls === 0 ? (
-              <EmptyState title="No AI calls yet">Calls are recorded here once agents run (Phase 4).</EmptyState>
+              <EmptyState title="No AI calls yet">Calls are recorded here as soon as agents work.</EmptyState>
             ) : (
               <dl className="grid grid-cols-3 gap-2 text-center">
                 <Stat k="Calls (30d)" v={compact(data.totals.calls)} />
@@ -128,7 +128,7 @@ const REASONS = {
   local_only: 'Off (local-only mode)', cloud_mode: 'Off (cloud mode)', auth_failed: 'Key rejected',
   not_running: 'Ollama not running', model_not_installed: 'Model not downloaded',
 };
-const NAMES = { ollama: 'Ollama (this computer)', groq: 'Groq', gemini: 'Google Gemini', xai: 'xAI Grok', mistral: 'Mistral AI' };
+export const PROVIDER_NAMES = { ollama: 'Ollama (this computer)', groq: 'Groq', gemini: 'Google Gemini', xai: 'xAI Grok', mistral: 'Mistral AI' };
 
 function ProviderRow({ p }) {
   const state = !p.configured ? [REASONS[p.reason] ?? 'Not configured', 'default', CircleDashed]
@@ -138,7 +138,7 @@ function ProviderRow({ p }) {
   return (
     <div className="flex items-start justify-between gap-4 px-4 py-3">
       <div className="min-w-0">
-        <p className="flex items-center gap-2 text-sm font-medium"><Icon className="size-4 text-muted-foreground" />{NAMES[p.provider] ?? p.provider}</p>
+        <p className="flex items-center gap-2 text-sm font-medium"><Icon className="size-4 text-muted-foreground" />{PROVIDER_NAMES[p.provider] ?? p.provider}</p>
         <p className="mt-1 truncate text-xs text-muted-foreground">{p.models.map((m) => m.id).join(' · ')}</p>
       </div>
       <Badge tone={tone}>{label}</Badge>

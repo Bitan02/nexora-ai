@@ -13,6 +13,8 @@ const registerSchema = z.object({
   password: z.string().min(PASSWORD_MIN).max(PASSWORD_MAX),
   workspaceName: text(100).optional(),
 });
+const nameSchema = z.strictObject({ name: text(100) });
+const passwordSchema = z.strictObject({ current: z.string().min(1).max(PASSWORD_MAX), password: z.string().min(PASSWORD_MIN).max(PASSWORD_MAX) });
 const loginSchema = z.object({ email, password: z.string().min(1).max(PASSWORD_MAX) });
 
 /**
@@ -62,6 +64,23 @@ export function authRoutes({ authService, config, prisma, authLimiter }) {
         orderBy: { createdAt: 'asc' },
       }), { prisma });
     res.json({ data: { user: req.auth.user, memberships } });
+  });
+
+  r.patch('/me', requireAuth, async (req, res) => {
+    res.json({ data: await authService.rename(req.auth.userId, parse(nameSchema, req.body).name) });
+  });
+
+  /** Limited like a sign-in: a stolen session must not allow guessing the password. */
+  r.post('/password', authLimiter, requireAuth, async (req, res) => {
+    await authService.changePassword(req.auth, parse(passwordSchema, req.body), meta(req));
+    res.status(204).end();
+  });
+
+  r.get('/sessions', requireAuth, async (req, res) => {
+    res.json({ data: await authService.listSessions(req.auth) });
+  });
+  r.post('/sessions/end-others', requireAuth, async (req, res) => {
+    res.json({ data: { ended: await authService.endOtherSessions(req.auth, meta(req)) } });
   });
 
   return r;

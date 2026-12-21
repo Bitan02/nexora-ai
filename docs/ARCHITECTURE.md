@@ -211,3 +211,7 @@ and is checked against business/workflow budgets **before** the call.
 | D53 | Access per business is an entry that overrides the workspace role; finance, tickets and leads are closed until opened | One rule to understand. A forgotten setting hides something instead of leaking it. |
 | D54 | A level 4 rule names one agent and one action, has a daily limit and an end, and can cover only two internal actions that can be undone | An AI's judgement is no authorization. What a rule can break has to stay small and visible. |
 | D55 | An action the AI left out of its final answer never runs by itself; an internal change becomes a request | The AI may have changed its mind, or only forgotten it. A person can tell the difference. |
+| D56 | Notifications are worked out from the data at each request, not stored | They always fit what the person may see now, and nothing has to be kept in step. The price is a few queries per look |
+| D57 | An invitation is a link that the admin passes on; NEXORA sends no email | Works without a mail service. Sending for the platform itself can come with deployment |
+| D58 | A nonce-based CSP, so every page is rendered per request | Pages show private data and are never cached anyway. A list of allowed scripts would be weaker |
+| D59 | Charts are small SVG components of our own | Three simple chart types don't need a library, and they work under the strict CSP |

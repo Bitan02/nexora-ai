@@ -93,6 +93,32 @@ export function createAuthService({ prisma, config }) {
       return session;
     },
 
+    rename: (userId, name) => prisma.user.update({ where: { id: userId }, data: { name }, select: publicUserSelect }),
+
+    /** Also ends every other session: whoever knew the old password is out. */
+    async changePassword({ userId, sessionId }, { current, password }, meta) {
+      const user = await prisma.user.findUnique({ where: { id: userId }, select: { passwordHash: true } });
+      if (!await verifyPassword(user.passwordHash, current)) throw new AppError('validation_error', 'The current password is not right');
+      const passwordHash = await hashPassword(password);
+      await prisma.$transaction([
+        prisma.user.update({ where: { id: userId }, data: { passwordHash } }),
+        prisma.session.updateMany({ where: { userId, id: { not: sessionId }, revokedAt: null }, data: { revokedAt: new Date() } }),
+      ]);
+      await audit(prisma, { actorId: userId, action: 'auth.password_changed', ip: meta.ip, requestId: meta.requestId });
+    },
+
+    async listSessions({ userId, sessionId }) {
+      const rows = await prisma.session.findMany({ where: { userId, revokedAt: null, expiresAt: { gt: new Date() } }, orderBy: { createdAt: 'desc' }, take: 50,
+        select: { id: true, userAgent: true, ip: true, createdAt: true, expiresAt: true } });
+      return rows.map((s) => ({ ...s, current: s.id === sessionId }));
+    },
+
+    async endOtherSessions({ userId, sessionId }, meta) {
+      const { count } = await prisma.session.updateMany({ where: { userId, id: { not: sessionId }, revokedAt: null, expiresAt: { gt: new Date() } }, data: { revokedAt: new Date() } });
+      if (count) await audit(prisma, { actorId: userId, action: 'auth.sessions_ended', metadata: { count }, ip: meta.ip, requestId: meta.requestId });
+      return count;
+    },
+
     /** @param {string} sessionId */
     async logout(sessionId) {
       await prisma.session.updateMany({ where: { id: sessionId, revokedAt: null }, data: { revokedAt: new Date() } });

@@ -41,7 +41,7 @@ export default function IntegrationsPage() {
   return (
     <>
       <PageHeader title="Integrations" description="Outside services this business is connected to. Whatever leaves NEXORA waits for your approval first." />
-      <div className="space-y-4 p-8">
+      <div className="space-y-4 p-4 sm:p-6 lg:p-8">
         {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
         {result ? <p role="status" className={`rounded-lg border px-4 py-3 text-sm ${result[0] === 'ok' ? 'border-emerald-500/40 bg-emerald-500/10' : 'border-amber-500/40 bg-amber-500/10'}`}>{result[1]}</p> : null}
         {data && !data.encryptionReady ? <p className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs">Keys are stored encrypted, and that needs to be set up once: run <code>npm run setup:key</code>, then restart the API and the worker.</p> : null}

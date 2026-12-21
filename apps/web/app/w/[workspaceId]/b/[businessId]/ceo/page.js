@@ -13,7 +13,7 @@ export default function CeoPage() {
   return (
     <>
       <PageHeader title="AI CEO" description="Give it a goal. It plans the work, hands tasks to the agents, checks the results and writes one report." />
-      <div className="space-y-4 p-8">
+      <div className="space-y-4 p-4 sm:p-6 lg:p-8">
         <WorkerNotice basePath={base} />
         <Card>
           <CardHeader><div><CardTitle>New goal</CardTitle><CardDescription>The team writes plans and drafts. It can&apos;t contact people or publish anything.</CardDescription></div></CardHeader>

@@ -40,7 +40,7 @@ export default function VideoPage() {
   };
   const remove = async () => { try { await api(base, { method: 'DELETE' }); router.push(list); } catch (e) { setError(e.message); } };
 
-  if (!video || !voices) return <><PageHeader title="Video" /><p role={error ? 'alert' : undefined} className="p-8 text-sm text-muted-foreground">{error ?? 'Loading…'}</p></>;
+  if (!video || !voices) return <><PageHeader title="Video" /><p role={error ? 'alert' : undefined} className="p-4 sm:p-6 lg:p-8 text-sm text-muted-foreground">{error ?? 'Loading…'}</p></>;
   const working = video.stage !== 'idle';
   const imported = Boolean(video.renderedVersion && !video.scenes);
   const file = `/api/v1${base}/file`;
@@ -49,7 +49,7 @@ export default function VideoPage() {
   return (
     <>
       <PageHeader title={video.title} description={imported ? undefined : video.brief.length > 160 ? `${video.brief.slice(0, 160)}…` : video.brief} actions={<Link href={list} className="text-xs text-primary hover:underline">All videos</Link>} />
-      <div className="space-y-4 p-8">
+      <div className="space-y-4 p-4 sm:p-6 lg:p-8">
         {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
         {video.error ? <p role="alert" className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs">{video.error}</p> : null}
         <WorkerNotice basePath={business} />

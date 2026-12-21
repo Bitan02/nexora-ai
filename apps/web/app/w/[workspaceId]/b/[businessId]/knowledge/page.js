@@ -41,7 +41,7 @@ export default function KnowledgePage() {
   return (
     <>
       <PageHeader title="Knowledge Base" description="Documents and notes your agents use and cite in their work." />
-      <div className="space-y-4 p-8">
+      <div className="space-y-4 p-4 sm:p-6 lg:p-8">
         {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
         <WorkerNotice basePath={business} />
         {docs && notes ? (

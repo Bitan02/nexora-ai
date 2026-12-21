@@ -9,7 +9,7 @@ export default function WorkflowsPage() {
   return (
     <>
       <PageHeader title="Workflows" description="Every goal the AI CEO has worked on." />
-      <div className="p-8"><WorkflowList basePath={`/workspaces/${workspaceId}/businesses/${businessId}`} businessHref={`/w/${workspaceId}/b/${businessId}`} limit={100} /></div>
+      <div className="p-4 sm:p-6 lg:p-8"><WorkflowList basePath={`/workspaces/${workspaceId}/businesses/${businessId}`} businessHref={`/w/${workspaceId}/b/${businessId}`} limit={100} /></div>
     </>
   );
 }

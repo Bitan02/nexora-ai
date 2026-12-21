@@ -33,6 +33,9 @@ import { marketingRoutes } from './modules/marketing/routes.js';
 import { agentRoutes } from './modules/agents/routes.js';
 import { approvalRoutes } from './modules/approvals/routes.js';
 import { autonomyRoutes } from './modules/autonomy/routes.js';
+import { analyticsRoutes } from './modules/analytics/routes.js';
+import { notificationRoutes } from './modules/notifications/routes.js';
+import { invitationRoutes } from './modules/invitations/routes.js';
 import { auditRoutes } from './modules/audit/routes.js';
 import { healthRoutes } from './modules/health/routes.js';
 import { aiProviderRoutes, aiBusinessRoutes } from './modules/ai/routes.js';
@@ -102,6 +105,9 @@ export function createApp({ prisma, redis, config, logger = createLogger('api'),
   const integration = integrationRoutes({ prisma, redis, vault, google, webOrigin: config.WEB_ORIGIN, fetch, logger });
   v1.use('/oauth', authLimiter, integration.callback);
 
+  const invitations = invitationRoutes({ prisma, authLimiter });
+  v1.use('/invitations', invitations.links);
+
   v1.use(requireAuth, apiLimiter);
   const ws = workspaceRoutes({ workspaceService, idempotency: idem });
   const biz = businessRoutes({ businessService, idempotency: idem });
@@ -143,8 +149,11 @@ export function createApp({ prisma, redis, config, logger = createLogger('api'),
   v1.use(`${bizPath}/tickets`, supportRoutes({ prisma }));
   v1.use(`${bizPath}/operations`, operationsRoutes({ prisma }));
   v1.use(`${bizPath}/plans`, planRoutes({ prisma }));
+  v1.use(`${bizPath}/analytics`, analyticsRoutes({ prisma }));
   v1.use(`${bizPath}/ai`, aiBusinessRoutes({ prisma, config }));
   v1.use(bizPath, biz.scoped);
+  v1.use(`${wsPath}/notifications`, notificationRoutes({ prisma, config }));
+  v1.use(`${wsPath}/invitations`, invitations.scoped);
   v1.use(`${wsPath}/approvals`, approvals.workspace);
   v1.use(`${wsPath}/audit-logs`, auditRoutes({ prisma }));
   v1.use(`${wsPath}/ai`, aiProviderRoutes({ gateway }));

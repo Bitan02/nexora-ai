@@ -85,7 +85,8 @@ USING (
 | Lead (`leads`), LeadActivity (`lead_activities`) | 8 ✅ | business | contact, stage, value, do_not_contact; the history can only be added to |
 | Campaign (`campaigns`), ContentItem (`content_items`) | 8 ✅ | business | texts with channel, date, status, unverified claims, version |
 | OutboundAction (`outbound_actions`) | 8 ✅ | business | one approved email, answer to a customer or HubSpot contact and what became of it; the app can't change its content |
-| Notification | 11 | workspace | user_id, type, payload, read_at |
+| ~~Notification~~ | 11 ✅ | — | not stored: worked out from the data (ARCHITECTURE D56). `workspace_members.notifications_seen_at` keeps when a person last looked |
+| WorkspaceInvitation (`workspace_invitations`) | 11 ✅ | workspace | token_hash, email, role, all_businesses, invited_by_id, expires_at. Deleted when used; the app can't change it |
 | Subscription | 12 | workspace | plan, status, provider ids |
 | FinanceEntry (`finance_entries`), FinanceBudget (`finance_budgets`) | 9 ✅ | business | date, kind, category from a fixed list, amount; a limit per category and month. `business_profiles.finance_shared` allows totals to leave the PC |
 | Ticket (`tickets`), TicketMessage (`ticket_messages`) | 9 ✅ | business | customer, status, draft, unverified claims, version; messages can only be added |

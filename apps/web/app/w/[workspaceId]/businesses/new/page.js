@@ -20,7 +20,7 @@ export default function NewBusinessPage() {
   return (
     <>
       <PageHeader title="New business" description="Businesses are fully isolated: memory, data and agents never cross between them." />
-      <div className="p-8"><BusinessForm onSubmit={create} submitLabel="Create business" /></div>
+      <div className="p-4 sm:p-6 lg:p-8"><BusinessForm onSubmit={create} submitLabel="Create business" /></div>
     </>
   );
 }

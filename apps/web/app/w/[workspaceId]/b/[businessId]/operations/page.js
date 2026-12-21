@@ -30,7 +30,7 @@ export default function OperationsPage() {
   return (
     <>
       <PageHeader title="Operations" description="What is stuck, and how things are done." />
-      <div className="space-y-4 p-8">
+      <div className="space-y-4 p-4 sm:p-6 lg:p-8">
         {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
         <WorkerNotice basePath={base} />
         {data ? (

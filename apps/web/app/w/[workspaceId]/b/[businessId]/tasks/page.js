@@ -19,7 +19,7 @@ export default function TasksPage() {
       <PageHeader title="Tasks" description="Everything the AI CEO has handed to an agent, newest first."
         actions={<Select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Filter by status" className="w-40">
           <option value="">All tasks</option>{TASK_LABELS.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}</Select>} />
-      <div className="p-8"><TaskList key={status} base={`/workspaces/${workspaceId}/businesses/${businessId}`} href={`/w/${workspaceId}/b/${businessId}`} status={status} /></div>
+      <div className="p-4 sm:p-6 lg:p-8"><TaskList key={status} base={`/workspaces/${workspaceId}/businesses/${businessId}`} href={`/w/${workspaceId}/b/${businessId}`} status={status} /></div>
     </>
   );
 }

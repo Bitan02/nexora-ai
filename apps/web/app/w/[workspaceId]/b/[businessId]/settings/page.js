@@ -16,7 +16,7 @@ export default function BusinessSettings() {
   const path = `/workspaces/${workspaceId}/businesses/${businessId}`;
 
   useEffect(() => { api(path).then((r) => setBusiness(r.data)); }, [path]);
-  if (!business) return <div className="p-8 text-sm text-muted-foreground">Loading…</div>;
+  if (!business) return <div className="p-4 sm:p-6 lg:p-8 text-sm text-muted-foreground">Loading…</div>;
 
   const save = async (values) => {
     const { data } = await api(path, { method: 'PATCH', body: values });
@@ -35,7 +35,7 @@ export default function BusinessSettings() {
   return (
     <>
       <PageHeader title="Business settings" description={business.name} />
-      <div className="space-y-10 p-8">
+      <div className="space-y-10 p-4 sm:p-6 lg:p-8">
         {canEdit ? (
           <>
             <BusinessForm key={business.updatedAt} initial={business} onSubmit={save} submitLabel="Save changes" />

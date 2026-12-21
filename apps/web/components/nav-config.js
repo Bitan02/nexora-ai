@@ -4,8 +4,7 @@ import {
 } from 'lucide-react';
 
 /**
- * Main navigation. `phase` marks modules not built yet: they render disabled with a
- * phase label instead of linking to a fake page. `area` marks parts that an admin opens per person.
+ * Main navigation. `area` marks parts that an admin opens per person.
  */
 export const NAV = [
   { key: 'overview', label: 'Overview', icon: LayoutDashboard, href: '' },
@@ -22,7 +21,7 @@ export const NAV = [
   { key: 'operations', label: 'Operations', icon: ClipboardList, href: '/operations' },
   { key: 'knowledge', label: 'Knowledge Base', icon: BookOpen, href: '/knowledge' },
   { key: 'integrations', label: 'Integrations', icon: Plug, href: '/integrations' },
-  { key: 'analytics', label: 'Analytics', icon: BarChart3, phase: 11 },
+  { key: 'analytics', label: 'Analytics', icon: BarChart3, href: '/analytics' },
   { key: 'approvals', label: 'Approvals', icon: ShieldCheck, href: '/approvals' },
   { key: 'settings', label: 'Settings', icon: Settings, href: '/settings' },
 ];

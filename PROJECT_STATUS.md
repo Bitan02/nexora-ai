@@ -4,11 +4,11 @@ _Last updated: 2026-12-21_
 
 ## Current phase
 
-**Phase 10 (approvals, autonomy, access per business, audit review) is built. No real Gmail, HubSpot or GitHub account is connected yet, so sending (also answers to customers) is tested only against stand-ins.**
+**Phase 11 (overview, analytics, notifications, invitations, account, phone layout, page security) is built. No real Gmail, HubSpot or GitHub account is connected yet, so sending (also answers to customers) is tested only against stand-ins.**
+Every number on the overview and in Analytics is counted from recorded work; only AI costs are estimates, and they are labelled so.
 Finance records and explains money but can't move it. Customer messages are read only by the AI on this PC. Procedures reach the agents once a person puts them into use.
-Leads, campaigns and emails work on this PC. An email or a HubSpot contact leaves only after an approval that shows exactly what goes out.
+An email or a HubSpot contact leaves only after an approval that shows exactly what goes out.
 An admin decides per person and business who sees finances, customer tickets and leads; for members and viewers they are closed at first.
-Phases 1-9 are done. Next: Phase 11.
 
 ## Environment (verified)
 
@@ -108,6 +108,13 @@ AI budget ($5/business/month). Don't deploy before the MVP works locally.
 | **Access per business** | ✅ | Role per business (none, viewer, member, admin) and three areas (finance, tickets, leads), checked on the server; no access looks like "not found". Agents get no figures for work of a person without Finance |
 | **Autonomy level 4** | ✅ tested with a scripted AI | An admin can let one agent do one action without asking: at most 20 times in 24 hours, for at most 90 days. Only saving a note and activating a goal can be covered. Every use is in the approvals and the audit log |
 | **Audit review** | ✅ | For admins, per workspace and business: filters for subject, person or agent, business and dates, with names. The app can't change or delete entries |
+| **Overview and Analytics** | ✅ | Work done, agents, failures, AI use and business figures for 7, 30 or 90 days, compared with the days before. Counted in the database, nothing invented; areas a person may not see are left out. Every chart also has a table |
+| **Notifications** | ✅ | Bell and page: approvals, questions, failed and finished work. Worked out from the data and the person's access each time, so nothing is shown twice or kept after access ends. Only inside the app |
+| **Invitations** | ✅ | A one-time link for one email address, valid 7 days, never as owner. Checked in the browser from the link to the new member. NEXORA sends no email: the admin passes the link on |
+| **Own account** | ✅ | Name, password (ends the other sessions), list of sessions, sign out everywhere else |
+| **Workflow graph, agent performance** | ✅ | Which task waits for which; runs, success, time and cost per agent, with filters |
+| **Page security (CSP)** | ✅ | A new random number per page; other scripts can't run. Checked with the production build. Previews of projects run in an empty frame without network, cookies or access |
+| **Phone layout** | ✅ | The business and settings pages were measured at 375 px without sideways scrolling; menu as a drawer |
 | AI CEO, Workflows, Tasks, Agents and Approvals screens | ✅ | Real data only, updated live |
 | **LLM gateway** | ✅ (mock-tested) | `packages/llm-gateway`: Gemini, xAI, Mistral adapters (plain `fetch`); capability routing; error classification; bounded retry with jittered backoff; fallback; per-provider circuit breaker shared via Redis; auth failures disable a key until it changes; Zod structured output with one repair; cost estimation; monthly business budget + per-workflow budget checked **before** every call; every attempt recorded in `ai_usage` |
 | AI API | ✅ | `GET /workspaces/:wid/ai/providers`, `GET .../businesses/:bid/ai/usage`, `PUT .../businesses/:bid/ai/budget` |
@@ -115,7 +122,7 @@ AI budget ($5/business/month). Don't deploy before the MVP works locally.
 | Lint | ✅ | ESLint 10 flat config, clean |
 | Smoke check | ✅ (no keys yet) | `npm run llm:smoke` lists models per configured provider and flags registry ids that don't exist; `--call` sends one tiny prompt each |
 
-### Test results (actually run): 339 passed
+### Test results (actually run): 353 passed
 
 * `@nexora/security` 11 (with encryption of keys and access per business), `@nexora/shared` 2
 * `@nexora/mcp` 11; `@nexora/llm-gateway` 43 (mocked HTTP; 17 cover Ollama, hybrid and private routing): error classification per class, adapter parsing,
@@ -123,7 +130,7 @@ AI budget ($5/business/month). Don't deploy before the MVP works locally.
   **acceptance 11** (bad keys tried once each, then no calls at all), circuit breaker,
   key redaction, **acceptance 12** (budget refuses before any HTTP call; workflow budget stops a run),
   schema repair then fallback.
-* `@nexora/api` 178 (real Postgres + Redis): Phase 1 suite + usage recording under RLS,
+* `@nexora/api` 192 (real Postgres + Redis): Phase 1 suite + usage recording under RLS,
   cross-tenant usage blocked, usage append-only, budgets (default, per business, hard),
   gateway refuses calls once the DB-recorded budget is spent, provider status hides keys.
 * `@nexora/agents` 20: policy at every autonomy level, unknown tools, message validation, fact check, 11 replayed evaluations.
@@ -143,6 +150,8 @@ AI budget ($5/business/month). Don't deploy before the MVP works locally.
   no repeats, changed tickets and addresses, procedures in use, numbers without names.
 * 20 of the API tests cover Phase 10: closed areas, roles per business, money figures in results, rules and their limits (also with two runs at once), approval center,
   audit filters, and that every address of the API names the permission it needs.
+* 14 of the API tests cover Phase 11: figures and time zones, closed areas in figures and notifications, invitations (once, expired, other address, no owner, inviter
+  without rights), password and sessions.
 * 11 of the API tests cover videos with a scripted AI and renderer: isolation, roles, versions, stop, private scripts, repeated jobs, playing parts of a file.
 * 15 of the API tests cover documents and notes with the real database and a scripted embedding model: isolation, roles,
   duplicates, deletion, model off, private content, invented sources, approval of notes.
@@ -175,8 +184,7 @@ Observed: xAI reports a bad key as HTTP 400 `invalid-argument` (not 401); the cl
 
 ## Not built yet (nothing is simulated)
 
-Phases 11–12: analytics, billing,
-Terraform, CI/CD. The UI labels each with its phase.
+Phase 12: billing, Terraform, CI/CD, backups, load test.
 
 ## Known issues / decisions to revisit
 
@@ -186,12 +194,13 @@ Terraform, CI/CD. The UI labels each with its phase.
    newly created workspace; re-run and check `package.json`.
 3. On Windows, `prisma generate` fails while a dev server holds the engine file. The
    postinstall now warns instead of failing; stop servers and run `npm run db:generate`.
-4. Members must already have an account to be added (invitations: Phase 11).
+4. Invitation links are passed on by hand, and email addresses are not verified: whoever has the link can register with the invited address.
+   An invited person also gets a workspace of their own.
 5. Rate limiter fails open if Redis is down.
 6. Budget checks are estimates, not reservations: parallel calls can overshoot by their combined
    estimates (at most two agents work at once by default).
 7. Provider keys are platform-wide env vars. Per-workspace keys (BYOK) are deferred.
-8. The web layout needs responsive work below ~900px width (Phase 11).
+8. Notifications are only inside the app: no email, no push. The bell looks for news about once a minute, not at once.
 9. If Redis loses its data, lost jobs are picked up by a safety check about 15 minutes later.
    After a worker crash, its task restarts within about a minute.
 10. Agents can read public web pages, but have no tool that sends, publishes or pays, by design. Search words
@@ -244,6 +253,8 @@ Terraform, CI/CD. The UI labels each with its phase.
 46. An admin can approve a request that they made themselves. A second person is not required.
 47. A rule does not apply in a workflow that read web pages. But if the owner saves such a result as a plan, another agent can read it later, and a rule could then apply to what it does.
 48. An agent's text can still say that something was done when it was not. The list of actions under the result is what really happened.
+49. For old time zone names that PostgreSQL doesn't know, Analytics uses today's offset. Days before a change to or from summer time can then be off by an hour.
+50. Browsers that block sandboxed frames (Claude's built-in browser does) show an empty project preview. Checked and working in Microsoft Edge.
 
 ## Exact next steps
 
@@ -259,4 +270,4 @@ Still to try with real accounts (each needs the owner, steps in the README): Gma
 
 Also still to try: one action carried out by a rule at level 4, with a real AI.
 
-Phase 11, as described in docs/DEVELOPMENT_ROADMAP.md.
+Phase 12, as described in docs/DEVELOPMENT_ROADMAP.md. No deploy and no paid resources without explicit approval.

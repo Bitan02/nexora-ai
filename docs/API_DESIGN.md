@@ -102,7 +102,11 @@ Base path `/api/v1`. JSON only. All input validated with Zod; unknown keys strip
   tickets                    GET, POST; /:id GET, PATCH, DELETE; /:id/messages POST; /:id/answer POST, DELETE; /:id/confirm-claims POST; /:id/reply POST {version} → approval request
   operations/workload        GET; operations/procedures GET, POST; /:id GET, PATCH, DELETE; /:id/activate POST {version}
   (/oauth/google/callback   GET, outside the business path: where Google sends the browser back)
-  analytics/usage           GET aggregated AIUsage
+  analytics                 GET ?days=7|30|90&tz: counted figures, finance, tickets and leads only for people with that access; /overview GET
+  (/workspaces/:wid/notifications   GET; /seen POST {asOf}: across the businesses the person can open)
+  (/workspaces/:wid/invitations     GET, POST {email, role, allBusinesses} → token, shown once; /:id DELETE (admin))
+  (/invitations/preview, /accept    POST {token}: preview without sign-in; accept as the invited address)
+  (/auth/me PATCH {name}; /auth/password POST; /auth/sessions GET; /auth/sessions/end-others POST)
 /admin/providers            platform-admin provider/model configuration
 ```
 

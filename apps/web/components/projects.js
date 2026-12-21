@@ -56,7 +56,7 @@ export function Preview({ base, version }) {
         </span>
       </div>
       {error ? <p role="alert" className="text-xs text-destructive">{error}</p> : null}
-      {view ? <iframe ref={frame} title="Preview" sandbox="allow-scripts" referrerPolicy="no-referrer" srcDoc={view.html} className={`mx-auto block h-[36rem] rounded-lg border border-border bg-white ${phone ? 'w-[24rem] max-w-full' : 'w-full'}`} /> : null}
+      {view ? <iframe key={`${version}:${page}`} ref={frame} title="Preview" sandbox="allow-scripts" referrerPolicy="no-referrer" src="/preview-frame.html" onLoad={(e) => e.currentTarget.contentWindow.postMessage({ nexoraHtml: view.html }, '*')} className={`mx-auto block h-[36rem] rounded-lg border border-border bg-white ${phone ? 'w-[24rem] max-w-full' : 'w-full'}`} /> : null}
     </div>
   );
 }

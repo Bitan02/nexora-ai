@@ -17,7 +17,7 @@ export default function ApprovalsPage() {
   return (
     <>
       <PageHeader title="Approvals" description="Agents ask here before changing anything your business relies on, and nothing leaves NEXORA without a decision. Requests expire after 7 days." />
-      <div className="space-y-4 p-8">
+      <div className="space-y-4 p-4 sm:p-6 lg:p-8">
         <Tabs value={tab} onChange={setTab} options={{ waiting: 'Waiting', past: 'Earlier', autonomy: 'Autonomy', ...(isAdmin ? { audit: 'Audit log' } : {}) }} />
         {tab === 'waiting' || tab === 'past' ? <ApprovalList key={tab} view={tab} workspaceId={workspaceId} businessId={businessId} canDecide={() => isAdmin} /> : null}
         {tab === 'autonomy' ? <AutonomyRules basePath={base} canManage={isAdmin} settingsHref={`/w/${workspaceId}/b/${businessId}/settings`} /> : null}

@@ -11,6 +11,9 @@ import { AiUsageCard } from '@/components/ai-usage';
 import { PlansCard } from '@/components/plans';
 import { GoalForm, WorkflowList } from '@/components/workflows';
 import { PendingApprovalsCard } from '@/components/approvals';
+import { BusinessFigures } from '@/components/business-figures';
+import { useBusinessEvents } from '@/components/live';
+import { AgentActivity, Deliverables, NotificationsCard, NowTiles } from '@/components/overview';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, Badge, EmptyState } from '@/components/ui/card';
@@ -23,6 +26,8 @@ export default function BusinessOverview() {
   const { user } = useSession();
   const [business, setBusiness] = useState(null);
   const [objectives, setObjectives] = useState(null);
+  const [now, setNow] = useState(null);
+  const [nowError, setNowError] = useState(null);
   const [error, setError] = useState(null);
   const base = `/workspaces/${workspaceId}/businesses/${businessId}`;
   const href = `/w/${workspaceId}/b/${businessId}`;
@@ -37,14 +42,16 @@ export default function BusinessOverview() {
     }
   }, [base]);
   useEffect(() => { load(); }, [load]);
+  useBusinessEvents(base, () => { api(`${base}/analytics/overview`).then((r) => { setNow({ ...r.data, base }); setNowError(null); }, (e) => setNowError(e.message)); });
 
-  if (error) return <div className="p-8 text-sm text-destructive">{error}</div>;
-  if (!business) return <div className="p-8 text-sm text-muted-foreground">Loading…</div>;
+  if (error) return <div className="p-4 sm:p-6 lg:p-8 text-sm text-destructive">{error}</div>;
+  if (!business) return <div className="p-4 sm:p-6 lg:p-8 text-sm text-muted-foreground">Loading…</div>;
 
   const p = business.profile ?? {};
   const filled = PROFILE_FIELDS.filter((f) => p[f]).length + (business.description ? 1 : 0);
   const completeness = Math.round((filled / (PROFILE_FIELDS.length + 1)) * 100);
   const canWrite = role !== 'viewer';
+  const live = now?.base === base ? now : null;
 
   return (
     <>
@@ -54,7 +61,10 @@ export default function BusinessOverview() {
         description={`Welcome back, ${user.name.split(' ')[0]}.`}
         actions={<Link href={`/w/${workspaceId}/b/${businessId}/settings`}><Button variant="outline" size="sm">Edit profile</Button></Link>}
       />
-      <div className="grid gap-4 p-8 lg:grid-cols-3">
+      <div className="space-y-4 p-4 sm:p-6 lg:p-8">
+        {nowError ? <p role="alert" className="text-sm text-destructive">{nowError}</p> : null}
+        {live ? <NowTiles data={live} href={href} /> : null}
+        <div className="grid items-start gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader>
             <div><CardTitle>AI CEO</CardTitle><CardDescription>Describe a goal; the CEO plans it and hands tasks to the agents.</CardDescription></div>
@@ -64,7 +74,30 @@ export default function BusinessOverview() {
           </CardContent>
         </Card>
 
-        <Card>
+        <NotificationsCard workspaceId={workspaceId} businessId={businessId} />
+
+        <Card className="lg:col-span-2">
+          <CardHeader><div><CardTitle>Workflows</CardTitle><CardDescription>What the AI CEO is working on</CardDescription></div><Link href={`${href}/workflows`} className="shrink-0 text-xs text-primary hover:underline">Show all</Link></CardHeader>
+          <CardContent><WorkflowList basePath={base} businessHref={href} limit={4} /></CardContent>
+        </Card>
+        <PendingApprovalsCard basePath={base} href={`${href}/approvals`} />
+        </div>
+
+        {live ? (
+          <>
+            <div className="grid items-start gap-4 lg:grid-cols-2"><AgentActivity items={live.activity} href={href} /><Deliverables items={live.deliverables} href={href} /></div>
+            <section className="space-y-3 pt-2">
+              <div className="flex items-center justify-between gap-3"><h2 className="text-sm font-semibold">Business figures</h2><Link href={`${href}/analytics`} className="text-xs text-primary hover:underline">Open analytics</Link></div>
+              <BusinessFigures figures={live.business} period="in the last 30 days" />
+            </section>
+          </>
+        ) : null}
+
+        <div className="grid items-start gap-4 lg:grid-cols-3">
+        <Objectives base={base} objectives={objectives} canWrite={canWrite} onChange={load} />
+        <PlansCard basePath={base} canDelete={role === 'owner' || role === 'admin'} />
+        <AiUsageCard basePath={base} />
+        <Card className="lg:col-span-2">
           <CardHeader><div><CardTitle>Business profile</CardTitle><CardDescription>Context available to agents</CardDescription></div><Gauge className="size-4 text-muted-foreground" /></CardHeader>
           <CardContent className="space-y-3">
             <div>
@@ -79,16 +112,7 @@ export default function BusinessOverview() {
             </dl>
           </CardContent>
         </Card>
-
-        <Objectives base={base} objectives={objectives} canWrite={canWrite} onChange={load} />
-        <PlansCard basePath={base} canDelete={role === 'owner' || role === 'admin'} />
-
-        <Card>
-          <CardHeader><div><CardTitle>Workflows</CardTitle><CardDescription>What the AI CEO is working on</CardDescription></div></CardHeader>
-          <CardContent><WorkflowList basePath={base} businessHref={href} limit={3} /></CardContent>
-        </Card>
-        <PendingApprovalsCard basePath={base} href={`${href}/approvals`} />
-        <AiUsageCard basePath={base} />
+        </div>
       </div>
     </>
   );

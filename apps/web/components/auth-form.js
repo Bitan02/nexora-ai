@@ -1,14 +1,17 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { api } from '@/lib/api';
+import { readInvite } from '@/lib/invite';
 import { Button } from './ui/button';
 import { Input, Field } from './ui/input';
 import { Logo } from './logo';
+
+z.config({ jitless: true }); // the security policy of the site forbids building code from text
 
 const schemas = {
   login: z.object({ email: z.string().email('Enter a valid email'), password: z.string().min(1, 'Required') }),
@@ -26,13 +29,17 @@ export function AuthForm({ mode }) {
   const router = useRouter();
   const params = useSearchParams();
   const [error, setError] = useState(null);
-  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm({ resolver: zodResolver(schemas[mode]) });
+  const { register, handleSubmit, setValue, formState: { errors, isSubmitting } } = useForm({ resolver: zodResolver(schemas[mode]) });
+
+  const next = safeNext(params.get('next'));
+  const invited = next === '/invite';
+  useEffect(() => { const email = invited && readInvite()?.email; if (email) setValue('email', email); }, [invited, setValue]);
 
   const onSubmit = async (values) => {
     setError(null);
     try {
       await api(`/auth/${mode}`, { method: 'POST', body: values });
-      router.replace(safeNext(params.get('next')));
+      router.replace(next);
     } catch (err) {
       setError(err.message);
     }
@@ -45,7 +52,7 @@ export function AuthForm({ mode }) {
         <div className="rounded-xl border border-border bg-card p-6">
           <h1 className="text-lg font-semibold">{mode === 'login' ? 'Sign in' : 'Create your account'}</h1>
           <p className="mb-5 mt-1 text-sm text-muted-foreground">
-            {mode === 'login' ? 'Welcome back to your business operating system.' : 'A personal workspace is created for you.'}
+            {mode === 'login' ? 'Welcome back to your business operating system.' : invited ? 'Use the email address of your invitation. You also get a workspace of your own.' : 'A personal workspace is created for you.'}
           </p>
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
             {mode === 'register' ? (
@@ -66,8 +73,8 @@ export function AuthForm({ mode }) {
           </form>
         </div>
         <p className="mt-4 text-center text-sm text-muted-foreground">
-          {mode === 'login' ? <>New to NEXORA? <Link className="text-primary hover:underline" href="/register">Create an account</Link></>
-            : <>Already have an account? <Link className="text-primary hover:underline" href="/login">Sign in</Link></>}
+          {mode === 'login' ? <>New to NEXORA? <Link className="text-primary hover:underline" href={invited ? '/register?next=/invite' : '/register'}>Create an account</Link></>
+            : <>Already have an account? <Link className="text-primary hover:underline" href={invited ? '/login?next=/invite' : '/login'}>Sign in</Link></>}
         </p>
       </div>
     </div>

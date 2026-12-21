@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Preview</title>
+<!-- Empty page for previews of generated websites. proxy.js serves it in a sandbox without network, cookies or an origin. -->
+<script>
+addEventListener('message', function (e) {
+  if (e.source !== parent || !e.data || typeof e.data.nexoraHtml !== 'string') return;
+  document.open();
+  document.write(e.data.nexoraHtml);
+  document.close();
+});
+</script>

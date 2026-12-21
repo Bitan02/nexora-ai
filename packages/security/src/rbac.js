@@ -16,6 +16,7 @@ export const PERMISSIONS = /** @type {const} */ ({
   'member.remove': 'admin',
   'member.change_role': 'owner',
   'member.set_access': 'admin',
+  'notification.read': 'viewer',
   'business.read': 'viewer',
   'business.create': 'admin',
   'business.update': 'admin',
@@ -60,6 +61,7 @@ export const PERMISSIONS = /** @type {const} */ ({
   'approval.decide': 'admin',
   'autonomy.manage': 'admin',
   'audit.read': 'admin',
+  'analytics.read': 'viewer',
   'ai.read': 'viewer',
   'ai.budget.update': 'admin',
 });

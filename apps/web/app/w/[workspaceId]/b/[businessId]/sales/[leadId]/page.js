@@ -29,7 +29,7 @@ export default function LeadPage() {
   return (
     <>
       <PageHeader title={lead?.name ?? 'Lead'} description={lead ? [lead.company, lead.source ? `from ${lead.source}` : ''].filter(Boolean).join(' · ') : ''} />
-      <div className="space-y-4 p-8">
+      <div className="space-y-4 p-4 sm:p-6 lg:p-8">
         <Link href={back} className="text-xs text-primary hover:underline">All leads</Link>
         {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
         {lead ? (

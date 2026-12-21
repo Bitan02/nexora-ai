@@ -7,16 +7,17 @@ import { useWorkspace, PageHeader } from '@/components/app-shell';
 import { WorkerNotice, useBusinessEvents } from '@/components/live';
 import { Report } from '@/components/report';
 import { TaskBadge, WorkflowBadge } from '@/components/workflows';
+import { WorkflowGraph } from '@/components/workflow-graph';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/input';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, Badge } from '@/components/ui/card';
 
 /** One plain sentence about what is happening right now. */
-function progress(wf) {
+function progress(wf, nameOf) {
   if (wf.status !== 'running') return null;
   if (!wf.tasks.length) return 'The CEO is planning the work.';
   const now = wf.tasks.filter((t) => t.status === 'running');
-  if (now.length) return `${now.map((t) => `${t.agentKey} is on task ${t.position}`).join(', ')}.`;
+  if (now.length) return `${now.map((t) => `${nameOf(t.agentKey)} is on task ${t.position}`).join(', ')}.`;
   return wf.tasks.some((t) => t.status === 'pending') ? 'Starting the next tasks.' : 'The CEO is checking the results and writing the report.';
 }
 
@@ -27,6 +28,8 @@ export default function WorkflowPage() {
   const href = `/w/${workspaceId}/b/${businessId}`;
   const path = `${base}/workflows/${workflowId}`;
   const [wf, setWf] = useState(null);
+  const [names, setNames] = useState({});
+  const nameOf = (key) => names[key] ?? key;
   const [error, setError] = useState(null);
   const [answer, setAnswer] = useState('');
   const [busy, setBusy] = useState(false);
@@ -36,6 +39,7 @@ export default function WorkflowPage() {
 
   const load = useCallback(() => api(path).then((r) => setWf(r.data), (e) => setError(e.message)), [path]);
   useBusinessEvents(base, load);
+  useEffect(() => { api(`${base}/agents`).then((r) => setNames(Object.fromEntries(r.data.agents.map((a) => [a.key, a.name]))), () => {}); }, [base]);
 
   const act = async (fn) => {
     setBusy(true); setError(null);
@@ -43,12 +47,13 @@ export default function WorkflowPage() {
   };
   const command = (c) => act(() => api(`${path}/${c}`, { method: 'POST' }));
 
-  if (!wf) return <div className="p-8 text-sm text-muted-foreground">{error ?? 'Loading…'}</div>;
+  if (!wf) return <div className="p-4 sm:p-6 lg:p-8 text-sm text-muted-foreground">{error ?? 'Loading…'}</div>;
   const reviewRun = wf.runs.findLast((r) => r.purpose === 'review' && r.status === 'completed');
   const save = () => act(async () => {
     await api(`${base}/agent-runs/${reviewRun.id}/save-plan`, { method: 'POST', body: { title: wf.title } });
     setSaved(true);
   });
+  const show = (id) => { setOpenId(id); requestAnimationFrame(() => document.getElementById(`task-${id}`)?.scrollIntoView({ block: 'nearest' })); };
   const open = ['running', 'needs_input', 'paused'].includes(wf.status);
 
   return (
@@ -56,9 +61,9 @@ export default function WorkflowPage() {
       <PageHeader
         eyebrow={<div className="flex gap-1.5"><WorkflowBadge status={wf.status} />{wf.isPrivate ? <Badge>Private</Badge> : null}</div>}
         title={wf.title}
-        description={progress(wf)}
+        description={progress(wf, nameOf)}
         actions={canRun ? (
-          <div className="flex shrink-0 gap-2">
+          <div className="flex flex-wrap gap-2">
             {wf.status === 'running' ? <Button size="sm" variant="outline" disabled={busy} onClick={() => command('pause')}>Pause</Button> : null}
             {wf.status === 'paused' ? <Button size="sm" disabled={busy} onClick={() => command('resume')}>Resume</Button> : null}
             {wf.status === 'failed' ? <Button size="sm" disabled={busy} onClick={() => command('retry')}>Try again</Button> : null}
@@ -66,7 +71,7 @@ export default function WorkflowPage() {
           </div>
         ) : null}
       />
-      <div className="space-y-4 p-8">
+      <div className="space-y-4 p-4 sm:p-6 lg:p-8">
         {open ? <WorkerNotice basePath={base} /> : null}
         {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
         {wf.error ? <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm">{wf.error}{wf.status === 'failed' ? <span className="block text-xs text-muted-foreground">Finished tasks are kept. &quot;Try again&quot; continues from here.</span> : null}</div> : null}
@@ -97,16 +102,22 @@ export default function WorkflowPage() {
 
         {wf.tasks.length ? (
           <Card>
+            <CardHeader><div><CardTitle>Steps</CardTitle><CardDescription>Lines show which task waits for which. Choose a task to read it below.</CardDescription></div></CardHeader>
+            <CardContent><WorkflowGraph workflow={wf} nameOf={nameOf} selected={openId} onSelect={show} /></CardContent>
+          </Card>
+        ) : null}
+        {wf.tasks.length ? (
+          <Card>
             <CardHeader><CardTitle>Tasks</CardTitle></CardHeader>
             <CardContent>
               <ol className="divide-y divide-border rounded-lg border border-border">
                 {wf.tasks.map((t) => {
                   const run = wf.runs.findLast((r) => r.taskId === t.id && r.status === 'completed');
                   return (
-                    <li key={t.id} className="px-4 py-3">
+                    <li key={t.id} id={`task-${t.id}`} className="scroll-mt-20 px-4 py-3">
                       <button type="button" className="flex w-full items-center justify-between gap-3 text-left" aria-expanded={openId === t.id} onClick={() => setOpenId(openId === t.id ? null : t.id)}>
                         <span className="min-w-0"><span className="block truncate text-sm hover:underline">{t.position}. {t.title}</span>
-                          <span className="block text-xs text-muted-foreground">{t.agentKey}{t.dependsOn.length ? ` · after ${t.dependsOn.join(' and ')}` : ''}{t.revision ? ' · sent back once by the CEO' : ''}</span></span>
+                          <span className="block text-xs text-muted-foreground">{nameOf(t.agentKey)}{t.dependsOn.length ? ` · after ${t.dependsOn.join(' and ')}` : ''}{t.revision ? ' · sent back once by the CEO' : ''}</span></span>
                         <TaskBadge status={t.status} />
                       </button>
                       {openId === t.id ? (

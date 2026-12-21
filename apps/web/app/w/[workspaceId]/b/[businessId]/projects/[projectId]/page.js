@@ -39,7 +39,7 @@ export default function ProjectPage() {
   };
   const remove = async () => { try { await api(base, { method: 'DELETE' }); router.push(`${home}/projects`); } catch (e) { setError(e.message); } };
 
-  if (!project) return <><PageHeader title="Project" /><p role={error ? 'alert' : undefined} className="p-8 text-sm text-muted-foreground">{error ?? 'Loading…'}</p></>;
+  if (!project) return <><PageHeader title="Project" /><p role={error ? 'alert' : undefined} className="p-4 sm:p-6 lg:p-8 text-sm text-muted-foreground">{error ?? 'Loading…'}</p></>;
   const { current } = project;
   const working = project.stage !== 'idle';
   const website = project.kind === 'website';
@@ -48,7 +48,7 @@ export default function ProjectPage() {
   return (
     <>
       <PageHeader title={project.name} description={project.brief.length > 160 ? `${project.brief.slice(0, 160)}…` : project.brief} actions={<Link href={`${home}/projects`} className="text-xs text-primary hover:underline">All projects</Link>} />
-      <div className="space-y-4 p-8">
+      <div className="space-y-4 p-4 sm:p-6 lg:p-8">
         {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
         {project.error ? <p role="alert" className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs">{project.error}</p> : null}
         <WorkerNotice basePath={business} />

@@ -33,7 +33,7 @@ export default function FinancePage() {
   }, [base, query]);
   useBusinessEvents(base, load);
   useEffect(() => { const t = setTimeout(load, 250); return () => clearTimeout(t); }, [load]);
-  if (!report) return <><PageHeader title="Finance" description="Income, expenses and budgets." /><p className="p-8 text-sm text-muted-foreground" role={error ? 'alert' : undefined}>{error ?? 'Loading…'}</p></>;
+  if (!report) return <><PageHeader title="Finance" description="Income, expenses and budgets." /><p className="p-4 sm:p-6 lg:p-8 text-sm text-muted-foreground" role={error ? 'alert' : undefined}>{error ?? 'Loading…'}</p></>;
 
   const money = (v) => new Intl.NumberFormat(undefined, { style: 'currency', currency: report.currency }).format(v);
   const now = report.months.at(-1);
@@ -41,7 +41,7 @@ export default function FinancePage() {
   return (
     <>
       <PageHeader title="Finance" description="Income, expenses and budgets. NEXORA only records money: it can't pay or transfer anything." />
-      <div className="space-y-4 p-8">
+      <div className="space-y-4 p-4 sm:p-6 lg:p-8">
         {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
         <WorkerNotice basePath={base} />
         <div className="grid gap-3 sm:grid-cols-3">

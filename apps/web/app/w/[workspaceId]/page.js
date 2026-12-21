@@ -23,7 +23,7 @@ export default function WorkspaceHome() {
   return (
     <>
       <PageHeader title={workspace.name} description="Each business gets its own profile, memory, agents and workflows." />
-      <div className="p-8">
+      <div className="p-4 sm:p-6 lg:p-8">
         <EmptyState icon={Building2} title="No businesses yet">
           {canCreate ? 'Create your first business to start working with the AI CEO.' : 'Ask a workspace admin to add a business.'}
         </EmptyState>

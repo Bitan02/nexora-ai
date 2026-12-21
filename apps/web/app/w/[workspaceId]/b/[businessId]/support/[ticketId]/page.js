@@ -39,7 +39,7 @@ export default function TicketPage() {
   return (
     <>
       <PageHeader title={t?.subject ?? 'Ticket'} description={t ? [t.customerName, t.email].filter(Boolean).join(' · ') || 'No contact details' : ''} />
-      <div className="space-y-4 p-8">
+      <div className="space-y-4 p-4 sm:p-6 lg:p-8">
         <Link href={`${home}/support`} className="text-xs text-primary hover:underline">All tickets</Link>
         {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
         {t ? (

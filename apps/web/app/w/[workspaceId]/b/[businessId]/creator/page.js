@@ -25,7 +25,7 @@ export default function CreatorPage() {
   return (
     <>
       <PageHeader title="Creator Studio" description="Short videos made on this PC from your text, photos and numbers. Nothing is published." />
-      <div className="space-y-4 p-8">
+      <div className="space-y-4 p-4 sm:p-6 lg:p-8">
         {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
         <WorkerNotice basePath={business} />
         {list ? (

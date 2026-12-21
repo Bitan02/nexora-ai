@@ -113,7 +113,13 @@ Access per business (`packages/security/src/access.js`):
 
 * `helmet` headers, strict CORS to the web origin, CSRF header requirement for
   cookie auth, body size limits, JSON only.
-* Next.js: CSP with nonces in Phase 11 hardening.
+* Pages: Content Security Policy with a new nonce per request (`apps/web/proxy.js`). Only NEXORA's own scripts run, nothing is loaded from
+  other sites, and no other site can show NEXORA in a frame. Inline style attributes are allowed (widths of bars).
+* Previews of generated websites: an empty page (`public/preview-frame.html`) in a sandbox without origin, cookies or network. The website reaches it
+  only as a message from NEXORA's own page.
+* Invitations: a random token, stored only as a hash, for one address, 7 days, usable once. It is in the part of the link after `#`, which browsers don't send to servers,
+  and is removed from the address bar. The inviter's rights are checked again when it is accepted; the owner role can't be given.
+* Changing the password needs the current one and ends all other sessions.
 
 ## 9. Audit
 

@@ -27,7 +27,7 @@ export default function SupportPage() {
   return (
     <>
       <PageHeader title="Customer Support" description="Questions of your customers. Only the AI on this PC reads them, and nothing is sent without your approval." />
-      <div className="space-y-4 p-8">
+      <div className="space-y-4 p-4 sm:p-6 lg:p-8">
         {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
         {role !== 'viewer' ? <NewTicket base={base} home={home} /> : null}
         <Card>

@@ -4,6 +4,7 @@
 
 /* Light tokens */
 :root {
+  color-scheme: light;
   --background: oklch(0.99 0.002 270);
   --foreground: oklch(0.2 0.02 270);
   --card: oklch(1 0 0);
@@ -14,6 +15,9 @@
   --primary-foreground: oklch(0.99 0 0);
   --destructive: oklch(0.58 0.21 25);
   --ring: oklch(0.55 0.19 275 / 0.5);
+  /* Charts: checked for colour blindness and contrast against --card, in both modes */
+  --chart-1: #257de0;
+  --chart-bad: #dc3c3d;
 }
 
 /* Dark tokens (default) */
@@ -29,6 +33,8 @@
   --primary-foreground: oklch(0.15 0.02 270);
   --destructive: oklch(0.62 0.2 25);
   --ring: oklch(0.68 0.16 275 / 0.5);
+  --chart-1: #338ced;
+  --chart-bad: #ec6a6a;
 }
 
 @theme inline {

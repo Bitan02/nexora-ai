@@ -39,7 +39,7 @@ export default function SalesPage() {
   return (
     <>
       <PageHeader title="Sales" description="Your leads and emails to them. No AI outside this PC sees who your leads are." />
-      <div className="space-y-4 p-8">
+      <div className="space-y-4 p-4 sm:p-6 lg:p-8">
         {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
         <WorkerNotice basePath={base} />
         {data ? (

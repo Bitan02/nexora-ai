@@ -25,7 +25,7 @@ export default function ProjectsPage() {
   return (
     <>
       <PageHeader title="Projects" description="Small websites and programs, written by AI and checked on this PC. Nothing goes online." />
-      <div className="space-y-4 p-8">
+      <div className="space-y-4 p-4 sm:p-6 lg:p-8">
         {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
         <WorkerNotice basePath={business} />
         {list ? (
