@@ -1,0 +1,139 @@
+'use client';
+import { useCallback, useEffect, useState } from 'react';
+import { useParams } from 'next/navigation';
+import { api } from '@/lib/api';
+import { useWorkspace, PageHeader } from '@/components/app-shell';
+import { useBusinessEvents } from '@/components/live';
+import { Button } from '@/components/ui/button';
+import { Field, Input, Textarea } from '@/components/ui/input';
+import { Card, CardHeader, CardTitle, CardDescription, CardContent, Badge } from '@/components/ui/card';
+
+const RESULT = {
+  connected: ['ok', 'Gmail is connected. Now add your signature below.'], cancelled: ['bad', 'Gmail was not connected: the sign-in was cancelled.'],
+  missing_permission: ['bad', 'Gmail was not connected: the box for sending emails was not ticked at Google. Try again and tick it.'],
+  failed: ['bad', 'Gmail could not be connected. Try again.'],
+};
+const KIND = { read: 'Reads', create: 'Adds', update: 'Changes', execute: 'Sends' };
+const HELP = {
+  hubspot: 'In HubSpot, create a service key with the scopes crm.objects.contacts.read and crm.objects.contacts.write, then paste it here.',
+  github: 'On GitHub, create a fine-grained token for only the repositories you want, with "Contents" and "Pull requests" set to read and write.',
+};
+
+export default function IntegrationsPage() {
+  const { businessId } = useParams();
+  const { workspaceId, role } = useWorkspace();
+  const base = `/workspaces/${workspaceId}/businesses/${businessId}`;
+  const [data, setData] = useState(null);
+  const [error, setError] = useState(null);
+  const [result, setResult] = useState(null);
+  const load = useCallback(async () => {
+    try { setData((await api(`${base}/integrations`)).data); setError(null); } catch (e) { setError(e.message); }
+  }, [base]);
+  useBusinessEvents(base, load);
+  useEffect(() => { // shown once, then removed from the address
+    const r = new URLSearchParams(window.location.search).get('google');
+    if (!r) return;
+    setResult(RESULT[r] ?? null);
+    window.history.replaceState(null, '', window.location.pathname);
+  }, []);
+  const canManage = role === 'owner' || role === 'admin';
+
+  return (
+    <>
+      <PageHeader title="Integrations" description="Outside services this business is connected to. Whatever leaves NEXORA waits for your approval first." />
+      <div className="space-y-4 p-8">
+        {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
+        {result ? <p role="status" className={`rounded-lg border px-4 py-3 text-sm ${result[0] === 'ok' ? 'border-emerald-500/40 bg-emerald-500/10' : 'border-amber-500/40 bg-amber-500/10'}`}>{result[1]}</p> : null}
+        {data && !data.encryptionReady ? <p className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs">Keys are stored encrypted, and that needs to be set up once: run <code>npm run setup:key</code>, then restart the API and the worker.</p> : null}
+        {data ? data.services.map((s) => <Service key={s.key} service={s} base={`${base}/integrations/${s.key}`} canManage={canManage} ready={data.encryptionReady} redirectUri={data.redirectUri} onChange={load} />) : !error ? <p className="text-sm text-muted-foreground">Loading…</p> : null}
+      </div>
+    </>
+  );
+}
+
+function Service({ service: s, base, canManage, ready, redirectUri, onChange }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  const [asking, setAsking] = useState(false);
+  const [note, setNote] = useState(null);
+  const c = s.connection;
+  const act = async (fn) => { setBusy(true); setError(null); setNote(null); try { await fn(); } catch (e) { setError(e.message); } finally { setBusy(false); } };
+  const signIn = () => act(async () => { window.location.assign((await api(`${base}/start`, { method: 'POST' })).data.url); });
+  const disconnect = () => act(async () => {
+    const { data } = await api(base, { method: 'DELETE' });
+    setAsking(false);
+    setNote(data.revoked ? 'Disconnected, and the access was also withdrawn at Google.' : `Disconnected. The key was deleted here. Also remove the access at ${s.auth === 'oauth' ? 'Google' : s.name}.`);
+    await onChange();
+  });
+
+  return (
+    <Card>
+      <CardHeader>
+        <div><CardTitle>{s.name}</CardTitle><CardDescription>{c ? c.account : 'Not connected'}</CardDescription></div>
+        {c ? <Badge tone={c.status === 'connected' ? 'success' : 'warning'}>{c.status === 'connected' ? 'Connected' : 'Connect again'}</Badge> : <Badge>{s.configured ? 'Not connected' : 'Needs setup'}</Badge>}
+      </CardHeader>
+      <CardContent className="space-y-4 text-xs">
+        <ul className="space-y-1">
+          {s.does.map((d) => <li key={d.text}><span className="text-muted-foreground">{KIND[d.kind]}: </span>{d.text}</li>)}
+          <li className="text-muted-foreground">{s.never}</li>
+        </ul>
+        {c?.error ? <p className="text-destructive">{c.error}</p> : null}
+        {!s.configured ? <p>To use it, register NEXORA at Google once and put GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in <code>.env</code>. The steps are in the README. The redirect address is <code className="break-all">{redirectUri}</code></p> : null}
+        {canManage && ready && s.configured && (!c || c.status !== 'connected') ? (s.auth === 'oauth'
+          ? <Button size="sm" disabled={busy} onClick={signIn}>Sign in with Google</Button>
+          : <KeyForm service={s} base={base} onChange={onChange} />) : null}
+        {!canManage && !c ? <p className="text-muted-foreground">An owner or admin can connect it.</p> : null}
+        {c && s.key === 'google' ? <Signature key={c.settings.signature ?? ''} base={base} value={c.settings.signature ?? ''} canManage={canManage} onChange={onChange} /> : null}
+        {c?.settings.repos ? <p><span className="text-muted-foreground">Repositories: </span>{c.settings.repos.join(', ')}</p> : null}
+        {c && canManage ? (asking ? (
+          <div className="flex flex-wrap items-center gap-2"><span>Disconnect {s.name}? Requests that still wait can then not be carried out.</span>
+            <Button size="sm" variant="destructive" disabled={busy} onClick={disconnect}>Disconnect</Button><Button size="sm" variant="ghost" onClick={() => setAsking(false)}>Keep it</Button></div>
+        ) : <Button size="sm" variant="outline" onClick={() => setAsking(true)}>Disconnect</Button>) : null}
+        {note ? <p role="status">{note}</p> : null}
+        {error ? <p role="alert" className="text-destructive">{error}</p> : null}
+      </CardContent>
+    </Card>
+  );
+}
+
+function KeyForm({ service: s, base, onChange }) {
+  const [token, setToken] = useState('');
+  const [repos, setRepos] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  const submit = async (e) => {
+    e.preventDefault(); setBusy(true); setError(null);
+    try {
+      await api(base, { method: 'POST', body: { token: token.trim(), ...(s.key === 'github' ? { repos: repos.split(/[\s,]+/).filter(Boolean) } : {}) } });
+      setToken(''); await onChange();
+    } catch (err) { setError(err.message); setBusy(false); }
+  };
+  return (
+    <form onSubmit={submit} className="max-w-lg space-y-3" autoComplete="off">
+      <p className="text-muted-foreground">{HELP[s.key]}</p>
+      <Field label="Key" htmlFor={`${s.key}-token`} hint="Tried out first, then stored encrypted. It is never shown again."><Input id={`${s.key}-token`} type="password" autoComplete="new-password" value={token} maxLength={500} required onChange={(e) => setToken(e.target.value)} /></Field>
+      {s.key === 'github' ? <Field label="Repositories" htmlFor="gh-repos" hint="owner/name, separated by commas"><Input id="gh-repos" value={repos} required onChange={(e) => setRepos(e.target.value)} placeholder="yourname/website" /></Field> : null}
+      {error ? <p role="alert" className="text-destructive">{error}</p> : null}
+      <Button size="sm" type="submit" disabled={busy || token.trim().length < 10}>{busy ? 'Checking the key…' : 'Connect'}</Button>
+    </form>
+  );
+}
+
+function Signature({ base, value, canManage, onChange }) {
+  const [text, setText] = useState(value);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  const save = async (e) => {
+    e.preventDefault(); setBusy(true); setError(null);
+    try { await api(`${base}/settings`, { method: 'PUT', body: { signature: text } }); await onChange(); } catch (err) { setError(err.message); } finally { setBusy(false); }
+  };
+  return (
+    <form onSubmit={save} className="max-w-lg space-y-3">
+      <Field label="Signature under every email" htmlFor="signature" hint="Needed before you can send. Many countries require your name, a business address and a way to say no to further emails.">
+        <Textarea id="signature" rows={4} maxLength={1000} value={text} disabled={!canManage} onChange={(e) => setText(e.target.value)} placeholder={'Your name, your business\nStreet, city\nNot interested? Reply "no" and I will not write again.'} />
+      </Field>
+      {error ? <p role="alert" className="text-destructive">{error}</p> : null}
+      {canManage ? <Button size="sm" type="submit" disabled={busy || text.trim().length < 20 || text === value}>Save signature</Button> : null}
+    </form>
+  );
+}

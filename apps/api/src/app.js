@@ -24,10 +24,15 @@ import { createEvents } from './lib/events.js';
 import { knowledgeRoutes } from './modules/knowledge/routes.js';
 import { videoRoutes } from './modules/videos/routes.js';
 import { projectRoutes } from './modules/projects/routes.js';
+import { integrationRoutes } from './modules/integrations/routes.js';
+import { salesRoutes } from './modules/sales/routes.js';
+import { marketingRoutes } from './modules/marketing/routes.js';
 import { agentRoutes } from './modules/agents/routes.js';
 import { auditRoutes } from './modules/audit/routes.js';
 import { healthRoutes } from './modules/health/routes.js';
 import { aiProviderRoutes, aiBusinessRoutes } from './modules/ai/routes.js';
+import { createVault } from '@nexora/security';
+import { googleFromEnv } from '@nexora/integrations';
 import { searchConfigured } from '@nexora/research';
 import { createSearch } from '@nexora/knowledge';
 import { embedderFromEnv, createGateway, createHealthTracker, redisHealthStore, createPrismaUsageStore, providersFromEnv } from '@nexora/llm-gateway';
@@ -38,9 +43,10 @@ import { embedderFromEnv, createGateway, createHealthTracker, redisHealthStore, 
  *           config: import('./config.js').ApiConfig, logger?: import('pino').Logger,
  *           events?: ReturnType<typeof createEvents>,
  *           webSearch?: boolean, embedder?: ReturnType<typeof embedderFromEnv>,
+ *           vault?: ReturnType<typeof createVault>, google?: ReturnType<typeof googleFromEnv>, fetch?: typeof globalThis.fetch,
  *           llmProviders?: ReturnType<typeof providersFromEnv> }} deps
  */
-export function createApp({ prisma, redis, config, logger = createLogger('api'), events = createEvents({ redis, logger }), webSearch = searchConfigured(), embedder = embedderFromEnv(), llmProviders = providersFromEnv() }) {
+export function createApp({ prisma, redis, config, logger = createLogger('api'), events = createEvents({ redis, logger }), webSearch = searchConfigured(), embedder = embedderFromEnv(), llmProviders = providersFromEnv(), vault = createVault(), google = googleFromEnv(), fetch }) {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', config.TRUST_PROXY);
@@ -51,7 +57,8 @@ export function createApp({ prisma, redis, config, logger = createLogger('api'),
     genReqId: (req) => req.id,
     autoLogging: config.NODE_ENV !== 'test',
     serializers: {
-      req: (req) => ({ id: req.id, method: req.method, url: req.url }),
+      // The address Google sends the browser back to contains a one-time code.
+      req: (req) => ({ id: req.id, method: req.method, url: req.url.startsWith('/api/v1/oauth/') ? req.url.split('?')[0] : req.url }),
       res: (res) => ({ statusCode: res.statusCode }),
     },
   }));
@@ -87,6 +94,9 @@ export function createApp({ prisma, redis, config, logger = createLogger('api'),
   v1.use(authenticate(authService));
   v1.use('/auth', authRoutes({ authService, config, prisma, authLimiter }));
 
+  const integration = integrationRoutes({ prisma, redis, vault, google, webOrigin: config.WEB_ORIGIN, fetch, logger });
+  v1.use('/oauth', authLimiter, integration.callback);
+
   v1.use(requireAuth, apiLimiter);
   const ws = workspaceRoutes({ workspaceService, idempotency: idem });
   const biz = businessRoutes({ businessService, idempotency: idem });
@@ -116,6 +126,11 @@ export function createApp({ prisma, redis, config, logger = createLogger('api'),
   v1.use(`${bizPath}/knowledge`, knowledgeRoutes({ prisma, embedder, search: createSearch({ prisma, embedder, logger }) }));
   v1.use(`${bizPath}/videos`, videoRoutes({ prisma }));
   v1.use(`${bizPath}/projects`, projectRoutes({ prisma }));
+  const marketing = marketingRoutes({ prisma });
+  v1.use(`${bizPath}/campaigns`, marketing.campaigns);
+  v1.use(`${bizPath}/content`, marketing.content);
+  v1.use(`${bizPath}/sales`, salesRoutes({ prisma, vault, fetch }));
+  v1.use(`${bizPath}/integrations`, integration.business);
   v1.use(`${bizPath}/plans`, planRoutes({ prisma }));
   v1.use(`${bizPath}/ai`, aiBusinessRoutes({ prisma, config }));
   v1.use(bizPath, biz.scoped);

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { AppError, notFound } from '@nexora/shared';
 import { CATEGORIES, createMemory } from '@nexora/knowledge';
+import { campaignFields, CHANNELS, checkContacts, checkEmails, contentFields, CONTENT_LIMITS, addContent, createCampaign, emailArgs, hubspotArgs, pipeline, queueOutbound } from '@nexora/crm';
 import { FOLDER, KINDS, createProject, publishable, queuePublication, startJob } from '@nexora/projects';
 
 /**
@@ -43,6 +44,12 @@ export const TOOLS = {
     description: 'Read a web page in full. Only addresses from your search results or from the user.',
     args: z.strictObject({ url: z.url().max(500) }),
   },
+  'pipeline.read': {
+    kind: 'read', risk: 'none',
+    description: 'Read how many leads are in each sales stage and their expected value. Only numbers: you never see who the leads are.',
+    args: z.strictObject({}),
+    execute: (tx, ctx) => pipeline(tx, ctx),
+  },
   'objective.propose': {
     kind: 'draft', risk: 'low',
     description: 'Add an objective with status "proposed".',
@@ -62,6 +69,47 @@ export const TOOLS = {
       const p = await createProject(tx, ctx, a);
       await startJob(tx, ctx, p.id, 'writing', a.brief);
       return { projectId: p.id };
+    },
+  },
+  'campaign.create': {
+    kind: 'draft', risk: 'low',
+    description: 'Save a marketing campaign with its finished texts as a draft, so the owner finds it under Marketing. Nothing is published.',
+    args: z.strictObject({ ...campaignFields, items: z.array(z.strictObject({ ...contentFields, channel: z.enum(CHANNELS), body: text(4000) })).min(1).max(CONTENT_LIMITS.perCampaign) }),
+    describe: (a) => `Save the campaign "${a.name}" with ${a.items.length} texts`,
+    async execute(tx, ctx, a) {
+      return { campaignId: (await createCampaign(tx, ctx, a, { origin: 'ai', given: ctx.instruction })).id };
+    },
+  },
+  'email.draft': {
+    kind: 'draft', risk: 'low',
+    description: 'Save one email text for leads as a draft under Sales. Write {{first_name}}, {{name}} or {{company}} where the lead belongs: the app fills them in. End with a greeting but without a signature, which is added. Nothing is sent.',
+    args: z.strictObject({ subject: contentFields.title, body: text(4000) }),
+    describe: (a) => `Save the email "${a.subject}"`,
+    async execute(tx, ctx, a) {
+      const [item] = await addContent(tx, ctx, [{ channel: 'email', title: a.subject, body: a.body }], { origin: 'ai', given: ctx.instruction });
+      return { contentId: item.id };
+    },
+  },
+  'email.send': {
+    kind: 'external', risk: 'high', byPerson: true,
+    description: 'Send emails to leads from the connected Gmail address.',
+    args: emailArgs,
+    describe: (a) => `Send ${a.messages.length === 1 ? `an email to ${a.messages[0].to}` : `${a.messages.length} emails`} from ${a.from}: "${a.messages[0].subject}"`,
+    inspect: (tx, ctx, a) => checkEmails(tx, ctx, a),
+    async execute(tx, ctx, a) {
+      await checkEmails(tx, ctx, a);
+      return queueOutbound(tx, ctx, 'email', a.messages.map((m) => ({ ...m, from: a.from })));
+    },
+  },
+  'hubspot.save_contacts': {
+    kind: 'external', risk: 'medium', byPerson: true,
+    description: 'Add leads to HubSpot as contacts, or update the contacts with the same email address.',
+    args: hubspotArgs,
+    describe: (a) => `Save ${a.contacts.length} ${a.contacts.length === 1 ? 'lead' : 'leads'} as contacts in HubSpot (${a.account})`,
+    inspect: (tx, ctx, a) => checkContacts(tx, ctx, a),
+    async execute(tx, ctx, a) {
+      await checkContacts(tx, ctx, a);
+      return queueOutbound(tx, ctx, 'hubspot', a.contacts);
     },
   },
   'github.pull_request': {

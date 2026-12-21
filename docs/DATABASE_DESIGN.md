@@ -78,12 +78,14 @@ USING (
 | Project (`projects`) | 7 ✅ | business | name, kind (website, tool), brief, is_private, version, stage, job, error |
 | ProjectVersion (`project_versions`) | 7 ✅ | business | all files as JSON, content hash, summary, origin (ai, claude, person), unverified claims, check result. The app may change only the last two |
 | ProjectPublication (`project_publications`) | 7 ✅ | business | a copy of the approved files on its way to GitHub: repo, folder, status, address of the pull request |
-| Integration | 8 | business | provider key, status, scopes, connected_by |
-| IntegrationCredential | 8 | business | encrypted token blob ref, expires_at, refresh state |
-| IntegrationCapability | 8 | global | provider × capability × action kind (read/create/update/execute) |
+| Integration (`integrations`) | 8 ✅ | business | provider, status, account, scopes, settings, error, connected_by. What each can do is code: packages/integrations/src/registry.js |
+| IntegrationCredential (`integration_credentials`) | 8 ✅ | business | the encrypted key, separate so that normal reads never touch it |
+| Lead (`leads`), LeadActivity (`lead_activities`) | 8 ✅ | business | contact, stage, value, do_not_contact; the history can only be added to |
+| Campaign (`campaigns`), ContentItem (`content_items`) | 8 ✅ | business | texts with channel, date, status, unverified claims, version |
+| OutboundAction (`outbound_actions`) | 8 ✅ | business | one approved email or HubSpot contact and what became of it; the app can't change its content |
 | Notification | 11 | workspace | user_id, type, payload, read_at |
 | Subscription | 12 | workspace | plan, status, provider ids |
-| Customer, Lead, Campaign, SalesActivity, SupportTicket | 8–9 | business | domain records |
+| Customer, SupportTicket | 9 | business | domain records |
 
 Embeddings have 768 numbers (`embeddinggemma`). Each row records its `embedding_model`; search compares only rows of
 the current model, and "Read again" embeds a document anew after a change of model.

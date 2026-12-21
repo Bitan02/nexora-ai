@@ -77,8 +77,8 @@ Everything runs on the owner's PC at $0 per video. No generated footage of peopl
 - Done when: a real MP4 with voice and captions is produced from a business's own data with no paid call.
 
 ## Phase 8 — Marketing & Sales
-Agents + first integrations (Gmail draft/send with approval, HubSpot), leads,
-campaigns.
+Agents + first integrations (Gmail send with approval, HubSpot, GitHub), leads,
+campaigns. Built; still to be tried with real accounts.
 
 ## Phase 9 — Finance, Support, Operations
 Read-only finance analysis, support ticket flow, ops SOPs.

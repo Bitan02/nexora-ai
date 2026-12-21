@@ -4,9 +4,9 @@ _Last updated: 2026-12-21_
 
 ## Current phase
 
-**Phase 7 (Creator) is built. Sending a project to GitHub is tested only against a stand-in for GitHub, because no token is set.**
-Creator Studio makes short videos on this PC. Projects are small websites and programs, written by AI and checked in a sandbox on this PC.
-Nothing goes online without an approval. Phases 1-6 are done. Next: Phase 8.
+**Phase 8 (Marketing, Sales and integrations) is built. No real Gmail, HubSpot or GitHub account is connected yet, so these three are tested only against stand-ins.**
+Leads, campaigns and emails work on this PC. An email or a HubSpot contact leaves only after an approval that shows exactly what goes out.
+Phases 1-7 are done. Next: Phase 9.
 
 ## Environment (verified)
 
@@ -56,6 +56,8 @@ Chosen by the owner on 2026-12-21. No paid Claude API for now.
 * Live projects on 2026-12-21 (sample business, since deleted; Groq, because the free quotas of Gemini and Mistral were used up): a two-page website in about 10 s, a change to it in
   4 s, and a small program whose 6 tests passed in the sandbox. The Creator agent wrote a brief and started a website itself. The website contained an **invented email address and delivery times**; all were marked.
   In a browser, a hostile page in the preview could not reach the sign-in, NEXORA, the internet or the surrounding page.
+* Live Phase 8 check on 2026-12-21 (sample business, since deleted): the Marketing agent saved a campaign with 3 texts and the Sales agent an email within seconds.
+  The AI **invented "60% of buyers" and "30% more views"**; both were marked. Preview and approval were clicked through with a placeholder connection; nothing could be sent.
 * An agent run ticked as private uses only Ollama, takes no actions, and its saved plan stays private
   (hidden from cloud agents and the Claude connector). The user has to tick it; nothing detects private data.
 
@@ -69,12 +71,12 @@ AI budget ($5/business/month). Don't deploy before the MVP works locally.
 
 | Area | Status | Evidence |
 |---|---|---|
-| Monorepo (npm workspaces) | ✅ | `apps/{api,web,worker}`, `packages/{shared,database,security,llm-gateway,agents,orchestration,research,knowledge,video,projects}` |
+| Monorepo (npm workspaces) | ✅ | `apps/{api,web,worker}`, `packages/{shared,database,security,llm-gateway,agents,orchestration,research,knowledge,video,projects,integrations,crm}` |
 | Docker Compose infra | ✅ | pgvector/pg16 + Redis 7 healthy; api/worker/web images build. Full `docker compose --profile app up` stack not yet run end to end |
 | Prisma schema + migrations | ✅ | Phase 1 tables + `ai_usage`, `ai_budgets` |
 | Row-Level Security | ✅ | Forced RLS on all tenant tables incl. AI tables; runtime role `nexora_app` (no BYPASSRLS) |
 | Auth, CSRF, RBAC, workspaces, businesses, objectives, audit, idempotency, health | ✅ | Phase 1 |
-| Worker | ✅ | Moves jobs from the `job_outbox` table to BullMQ; queues `agent-runs` (2 at once), `workflows`, `documents`, `videos` and `projects` (1 at a time), `system`; heartbeat, graceful drain |
+| Worker | ✅ | Moves jobs from the `job_outbox` table to BullMQ; queues `agent-runs` (2 at once), `workflows`, `documents`, `videos`, `projects` and `outbound` (1 at a time), `system`; heartbeat, graceful drain |
 | **AI CEO workflows** | ✅ | `packages/orchestration` (LangGraph): plan checked in code (cycles, unknown agents), parallel tasks, one round of corrections, one question round, pause, resume, cancel, retry, budget per workflow. State is only in Postgres, so any worker can continue |
 | Live updates | ✅ | One SSE stream per page (`GET .../events`) that only says "changed"; data is re-read through the authorized API |
 | **Agents** | ✅ | `packages/agents`: Researcher, Analyzer, Strategist, Planner, Marketing, Sales, Creator; step, token and cost limits; validated message trail; "facts" without a real source are relabelled as assumptions |
@@ -85,7 +87,11 @@ AI budget ($5/business/month). Don't deploy before the MVP works locally.
 | **Projects** | ✅ outside Docker | `packages/projects` + screen: the AI writes a static website or a small Node.js program, the checks run, and the AI repairs what they find (at most 4 calls). Last 20 versions with "go back", file editor, preview, ZIP. Invented numbers and contact details are marked until corrected or confirmed. The Creator agent (also in CEO workflows) can start a project from autonomy level 2 |
 | **Sandbox** | ✅ | One throw-away Docker container per check from `node:24-alpine`: no network, no mounts, no keys, no root, read-only, 256 MB, 1 CPU, 128 processes, 45 s. Attacked in tests with real containers. Never downloads an image; without Docker a project is shown as "Not checked" |
 | **Projects through Claude** | ✅ mock-tested | `apps/mcp`: list, read, create and change projects. Claude writes the files itself. Private projects are hidden from it |
-| **GitHub** | ⚠️ not tried live | A person asks, an owner or admin approves, then the worker opens a pull request in a repository listed in `GITHUB_REPOS`. Needs autonomy level 3, passed checks and no open claims. Agents can never ask for it. Never merges or deletes |
+| **GitHub** | ⚠️ not tried live | A person asks, an owner or admin approves, then the worker opens a pull request in a repository listed in this business's connection. Needs autonomy level 3, passed checks and no open claims. Agents can never ask for it. Never merges or deletes |
+| **Connections** | ⚠️ only the refusal of a wrong GitHub token was tried live | `packages/integrations` + Integrations screen: Gmail (sign-in at Google, permission to send only), HubSpot and GitHub (key, tried out before it is saved). One per service and business. Keys are encrypted with `NEXORA_MASTER_KEY` and never shown again |
+| **Sales** | ✅ | `packages/crm` + screen: leads with stages, value, history and "do not contact", CSV import, HubSpot import. Agents see only numbers about leads, never who they are |
+| **Emails to leads** | ⚠️ sending not tried live | One text with `{{first_name}}`, `{{name}}`, `{{company}}`, filled in on this PC. At most 20 per approval and 40 in 24 hours. Agents write drafts but can never ask to send. An email whose fate is unclear is never sent again |
+| **Marketing** | ✅ | Campaigns with finished texts and dates, written by the Marketing agent, Claude or the owner. Invented numbers are marked and block "ready" and sending. Posts are copied by hand: nothing is published |
 | **Agent evaluations** | ✅ | `packages/agents/evals`: 11 cases with the real prompts and checks; real replies are recorded and replayed in the tests |
 | **Approvals** | ✅ | Policy is plain code. Changes wait for an owner/admin, are bound to a hash of the exact action, run once in the same transaction as the decision, and expire after 7 days. The app's database role cannot edit a request's content |
 | AI CEO, Workflows, Tasks, Agents and Approvals screens | ✅ | Real data only, updated live |
@@ -95,15 +101,15 @@ AI budget ($5/business/month). Don't deploy before the MVP works locally.
 | Lint | ✅ | ESLint 10 flat config, clean |
 | Smoke check | ✅ (no keys yet) | `npm run llm:smoke` lists models per configured provider and flags registry ids that don't exist; `--call` sends one tiny prompt each |
 
-### Test results (actually run): 250 passed
+### Test results (actually run): 288 passed
 
-* `@nexora/security` 7, `@nexora/shared` 2
-* `@nexora/mcp` 9; `@nexora/llm-gateway` 43 (mocked HTTP; 17 cover Ollama, hybrid and private routing): error classification per class, adapter parsing,
+* `@nexora/security` 9 (with encryption of keys), `@nexora/shared` 2
+* `@nexora/mcp` 10; `@nexora/llm-gateway` 43 (mocked HTTP; 17 cover Ollama, hybrid and private routing): error classification per class, adapter parsing,
   fallback on quota, retry on rate limit, no fallback on invalid request / content filter,
   **acceptance 11** (bad keys tried once each, then no calls at all), circuit breaker,
   key redaction, **acceptance 12** (budget refuses before any HTTP call; workflow budget stops a run),
   schema repair then fallback.
-* `@nexora/api` 122 (real Postgres + Redis): Phase 1 suite + usage recording under RLS,
+* `@nexora/api` 141 (real Postgres + Redis): Phase 1 suite + usage recording under RLS,
   cross-tenant usage blocked, usage append-only, budgets (default, per business, hard),
   gateway refuses calls once the DB-recorded budget is spent, provider status hides keys.
 * `@nexora/agents` 18: policy at every autonomy level, unknown tools, message validation, fact check, 11 replayed evaluations.
@@ -114,6 +120,10 @@ AI budget ($5/business/month). Don't deploy before the MVP works locally.
 * `@nexora/projects` 20: file rules, secrets, broken links, invented claims, closed preview, replies of the AI, GitHub steps (stand-in), and 7 tests that attack the
   sandbox with real containers (skipped on a PC without Docker or the image).
 * 16 of the API tests cover projects with a scripted AI and sandbox: repair, cut-off answers, stop and restart, versions, roles, isolation, approval before GitHub.
+* `@nexora/integrations` 9: hidden recipients, Google sign-in, unclear and refused sends, HubSpot paging and saving (stand-ins).
+* `@nexora/crm` 7: CSV files, lead fields, filling in emails.
+* 19 of the API tests cover Phase 8: encrypted keys, sign-in state used once, roles, isolation, exact emails after approval, no repeats after a crash or lost answer,
+  "do not contact" up to the last moment, daily limit, invented claims.
 * 11 of the API tests cover videos with a scripted AI and renderer: isolation, roles, versions, stop, private scripts, repeated jobs, playing parts of a file.
 * 15 of the API tests cover documents and notes with the real database and a scripted embedding model: isolation, roles,
   duplicates, deletion, model off, private content, invented sources, approval of notes.
@@ -146,7 +156,7 @@ Observed: xAI reports a bad key as HTTP 400 `invalid-argument` (not 401); the cl
 
 ## Not built yet (nothing is simulated)
 
-Phases 8–12: integrations, analytics, billing,
+Phases 9–12: finance, support, analytics, billing,
 Terraform, CI/CD. The UI labels each with its phase.
 
 ## Known issues / decisions to revisit
@@ -200,7 +210,13 @@ Terraform, CI/CD. The UI labels each with its phase.
 31. The worker needs Docker for the sandbox, so checks work only with `npm run dev:worker`. The Docker worker has no access to Docker, on purpose.
 32. A container is not a perfect wall: a flaw in Docker or Linux could still be used. Before this runs for other people, use a separate machine (SECURITY_DESIGN §6).
 33. A sandboxed preview can still move its own frame to another address. It holds nothing but the page itself, so nothing private can leak that way.
-34. One GitHub token serves the whole installation, so it works only outside production. Connections per workspace come with Phase 8.
+34. If `NEXORA_MASTER_KEY` is lost or changed, saved connections can't be opened and must be made again. It is only in `.env`: keep a copy.
+35. While the app at Google is in "Testing", Google ends the connection after 7 days. NEXORA then shows "Connect again".
+36. Emails are plain text without attachments. Replies arrive in Gmail; NEXORA can't read them, so "do not contact" is ticked by hand.
+37. Deleting a lead removes its history and sent emails here, but an approval request keeps the address and text it was about, and backups keep everything.
+38. The placeholders protect leads only if nobody types real names into a request to an agent. Text typed there goes to the AI like any other request.
+39. Leads and notes are stored unencrypted on this PC. Rules for cold emails differ by country; the owner has to know the ones that apply.
+40. Not built: publishing to social networks, spending on ads, calendar, Google Drive, Shopify, Stripe and Salesforce.
 
 ## Exact next steps
 
@@ -212,6 +228,6 @@ HyperFrames 0.10.58 (heygen-com, Apache 2.0: `hyperframes`, `hyperframes-cli`, `
 
 Still to try from Phase 5: one whole goal that needs web research, through the AI CEO.
 
-Still to try from Phase 7: one real pull request. The owner has to create a fine-grained GitHub token for one repository (README, "Projects").
+Still to try with real accounts (each needs the owner, steps in the README): Gmail with one email to the owner's own address, HubSpot, and one GitHub pull request.
 
-Phase 8 (integrations), as described in docs/DEVELOPMENT_ROADMAP.md. Start with encrypted connections per workspace, then move the GitHub token there.
+Phase 9 (finance, support, operations), as described in docs/DEVELOPMENT_ROADMAP.md.

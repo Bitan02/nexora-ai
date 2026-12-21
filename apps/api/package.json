@@ -11,7 +11,9 @@
   },
   "dependencies": {
     "@nexora/agents": "*",
+    "@nexora/crm": "*",
     "@nexora/database": "*",
+    "@nexora/integrations": "*",
     "@nexora/knowledge": "*",
     "@nexora/llm-gateway": "*",
     "@nexora/orchestration": "*",

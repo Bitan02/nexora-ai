@@ -1,0 +1,16 @@
+{
+  "name": "@nexora/crm",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.js" },
+  "scripts": { "test": "vitest run" },
+  "dependencies": {
+    "@nexora/database": "*",
+    "@nexora/integrations": "*",
+    "@nexora/shared": "*",
+    "@nexora/video": "*",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": { "vitest": "^4.1.12" }
+}

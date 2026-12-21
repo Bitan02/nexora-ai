@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { parseReply } from '../src/reply.js';
-import { applyChanges, checkFiles, checkSite, cleanFiles, createGitHub, filesHash, githubFromEnv, previewPage, resolveLink, SandboxUnavailable, siteClaims, slug } from '../src/index.js';
+import { applyChanges, checkFiles, checkSite, cleanFiles, createGitHub, filesHash, isRepo, previewPage, resolveLink, SandboxUnavailable, siteClaims, slug } from '../src/index.js';
 
 const f = (path, content = 'x') => ({ path, content });
 const page = (body, head = '<title>T</title>') => `<!doctype html><html lang="en"><head>${head}</head><body>${body}</body></html>`;
@@ -104,7 +104,7 @@ describe('GitHub', () => {
   const request = { repo: 'o/site', branch: 'nexora/x-v1-1234', folder: 'web', files: [f('index.html', 'hi')], title: 'T', body: 'B' };
   it('adds a branch and a pull request and never touches the main branch', async () => {
     const gh = fakeGitHub();
-    const open = createGitHub({ token: 't', fetch: gh.fetch });
+    const open = createGitHub({ token: 't', fetch: gh.fetch }).openPullRequest;
     expect(await open(request)).toBe('https://github.com/o/site/pull/1');
     expect(gh.calls.find((c) => c.p === '/git/trees').body).toEqual({ base_tree: 'tree0', tree: [{ path: 'web/index.html', mode: '100644', type: 'blob', content: 'hi' }] });
     expect(Object.keys(gh.branches)).toEqual(['nexora/x-v1-1234']);
@@ -113,11 +113,10 @@ describe('GitHub', () => {
     expect(gh.pulls).toHaveLength(1);
   });
   it('explains problems without repeating what GitHub said', async () => {
-    await expect(createGitHub({ token: 't', fetch: fakeGitHub({ fail: () => 401 }).fetch })(request)).rejects.toMatchObject({ message: expect.stringContaining('refused the token'), retry: false });
-    await expect(createGitHub({ token: 't', fetch: fakeGitHub({ fail: () => 502 }).fetch })(request)).rejects.toMatchObject({ retry: true });
+    await expect(createGitHub({ token: 't', fetch: fakeGitHub({ fail: () => 401 }).fetch }).openPullRequest(request)).rejects.toMatchObject({ message: expect.stringContaining('refused the token'), retry: false });
+    await expect(createGitHub({ token: 't', fetch: fakeGitHub({ fail: () => 502 }).fetch }).openPullRequest(request)).rejects.toMatchObject({ retry: true });
   });
-  it('is off without a token, without repositories and in production', () => {
-    expect(githubFromEnv({ GITHUB_TOKEN: 't', GITHUB_REPOS: 'o/a, bad, x/.., o/b' }).repos).toEqual(['o/a', 'o/b']);
-    for (const env of [{}, { GITHUB_TOKEN: 't' }, { GITHUB_REPOS: 'o/a' }, { GITHUB_TOKEN: 't', GITHUB_REPOS: 'o/a', NODE_ENV: 'production' }]) expect(githubFromEnv(env).token).toBe(null);
+  it('accepts only real repository names', () => {
+    expect(['o/a', 'bad', 'x/..', 'a/b/c', '../x', 'o/a.b'].filter(isRepo)).toEqual(['o/a', 'o/a.b']);
   });
 });

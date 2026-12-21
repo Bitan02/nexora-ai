@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
+import { createVault,
   hashPassword, verifyPassword, generateToken, hashToken, safeEqual,
   can, canManageRole, canonicalJson, payloadHash,
 } from '../src/index.js';
@@ -57,5 +57,21 @@ describe('canonical payload hashing', () => {
     expect(canonicalJson({ b: 1, a: { d: [1, 2], c: 'x' } })).toBe('{"a":{"c":"x","d":[1,2]},"b":1}');
     expect(payloadHash({ to: 'a@x.com', body: 'hi' })).toBe(payloadHash({ body: 'hi', to: 'a@x.com' }));
     expect(payloadHash({ to: 'a@x.com', body: 'hi' })).not.toBe(payloadHash({ to: 'a@x.com', body: 'hi!' }));
+  });
+});
+
+describe('vault', () => {
+  const key = (n) => Buffer.alloc(32, n).toString('base64');
+  it('opens a value only with the same key and for the same owner', () => {
+    const vault = createVault(key(1));
+    const sealed = vault.seal({ token: 'secret' }, 'w:b:google');
+    expect(sealed).not.toContain('secret');
+    expect(vault.seal({ token: 'secret' }, 'w:b:google')).not.toBe(sealed);
+    expect(vault.open(sealed, 'w:b:google')).toEqual({ token: 'secret' });
+    const changed = `${sealed.slice(0, -2)}${sealed.endsWith('AA') ? 'BB' : 'AA'}`;
+    for (const open of [() => vault.open(sealed, 'w:other:google'), () => createVault(key(2)).open(sealed, 'w:b:google'), () => vault.open(changed, 'w:b:google'), () => vault.open('x', 'w:b:google')]) expect(open).toThrow(/Connect this service again/);
+  });
+  it('says what to do without a usable key', () => {
+    for (const bad of ['', 'short']) { expect(createVault(bad).ready).toBe(false); expect(() => createVault(bad).seal({}, 'x')).toThrow(/setup:key/); }
   });
 });

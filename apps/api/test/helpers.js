@@ -4,6 +4,7 @@ import { PrismaClient } from '@prisma/client';
 import { getConfig } from '../src/config.js';
 import { createApp } from '../src/app.js';
 import { createEvents } from '../src/lib/events.js';
+import { createVault } from '@nexora/security';
 import { providersFromEnv } from '@nexora/llm-gateway';
 
 /** Owner connection, bypasses RLS. Only for test cleanup and direct assertions. */
@@ -39,11 +40,16 @@ export const fakeEmbedder = {
     });
   },
 };
-export const app = createApp({ prisma: appDb, redis, config, llmProviders, events, webSearch: false, embedder: fakeEmbedder });
+export const vault = createVault(Buffer.alloc(32, 7).toString('base64'));
+/** Stands in for services on the internet. A test sets `services.fetch`; without it there is no network. */
+export const services = { fetch: null };
+export const google = { clientId: 'test-client', clientSecret: 'test-secret' };
+export const app = createApp({ prisma: appDb, redis, config, llmProviders, events, webSearch: false, embedder: fakeEmbedder, vault, google,
+  fetch: async (...a) => { if (!services.fetch) throw new Error('network disabled in tests'); return services.fetch(...a); } });
 
 export async function resetDb() {
   await ownerDb.$executeRawUnsafe(`TRUNCATE TABLE
-    project_publications, project_versions, projects, video_files, video_photos, videos, knowledge_chunks, knowledge_files, knowledge_documents, business_memory_versions, business_memories, job_outbox, approvals, agent_messages, agent_runs, tasks, workflows, agent_configurations, business_plans, ai_usage, ai_budgets, audit_logs, idempotency_keys, business_objectives, business_profiles, businesses,
+    outbound_actions, content_items, campaigns, lead_activities, leads, integration_credentials, integrations, project_publications, project_versions, projects, video_files, video_photos, videos, knowledge_chunks, knowledge_files, knowledge_documents, business_memory_versions, business_memories, job_outbox, approvals, agent_messages, agent_runs, tasks, workflows, agent_configurations, business_plans, ai_usage, ai_budgets, audit_logs, idempotency_keys, business_objectives, business_profiles, businesses,
     workspace_members, workspaces, sessions, users CASCADE`);
   await redis.flushdb();
 }

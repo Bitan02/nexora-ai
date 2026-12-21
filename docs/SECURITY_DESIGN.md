@@ -73,7 +73,7 @@ permissions (Phase 10) can restrict a member to specific businesses.
 * File names are checked (no hidden files, no `..`, only known text types) and files with keys or tokens are refused before anything is stored or run.
 * The preview runs in a frame with `sandbox="allow-scripts"` and a policy that blocks every connection. The API returns it only inside JSON.
 * GitHub: a person asks, an owner or admin approves the exact version (hash), the worker sends the approved copy to a listed repository as a pull request.
-  Hidden files are impossible, so a project can't add GitHub workflows. The token is read only from the environment and never logged.
+  Hidden files are impossible, so a project can't add GitHub workflows. The token is stored encrypted and never logged.
 
 **For AWS (planned):**
 
@@ -92,8 +92,11 @@ permissions (Phase 10) can restrict a member to specific businesses.
 * Never in git. `.env` is gitignored; `.env.example` documents keys.
 * Production: AWS Secrets Manager, injected into ECS tasks as secrets; KMS CMKs for
   RDS, S3, Secrets Manager.
-* Per-workspace provider/integration credentials: envelope encryption
-  (AES-256-GCM data key, wrapped by KMS in prod / a local master key in dev).
+* Keys of connected services (`packages/security/src/vault.js`): AES-256-GCM with a data key per value, wrapped by `NEXORA_MASTER_KEY` (KMS in production).
+  Workspace, business and service are part of the encryption, so a copied value can't be opened elsewhere. The API never returns them.
+* Google sign-in: a random state, stored hashed for 10 minutes, usable once and only by the person who started it; the role is checked again on return.
+  Its return address is logged without the code.
+* Emails: line breaks in addresses and subjects are refused, so nobody can add hidden recipients. Error texts of services are never shown or logged.
 * Logger redacts `authorization`, `cookie`, `password`, `token`, `apiKey`, `secret`.
 
 ## 8. Web security

@@ -35,6 +35,8 @@ packages/research   web search and safe page reading
 packages/knowledge  documents, notes and search
 packages/video  scripts, voice, captions and rendering of short videos
 packages/projects  small websites and programs: files, checks, sandbox, preview, GitHub
+packages/integrations  Gmail, HubSpot and saved connections
+packages/crm       leads, campaigns, emails to leads
 apps/mcp        Claude Code connector
 packages/security   argon2id, session tokens, RBAC, canonical payload hashing
 infrastructure/docker   Dockerfiles + Postgres init script
@@ -116,8 +118,26 @@ Docker Desktop must run, and the image `node:24-alpine` must be there (`docker p
 
 Sending a project to GitHub is optional:
 1. On GitHub, create a fine-grained token for only the repositories you want, with "Contents" and "Pull requests" set to read and write.
-2. Put it in `.env` as `GITHUB_TOKEN`, and the repositories in `GITHUB_REPOS` (`owner/name`, separated by commas). Restart the API and the worker.
+2. In NEXORA, open Integrations and connect GitHub with the token and the repositories (see "Connections" below).
 3. Set the business to autonomy level 3. "Ask for approval" on a project then creates a request under Approvals. Approving it opens a pull request; you merge it yourself.
+
+## Connections, leads and emails
+
+Run `npm run setup:key` once. It adds `NEXORA_MASTER_KEY` to `.env`, which encrypts the keys of connected services. Keep a copy of `.env` in a safe place.
+Then restart the API and the worker, and open **Integrations** in the business.
+
+* **HubSpot:** create a service key with `crm.objects.contacts.read` and `crm.objects.contacts.write`, and paste it.
+* **Gmail:** NEXORA needs its own free registration at Google first:
+  1. In the Google Cloud console, create a project and turn on the **Gmail API**.
+  2. Set up the consent screen for external users, and add your own address as a test user.
+  3. Create an OAuth client of the type "Web application" with the redirect address `http://localhost:3000/api/v1/oauth/google/callback`.
+  4. Put its id and secret in `.env` as `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, and restart the API and the worker.
+  5. Under Integrations, sign in with Google, tick the box for sending emails, and save your signature.
+
+  While the registration is in "Testing", Google ends the connection after 7 days; then sign in again.
+
+To write to leads: add or import them under Sales, let the Sales agent write a text, choose leads, look at the finished emails and ask for approval. Sending needs autonomy level 3.
+Try it with your own address first.
 
 ## Videos
 
@@ -132,7 +152,7 @@ Keep the worker running with `npm run dev:worker`; the Docker worker can't make 
 ## Claude Code connector
 
 Lets your own Claude Code (on your Claude plan, no API key) read your businesses, save plans
-and objectives, make videos, and write small websites and programs. It cannot send, publish, delete or pay for anything.
+and objectives, make videos, write small websites and programs, and save marketing texts. It cannot send, publish, delete or pay for anything.
 
 1. Start NEXORA: `npm run dev:infra`, then `npm run dev:api`.
 2. Sign in once with your **NEXORA** account (lasts 14 days):

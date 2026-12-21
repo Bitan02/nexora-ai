@@ -2,7 +2,8 @@ import { describe, it, expect, beforeAll, beforeEach, afterAll, afterEach } from
 import { withTenant } from '@nexora/database';
 import { createProjectBuilder, createPublisher, SandboxUnavailable } from '@nexora/projects';
 import { TOOLS, decide, getAgent } from '@nexora/agents';
-import { appDb, ownerDb, resetDb, closeAll, registerUser, createBusiness } from './helpers.js';
+import { saveIntegration } from '@nexora/integrations';
+import { vault, appDb, ownerDb, resetDb, closeAll, registerUser, createBusiness } from './helpers.js';
 
 let alice, bob, biz, base, root;
 const f = (path, content) => ({ path, content });
@@ -47,7 +48,7 @@ beforeEach(async () => {
   root = `/workspaces/${alice.workspaceId}/businesses/${biz.id}`;
   base = `${root}/projects`;
 });
-afterEach(async () => { delete process.env.GITHUB_TOKEN; delete process.env.GITHUB_REPOS; await ownerDb.jobOutbox.deleteMany(); });
+afterEach(async () => { await ownerDb.jobOutbox.deleteMany(); });
 afterAll(closeAll);
 
 describe('projects written by the AI', () => {
@@ -184,20 +185,21 @@ describe('files, versions and access', () => {
 });
 
 describe('GitHub only after approval', () => {
-  const connect = () => { process.env.GITHUB_TOKEN = 'test-token'; process.env.GITHUB_REPOS = 'o/site'; };
+  const connect = () => { const t = { workspaceId: alice.workspaceId, businessId: biz.id }; return withTenant(t, (tx) => saveIntegration(tx, t, vault, { provider: 'github', account: 'o', settings: { repos: ['o/site'] }, secret: { token: 'test-token' } }), { prisma: appDb }); };
   const level = (n) => ownerDb.businessProfile.updateMany({ where: { businessId: biz.id }, data: { autonomyLevel: n } });
   const ask = (p, over = {}) => alice.http.post(`${base}/${p.id}/publish`).send({ version: p.version, contentHash: p.current.contentHash, repo: 'o/site', title: 'Site', ...over });
   async function ready() { const p = await create({ files: site() }); await work(); return get(p.id); }
   const publish = async (deps, o) => {
     const jobs = await ownerDb.jobOutbox.findMany({ where: { kind: 'project.publish' } });
-    for (const j of jobs) await createPublisher({ prisma: appDb, audit: (tx, e) => tx.auditLog.createMany({ data: [e] }), ...deps }).run(j, o);
+    for (const j of jobs) await createPublisher({ prisma: appDb, vault, audit: (tx, e) => tx.auditLog.createMany({ data: [e] }), ...deps }).run(j, o);
     return jobs.length;
   };
 
   it('is refused when not connected, not allowed or not checked', async () => {
     const p = await ready();
+    await level(3);
     expect((await ask(p).expect(409)).body.error.message).toMatch(/not connected/);
-    connect();
+    await connect();
     await level(2);
     expect((await ask(p).expect(409)).body.error.message).toMatch(/autonomy level 3/);
     await level(3);
@@ -214,7 +216,7 @@ describe('GitHub only after approval', () => {
   });
 
   it('sends exactly the approved files once', async () => {
-    connect(); await level(3);
+    await connect(); await level(3);
     const p = await ready();
     const { approvalId } = (await ask(p).expect(201)).body.data;
     await ask(p).expect(409); // already waiting

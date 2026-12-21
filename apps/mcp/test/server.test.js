@@ -32,9 +32,9 @@ describe('NEXORA MCP connector', () => {
   it('offers no tool that deletes, sends or publishes', async () => {
     await connect();
     const { tools } = await client.listTools();
-    expect(tools.map((t) => t.name).sort()).toEqual(['add_objective', 'add_video_photo', 'create_project', 'create_video', 'get_ai_spending', 'get_business', 'get_plan', 'get_project', 'get_video',
-      'import_video', 'list_businesses', 'list_objectives', 'list_plans', 'list_projects', 'list_videos', 'make_video', 'save_plan', 'search_knowledge', 'update_project', 'update_video_script']);
-    expect(tools.filter((t) => !t.annotations.readOnlyHint).map((t) => t.name).sort()).toEqual(['add_objective', 'add_video_photo', 'create_project', 'create_video', 'import_video', 'make_video', 'save_plan', 'update_project', 'update_video_script']);
+    expect(tools.map((t) => t.name).sort()).toEqual(['add_objective', 'add_text', 'add_video_photo', 'create_campaign', 'create_project', 'create_video', 'get_ai_spending', 'get_business', 'get_campaign', 'get_pipeline', 'get_plan', 'get_project', 'get_video',
+      'import_video', 'list_businesses', 'list_campaigns', 'list_objectives', 'list_plans', 'list_projects', 'list_videos', 'make_video', 'save_plan', 'search_knowledge', 'update_project', 'update_text', 'update_video_script']);
+    expect(tools.filter((t) => !t.annotations.readOnlyHint).map((t) => t.name).sort()).toEqual(['add_objective', 'add_text', 'add_video_photo', 'create_campaign', 'create_project', 'create_video', 'import_video', 'make_video', 'save_plan', 'update_project', 'update_text', 'update_video_script']);
   });
 
   it('changes single files of a project and leaves private projects alone', async () => {
@@ -48,6 +48,17 @@ describe('NEXORA MCP connector', () => {
     isPrivate = true;
     for (const [name, a] of [['get_project', { businessId: B, projectId: P }], ['update_project', args]]) expect((await call(name, a)).content[0].text).toContain('private');
     expect(puts()).toHaveLength(1);
+  });
+
+  it('saves campaigns as Claude and passes on what has to be checked', async () => {
+    const C = '33333333-3333-4333-8333-333333333333';
+    const item = { id: C, version: 1, channel: 'email', title: 'Hi {{first_name}}', body: '900 videos', plannedFor: '2027-03-01T00:00:00.000Z', status: 'draft', unverified: ['900'] };
+    const fetch = await connect((url, o) => reply(o.method === 'POST' ? { id: C } : { id: C, name: 'Spring', content: [item] }));
+    const r = JSON.parse((await call('create_campaign', { businessId: B, name: 'Spring', items: [{ channel: 'email', title: item.title, body: item.body }] })).content[0].text);
+    expect(r.texts[0]).toMatchObject({ plannedFor: '2027-03-01', checkWithUser: ['900'] });
+    const post = fetch.mock.calls.find(([, o]) => o.method === 'POST');
+    expect(post[0]).toMatch(/\/campaigns$/);
+    expect(JSON.parse(post[1].body)).toMatchObject({ source: 'claude', items: [{ plannedFor: null }] });
   });
 
   it('saves a plan through the API as the signed-in user, marked as written by Claude', async () => {

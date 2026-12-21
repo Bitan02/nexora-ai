@@ -90,7 +90,13 @@ Base path `/api/v1`. JSON only. All input validated with Zod; unknown keys strip
   projects/:id/versions/:n  /preview GET {page, html} as JSON; /zip GET; /restore, /confirm-claims POST
   projects/:id/publish      POST {version, contentHash, repo, folder, title} → an approval request, nothing is sent yet
   projects (Creator)        CRUD; /:id/files; /:id/builds POST
-  integrations              GET; /:key/connect (OAuth start); /:key DELETE (revoke)
+  integrations              GET; /google/start POST → {url}; /hubspot, /github POST {token, repos?}; /google/settings PUT {signature}; /:key DELETE
+  sales/leads               GET ?stage&q, POST; /import POST {csv}; /import-hubspot POST; /:id GET, PATCH, DELETE; /:id/notes POST
+  sales/pipeline|outbound   GET
+  sales/emails              POST {contentId, version, leadIds} → approval request; /preview POST → the finished emails
+  sales/hubspot             POST {leadIds} → approval request
+  campaigns, content        GET, POST; campaigns/:id GET, PATCH, DELETE; content/:id PATCH {version, …}, DELETE; /:id/confirm-claims POST
+  (/oauth/google/callback   GET, outside the business path: where Google sends the browser back)
   analytics/usage           GET aggregated AIUsage
 /admin/providers            platform-admin provider/model configuration
 ```

@@ -11,6 +11,7 @@
     "eval:live": "node evals/live.js"
   },
   "dependencies": {
+    "@nexora/crm": "*",
     "@nexora/database": "*",
     "@nexora/knowledge": "*",
     "@nexora/llm-gateway": "*",

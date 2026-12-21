@@ -1,9 +1,9 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { AppError, notFound } from '@nexora/shared';
+import { notFound } from '@nexora/shared';
 import { withTenant } from '@nexora/database';
 import { requestByPerson } from '@nexora/agents';
-import { KINDS, confirmClaims, createProject, filesSchema, findProject, findVersion, githubFromEnv, previewPage, resolveLink, restoreVersion, saveFiles, slug, startJob, stopJob, zipFiles } from '@nexora/projects';
+import { KINDS, confirmClaims, createProject, filesSchema, findProject, findVersion, githubRepos, previewPage, resolveLink, restoreVersion, saveFiles, slug, startJob, stopJob, zipFiles } from '@nexora/projects';
 import { parse } from '../../lib/validate.js';
 import { text, paginationQuery, uuid } from '../../lib/schemas.js';
 import { audit, reqMeta } from '../../lib/audit.js';
@@ -58,10 +58,11 @@ export function projectRoutes({ prisma }) {
         ...p,
         current: p.version ? await findVersion(tx, req.tenant, p.id, p.version) : null,
         versions: await tx.projectVersion.findMany({ where: { projectId: p.id }, orderBy: { number: 'desc' }, select: versionFields }),
+        github: { repos: await githubRepos(tx, req.tenant) },
         publications: await tx.projectPublication.findMany({ where: { projectId: p.id }, orderBy: { createdAt: 'desc' }, take: 10, select: { id: true, version: true, repo: true, folder: true, status: true, url: true, error: true, createdAt: true } }),
       };
     }, opts);
-    res.json({ data: { ...data, github: { repos: githubFromEnv().repos } } });
+    res.json({ data });
   });
 
   r.put('/:id/files', requirePermission('project.write'), async (req, res) => {
@@ -135,7 +136,6 @@ export function projectRoutes({ prisma }) {
   /** Asks for approval. An owner or admin decides on the Approvals page; only then does anything go to GitHub. */
   r.post('/:id/publish', requirePermission('project.write'), async (req, res) => {
     const body = parse(publishSchema, req.body);
-    if (!githubFromEnv().token) throw new AppError('conflict', 'GitHub is not connected. Set GITHUB_TOKEN and GITHUB_REPOS in .env.');
     const approval = await withTenant(req.tenant, async (tx) => {
       const a = await requestByPerson(tx, req.tenant, { agentKey: 'creator', tool: 'github.pull_request', args: { projectId: id(req), ...body } });
       await log(tx, req, 'project.publish_requested', { version: body.version, repo: body.repo, approvalId: a.id });

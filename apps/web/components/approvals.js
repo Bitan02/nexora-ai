@@ -12,6 +12,17 @@ const LABEL = { pending: 'Waiting for you', executed: 'Approved and done', rejec
 /** The server only marks a request expired when someone acts on it, so check the date here too. */
 export const approvalStatus = (a) => (a.status === 'pending' && new Date(a.expiresAt) <= new Date() ? 'expired' : a.status);
 
+/** Emails and contacts in a form people can check. The exact data stays below it. */
+function Readable({ approval: { tool, args } }) {
+  if (tool === 'email.send') return (
+    <ul className="max-h-96 space-y-2 overflow-y-auto">{args.messages.map((m) => (
+      <li key={m.leadId} className="rounded-lg border border-border p-3 text-xs"><p className="break-words"><span className="text-muted-foreground">To: </span>{m.to}</p><p className="break-words font-medium">{m.subject}</p><p className="mt-2 whitespace-pre-wrap break-words">{m.body}</p></li>
+    ))}</ul>
+  );
+  if (tool === 'hubspot.save_contacts') return <ul className="space-y-1 text-xs">{args.contacts.map((c) => <li key={c.leadId} className="break-words">{[`${c.firstname} ${c.lastname}`.trim(), c.email, c.company, c.phone].filter(Boolean).join(' · ')}</li>)}</ul>;
+  return null;
+}
+
 export function ApprovalItem({ approval: a, basePath, canDecide, onDecided }) {
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
@@ -37,6 +48,7 @@ export function ApprovalItem({ approval: a, basePath, canDecide, onDecided }) {
         <Badge tone={TONE[status]}>{LABEL[status]}</Badge>
       </div>
       {a.reason ? <p className="break-words text-xs"><span className="text-muted-foreground">The agent&apos;s reason: </span>{a.reason}</p> : null}
+      <Readable approval={a} />
       <details className="text-xs">
         <summary className="cursor-pointer text-muted-foreground">Exact action</summary>
         <pre className="mt-2 overflow-x-auto whitespace-pre-wrap break-words rounded-lg bg-muted/50 p-3">{a.tool}{'\n'}{JSON.stringify(a.args, null, 2)}</pre>

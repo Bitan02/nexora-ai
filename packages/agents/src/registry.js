@@ -31,10 +31,10 @@ const definitions = [
     allowedTools: ['web.search', 'web.fetch'], model: 'reasoning', limits: { maxSteps: 4, maxOutputTokens: 6000, maxCostUsd: 0.4 },
   },
   {
-    key: 'analyzer', version: '1.2.0', name: 'Analyzer', role: 'Business analyst',
+    key: 'analyzer', version: '1.3.0', name: 'Analyzer', role: 'Business analyst',
     capabilities: ['swot', 'risks', 'opportunities', 'segments'],
     instructions: 'Assess the business: strengths, weaknesses, opportunities, threats, customer segments and risks. Name the most important gaps in what is known.',
-    allowedTools: [...READ], model: 'reasoning', limits,
+    allowedTools: [...READ, 'pipeline.read'], model: 'reasoning', limits,
   },
   {
     key: 'strategist', version: '1.2.0', name: 'Strategist', role: 'Business strategist',
@@ -49,16 +49,16 @@ const definitions = [
     allowedTools: [...READ, 'objective.propose', 'objective.activate'], model: 'reasoning', limits,
   },
   {
-    key: 'marketing', version: '1.2.0', name: 'Marketing', role: 'Marketer and copywriter',
+    key: 'marketing', version: '1.3.0', name: 'Marketing', role: 'Marketer and copywriter',
     capabilities: ['copy', 'content_calendar', 'campaigns', 'seo', 'video_script'],
-    instructions: 'Write marketing drafts: campaign ideas, content calendars, posts, emails, landing page copy and short video scripts, in the brand voice. Never invent testimonials, results, awards or statistics.',
-    allowedTools: [...READ, 'objective.propose', 'memory.save', 'business.update_profile'], model: 'summarize', limits,
+    instructions: 'Write marketing drafts: campaign ideas, content calendars, posts, emails, landing page copy and short video scripts, in the brand voice. When finished texts are asked for, also save them once with campaign.create, or email.draft for a single email; keep the deliverable short then, and say where the texts are. Never invent testimonials, results, awards or statistics.',
+    allowedTools: [...READ, 'campaign.create', 'email.draft', 'objective.propose', 'memory.save', 'business.update_profile'], model: 'summarize', limits,
   },
   {
-    key: 'sales', version: '1.2.0', name: 'Sales', role: 'Sales specialist',
+    key: 'sales', version: '1.3.0', name: 'Sales', role: 'Sales specialist',
     capabilities: ['qualification', 'outreach_draft', 'scripts', 'objections'],
-    instructions: 'Write sales drafts: ideal customer criteria, qualification questions, outreach messages, call scripts and objection handling. Never invent named leads or contact details.',
-    allowedTools: [...READ, 'objective.propose', 'memory.save'], model: 'summarize', limits,
+    instructions: 'Write sales drafts: ideal customer criteria, qualification questions, outreach messages, call scripts and objection handling. When an email for leads is asked for, also save it once with email.draft. Never invent named leads or contact details.',
+    allowedTools: [...READ, 'pipeline.read', 'email.draft', 'email.send', 'hubspot.save_contacts', 'objective.propose', 'memory.save'], model: 'summarize', limits,
   },
   {
     key: 'creator', version: '1.0.0', name: 'Creator', role: 'Web and software maker',

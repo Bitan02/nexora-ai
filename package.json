@@ -27,7 +27,8 @@
     "format": "prettier --write .",
     "worker:ping": "node scripts/ping-worker.js",
     "mcp:login": "npm run login -w @nexora/mcp",
-    "llm:smoke": "node scripts/llm-smoke.js"
+    "llm:smoke": "node scripts/llm-smoke.js",
+    "setup:key": "node scripts/setup-key.js"
   },
   "allowScripts": {
     "@prisma/client@6.19.3": true,

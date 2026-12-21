@@ -133,7 +133,7 @@ export function GitHub({ base, project: p, approvalsHref, disabled, canWrite }) 
   return (
     <div className="space-y-3 text-xs">
       {p.isPrivate ? <p className="text-muted-foreground">Private projects never leave this PC.</p>
-        : !repos.length ? <p className="text-muted-foreground">Not connected. Put a GitHub token and the allowed repositories in <code>.env</code> (see README), then restart.</p>
+        : !repos.length ? <p className="text-muted-foreground">Not connected. <a href={approvalsHref.replace(/approvals$/, 'integrations')} className="text-primary hover:underline">Connect GitHub</a></p>
           : canWrite ? asked ? <p>Waiting for approval. <a href={approvalsHref} className="text-primary hover:underline">Open approvals</a></p> : (
             <form onSubmit={ask} className="space-y-3">
               <Field label="Repository" htmlFor="gh-repo"><Select id="gh-repo" value={form.repo} onChange={(e) => setForm({ ...form, repo: e.target.value })}>{repos.map((r) => <option key={r}>{r}</option>)}</Select></Field>

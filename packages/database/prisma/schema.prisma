@@ -132,6 +132,11 @@ model Business {
   chunks        KnowledgeChunk[]
   videos        Video[]
   projects      Project[]
+  integrations  Integration[]
+  leads         Lead[]
+  campaigns     Campaign[]
+  content       ContentItem[]
+  outbound      OutboundAction[]
 
   /// Target of composite FKs so child rows cannot reference another workspace's business.
   @@unique([id, workspaceId])
@@ -794,4 +799,168 @@ model ProjectPublication {
   @@index([projectId, createdAt(sort: Desc)])
   @@index([workspaceId])
   @@map("project_publications")
+}
+
+/// A connected outside service. One per service and business. The key itself is in IntegrationCredential.
+model Integration {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  workspaceId String   @map("workspace_id") @db.Uuid
+  businessId  String   @map("business_id") @db.Uuid
+  provider      String /// google | hubspot | github
+  status        String  @default("connected") /// connected | problem
+  /// Which account it is, for example the email address.
+  account       String
+  scopes        Json    @default("[]")
+  /// google: { signature }, github: { repos }
+  settings      Json    @default("{}")
+  error         String?
+  connectedById String? @map("connected_by_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business Business @relation(fields: [businessId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  credential IntegrationCredential?
+
+  @@unique([businessId, provider])
+  @@unique([id, businessId])
+  @@index([workspaceId])
+  @@map("integrations")
+}
+
+model IntegrationCredential {
+  integrationId String   @id @map("integration_id") @db.Uuid
+  workspaceId   String   @map("workspace_id") @db.Uuid
+  businessId    String   @map("business_id") @db.Uuid
+  /// Encrypted by packages/security/src/vault.js
+  sealed        String
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  integration Integration @relation(fields: [integrationId, businessId], references: [id, businessId], onDelete: Cascade)
+
+  @@unique([integrationId, businessId])
+  @@index([workspaceId])
+  @@map("integration_credentials")
+}
+
+/// A person or company that may become a customer. Personal data: never given to an AI outside this PC.
+model Lead {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  workspaceId String   @map("workspace_id") @db.Uuid
+  businessId  String   @map("business_id") @db.Uuid
+  name         String
+  company      String   @default("")
+  /// Lower case.
+  email        String?
+  phone        String   @default("")
+  source       String   @default("")
+  stage        String   @default("new") /// new | contacted | qualified | proposal | won | lost
+  /// Expected value in the currency of the business.
+  value        Decimal? @db.Decimal(12, 2)
+  notes        String   @default("")
+  doNotContact Boolean  @default(false) @map("do_not_contact")
+  hubspotId    String?  @map("hubspot_id")
+  createdById  String?  @map("created_by_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business Business @relation(fields: [businessId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  activities LeadActivity[]
+  outbound   OutboundAction[]
+
+  @@unique([businessId, email])
+  @@unique([id, businessId])
+  @@index([businessId, createdAt(sort: Desc)])
+  @@index([workspaceId])
+  @@map("leads")
+}
+
+/// What happened with a lead. Rows are never changed.
+model LeadActivity {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  workspaceId String   @map("workspace_id") @db.Uuid
+  businessId  String   @map("business_id") @db.Uuid
+  leadId      String   @map("lead_id") @db.Uuid
+  kind        String /// note | stage | email | hubspot
+  text        String
+  actorId     String?  @map("actor_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  lead Lead @relation(fields: [leadId, businessId], references: [id, businessId], onDelete: Cascade)
+
+  @@index([leadId, createdAt(sort: Desc)])
+  @@index([workspaceId])
+  @@map("lead_activities")
+}
+
+model Campaign {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  workspaceId String   @map("workspace_id") @db.Uuid
+  businessId  String   @map("business_id") @db.Uuid
+  name        String
+  goal        String   @default("")
+  audience    String   @default("")
+  status      String   @default("draft") /// draft | active | done
+  origin      String /// ai | claude | person
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business Business @relation(fields: [businessId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  content ContentItem[]
+
+  @@unique([id, businessId])
+  @@index([businessId, createdAt(sort: Desc)])
+  @@index([workspaceId])
+  @@map("campaigns")
+}
+
+/// A post, article, ad or email text. NEXORA does not publish posts; it only sends emails, after approval.
+model ContentItem {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  workspaceId String   @map("workspace_id") @db.Uuid
+  businessId  String   @map("business_id") @db.Uuid
+  campaignId  String?   @map("campaign_id") @db.Uuid
+  channel     String
+  /// The subject of an email.
+  title       String
+  body        String
+  plannedFor  DateTime? @map("planned_for") @db.Date
+  status      String    @default("draft") /// draft | ready | published
+  /// Claims an AI wrote that appear nowhere in the given information.
+  unverified  Json      @default("[]")
+  origin      String /// ai | claude | person
+  version     Int       @default(1)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business Business @relation(fields: [businessId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  campaign Campaign? @relation(fields: [campaignId, businessId], references: [id, businessId], onDelete: Cascade)
+
+  @@index([businessId, channel, createdAt(sort: Desc)])
+  @@index([campaignId])
+  @@index([workspaceId])
+  @@map("content_items")
+}
+
+/// One approved effect outside NEXORA: an email, or a contact saved in HubSpot. Created only by an approval.
+model OutboundAction {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  workspaceId String   @map("workspace_id") @db.Uuid
+  businessId  String   @map("business_id") @db.Uuid
+  leadId      String   @map("lead_id") @db.Uuid
+  kind        String /// email | hubspot
+  /// A copy of exactly what was approved.
+  payload     Json
+  status      String   @default("waiting") /// waiting | sending | done | failed | unknown
+  error       String?
+  externalId  String?  @map("external_id")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business Business @relation(fields: [businessId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  lead Lead @relation(fields: [leadId, businessId], references: [id, businessId], onDelete: Cascade)
+
+  @@index([businessId, kind, createdAt(sort: Desc)])
+  @@index([leadId])
+  @@index([workspaceId])
+  @@map("outbound_actions")
 }

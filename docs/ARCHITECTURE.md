@@ -200,3 +200,8 @@ and is checked against business/workflow budgets **before** the call.
 | D42 | The AI returns files as text between markers, not as JSON | Groq refused whole websites inside JSON. Plain text needs no escaping, costs fewer tokens and an answer that was cut off can be continued. |
 | D43 | The preview is data inside JSON, shown in a sandboxed frame with a closed content policy | Served as a page of our own address, AI-written code would run with the rights of the signed-in person. |
 | D44 | Only a person can ask to send a project to GitHub, and the worker sends a copy made at approval | Later changes can't slip in, and a text that tricks an agent can't start it. |
+| D45 | Agents never see who the leads are, only counts; emails use placeholders filled in on this PC | Free cloud AI can then write emails without any customer data leaving the PC. |
+| D46 | Connections belong to one business, and each key has its own data key wrapped by a master key | Matches how businesses are kept apart, and AWS KMS can later replace the local master key without changing the format's idea. |
+| D47 | An approval contains every finished email, not the template | The owner approves what people will really read; later edits can't change it. |
+| D48 | An email is attempted once when its fate is unclear | Gmail can't recognise a repeat. Writing to someone twice is worse than asking the owner to look in "Sent". |
+| D49 | Gmail gets only the permission to send | Reading mail is a restricted permission at Google and would bring strangers' text and private data into NEXORA. |
