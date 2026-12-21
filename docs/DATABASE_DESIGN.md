@@ -75,9 +75,9 @@ USING (
 | Video (`videos`) | 7 ✅ | business | title, brief, is_private, format, voice, accent, scenes (JSON, checked with Zod), unverified claims, version, stage, progress, error, rendered_version |
 | VideoPhoto (`video_photos`) | 7 ✅ | business | a photo of one video, re-encoded; rows can't be changed |
 | VideoFile (`video_files`) | 7 ✅ | business | the MP4, stored uncompressed so parts can be read quickly |
-| Project | 7 | business | Creator project: name, kind, repo link |
-| ProjectFile | 7 | business | path, content hash, storage key, size |
-| Artifact | 7 | business | type, storage key, produced_by_task, checksum |
+| Project (`projects`) | 7 ✅ | business | name, kind (website, tool), brief, is_private, version, stage, job, error |
+| ProjectVersion (`project_versions`) | 7 ✅ | business | all files as JSON, content hash, summary, origin (ai, claude, person), unverified claims, check result. The app may change only the last two |
+| ProjectPublication (`project_publications`) | 7 ✅ | business | a copy of the approved files on its way to GitHub: repo, folder, status, address of the pull request |
 | Integration | 8 | business | provider key, status, scopes, connected_by |
 | IntegrationCredential | 8 | business | encrypted token blob ref, expires_at, refresh state |
 | IntegrationCapability | 8 | global | provider × capability × action kind (read/create/update/execute) |

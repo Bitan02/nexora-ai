@@ -43,7 +43,7 @@ export const app = createApp({ prisma: appDb, redis, config, llmProviders, event
 
 export async function resetDb() {
   await ownerDb.$executeRawUnsafe(`TRUNCATE TABLE
-    video_files, video_photos, videos, knowledge_chunks, knowledge_files, knowledge_documents, business_memory_versions, business_memories, job_outbox, approvals, agent_messages, agent_runs, tasks, workflows, agent_configurations, business_plans, ai_usage, ai_budgets, audit_logs, idempotency_keys, business_objectives, business_profiles, businesses,
+    project_publications, project_versions, projects, video_files, video_photos, videos, knowledge_chunks, knowledge_files, knowledge_documents, business_memory_versions, business_memories, job_outbox, approvals, agent_messages, agent_runs, tasks, workflows, agent_configurations, business_plans, ai_usage, ai_budgets, audit_logs, idempotency_keys, business_objectives, business_profiles, businesses,
     workspace_members, workspaces, sessions, users CASCADE`);
   await redis.flushdb();
 }

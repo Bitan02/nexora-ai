@@ -66,6 +66,18 @@ permissions (Phase 10) can restrict a member to specific businesses.
 
 ## 6. Creator sandbox
 
+**Built (local), `packages/projects`:**
+
+* One container per check: `--network none --read-only --user 1000 --cap-drop ALL --security-opt no-new-privileges --pull never`, 256 MB, 1 CPU,
+  128 processes, 45 s, output cut at 20 KB. Files go in through stdin; there are no mounts, no environment values and no Docker socket.
+* File names are checked (no hidden files, no `..`, only known text types) and files with keys or tokens are refused before anything is stored or run.
+* The preview runs in a frame with `sandbox="allow-scripts"` and a policy that blocks every connection. The API returns it only inside JSON.
+* GitHub: a person asks, an owner or admin approves the exact version (hash), the worker sends the approved copy to a listed repository as a pull request.
+  Hidden files are impossible, so a project can't add GitHub workflows. The token is read only from the environment and never logged.
+
+**For AWS (planned):**
+
+
 * Separate runtime (local: separate Docker containers with `--network none` by
   default, `--read-only` root, tmpfs workdir, non-root user, `--pids-limit`,
   `--memory`, `--cpus`, wall-clock kill; AWS: separate ECS cluster in an isolated

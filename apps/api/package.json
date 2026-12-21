@@ -12,20 +12,21 @@
   "dependencies": {
     "@nexora/agents": "*",
     "@nexora/database": "*",
+    "@nexora/knowledge": "*",
+    "@nexora/llm-gateway": "*",
     "@nexora/orchestration": "*",
+    "@nexora/projects": "*",
     "@nexora/research": "*",
     "@nexora/security": "*",
     "@nexora/shared": "*",
+    "@nexora/video": "*",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
     "express": "^5.3.0",
     "helmet": "^9.0.0",
     "ioredis": "^6.2.0",
     "pino-http": "^11.0.0",
-    "zod": "^4.6.7",
-    "@nexora/knowledge": "*",
-    "@nexora/llm-gateway": "*",
-    "@nexora/video": "*"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "supertest": "^7.3.2",

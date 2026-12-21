@@ -57,14 +57,14 @@ model User {
 }
 
 model Session {
-  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  userId     String    @map("user_id") @db.Uuid
-  tokenHash  String    @unique @map("token_hash")
-  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(6)
-  revokedAt  DateTime? @map("revoked_at") @db.Timestamptz(6)
-  ip         String?
-  userAgent  String?   @map("user_agent")
-  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(6)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(6)
+  ip        String?
+  userAgent String?   @map("user_agent")
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -115,12 +115,12 @@ model Business {
   updatedAt   DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
   deletedAt   DateTime?      @map("deleted_at") @db.Timestamptz(6)
 
-  workspace  Workspace           @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  profile    BusinessProfile?
-  objectives BusinessObjective[]
-  aiUsage    AiUsage[]
-  aiBudget   AiBudget?
-  plans      BusinessPlan[]
+  workspace     Workspace            @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  profile       BusinessProfile?
+  objectives    BusinessObjective[]
+  aiUsage       AiUsage[]
+  aiBudget      AiBudget?
+  plans         BusinessPlan[]
   agentRuns     AgentRun[]
   agentMessages AgentMessage[]
   agentConfigs  AgentConfiguration[]
@@ -131,6 +131,7 @@ model Business {
   memories      BusinessMemory[]
   chunks        KnowledgeChunk[]
   videos        Video[]
+  projects      Project[]
 
   /// Target of composite FKs so child rows cannot reference another workspace's business.
   @@unique([id, workspaceId])
@@ -387,11 +388,13 @@ model Approval {
   id              String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   workspaceId     String         @map("workspace_id") @db.Uuid
   businessId      String         @map("business_id") @db.Uuid
-  runId           String         @map("run_id") @db.Uuid
+  /// Null when a person asked for it instead of an agent.
+  runId           String?        @map("run_id") @db.Uuid
+  requestedById   String?        @map("requested_by_id") @db.Uuid
   agentKey        String         @map("agent_key")
   tool            String
   risk            String
-  summary         String         /// written by code from the arguments, never by the model
+  summary         String /// written by code from the arguments, never by the model
   reason          String         @default("") /// the agent's own justification
   args            Json
   payloadHash     String         @map("payload_hash") @db.Char(64)
@@ -403,8 +406,8 @@ model Approval {
   executionResult Json?          @map("execution_result")
   createdAt       DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
 
-  business Business @relation(fields: [businessId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
-  run      AgentRun @relation(fields: [runId, businessId], references: [id, businessId], onDelete: Cascade)
+  business Business  @relation(fields: [businessId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  run      AgentRun? @relation(fields: [runId, businessId], references: [id, businessId], onDelete: Cascade)
 
   @@index([businessId, status, createdAt(sort: Desc)])
   @@index([workspaceId])
@@ -467,7 +470,7 @@ model Task {
   workspaceId String     @map("workspace_id") @db.Uuid
   businessId  String     @map("business_id") @db.Uuid
   workflowId  String     @map("workflow_id") @db.Uuid
-  position    Int        /// 1, 2, 3… within the workflow
+  position    Int /// 1, 2, 3… within the workflow
   dependsOn   Int[]      @map("depends_on") /// positions of earlier tasks
   title       String
   agentKey    String     @map("agent_key")
@@ -475,7 +478,7 @@ model Task {
   acceptance  String
   status      TaskStatus @default(pending)
   revision    Int        @default(0)
-  feedback    String?    /// what the CEO asked to change
+  feedback    String? /// what the CEO asked to change
   error       String?
   createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
   finishedAt  DateTime?  @map("finished_at") @db.Timestamptz(6)
@@ -495,7 +498,7 @@ model Task {
 /// Holds ids only, never content: the relay reads it across tenants, so it has no RLS.
 model JobOutbox {
   id          BigInt   @id @default(autoincrement())
-  kind        String   /// agent.run | agent.recheck | workflow.tick | document.index | memory.index | video.write | video.render
+  kind        String /// agent.run | agent.recheck | workflow.tick | document.index | memory.index | video.write | video.render | project.write | project.check | project.publish
   workspaceId String   @map("workspace_id") @db.Uuid
   businessId  String   @map("business_id") @db.Uuid
   refId       String   @map("ref_id") @db.Uuid
@@ -517,14 +520,14 @@ model KnowledgeDocument {
   workspaceId   String         @map("workspace_id") @db.Uuid
   businessId    String         @map("business_id") @db.Uuid
   title         String
-  type          String         /// pdf | docx | text
+  type          String /// pdf | docx | text
   sizeBytes     Int            @map("size_bytes")
   checksum      String         @db.Char(64)
   /// Only the AI on this PC may see it, and only in private runs.
   isPrivate     Boolean        @default(false) @map("is_private")
   status        DocumentStatus @default(processing)
   error         String?
-  note          String?        /// something the user should know, e.g. "only the first part was read"
+  note          String? /// something the user should know, e.g. "only the first part was read"
   indexAttempts Int            @default(0) @map("index_attempts")
   createdById   String?        @map("created_by_id") @db.Uuid
   createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -562,7 +565,7 @@ model BusinessMemory {
   businessId    String   @map("business_id") @db.Uuid
   category      String
   content       String
-  origin        String   /// user | agent (proposed by an agent, approved by a person)
+  origin        String /// user | agent (proposed by an agent, approved by a person)
   isPrivate     Boolean  @default(false) @map("is_private")
   version       Int      @default(1)
   indexAttempts Int      @default(0) @map("index_attempts")
@@ -642,7 +645,7 @@ model Video {
   brief           String
   /// Only the AI on this PC may write the script.
   isPrivate       Boolean    @default(false) @map("is_private")
-  format          String     /// 9:16 | 1:1 | 16:9
+  format          String /// 9:16 | 1:1 | 16:9
   voice           String
   accent          String     @db.Char(7)
   targetSeconds   Int        @map("target_seconds")
@@ -704,4 +707,91 @@ model VideoFile {
   @@unique([videoId, businessId])
   @@index([workspaceId])
   @@map("video_files")
+}
+
+enum ProjectStage {
+  idle
+  writing
+  checking
+}
+
+/// A small website or program. Its files live in versions; nothing is ever overwritten.
+model Project {
+  id          String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  workspaceId String       @map("workspace_id") @db.Uuid
+  businessId  String       @map("business_id") @db.Uuid
+  name        String
+  kind        String /// website | tool
+  brief       String
+  /// Only the AI on this PC may write it, and it can't be sent to GitHub.
+  isPrivate   Boolean      @default(false) @map("is_private")
+  /// Number of the newest version. 0 before anything is written.
+  version     Int          @default(0)
+  stage       ProjectStage @default(idle)
+  /// Goes up with every start, so the result of a stopped job is thrown away.
+  job         Int          @default(0)
+  /// What the AI was asked to do in the current or last job.
+  request     String       @default("")
+  error       String?
+  createdById String?      @map("created_by_id") @db.Uuid
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business     Business             @relation(fields: [businessId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  versions     ProjectVersion[]
+  publications ProjectPublication[]
+
+  @@unique([id, businessId])
+  @@index([businessId, createdAt(sort: Desc)])
+  @@index([workspaceId])
+  @@map("projects")
+}
+
+model ProjectVersion {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  workspaceId String   @map("workspace_id") @db.Uuid
+  businessId  String   @map("business_id") @db.Uuid
+  projectId   String   @map("project_id") @db.Uuid
+  number      Int
+  /// [{ path, content }], checked by packages/projects/src/files.js
+  files       Json
+  contentHash String   @map("content_hash") @db.Char(64)
+  summary     String
+  origin      String /// ai | claude | person
+  /// Claims in the text that appear nowhere in the given information.
+  unverified  Json     @default("[]")
+  /// { status: passed | failed | unavailable, problems, notes, output, at }. Null until checked.
+  check       Json?
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  project Project @relation(fields: [projectId, businessId], references: [id, businessId], onDelete: Cascade)
+
+  @@unique([projectId, number])
+  @@index([workspaceId])
+  @@map("project_versions")
+}
+
+/// One approved version on its way to GitHub as a pull request.
+model ProjectPublication {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  workspaceId String   @map("workspace_id") @db.Uuid
+  businessId  String   @map("business_id") @db.Uuid
+  projectId   String   @map("project_id") @db.Uuid
+  version     Int
+  /// A copy of exactly what was approved.
+  files       Json
+  repo        String
+  folder      String   @default("")
+  title       String
+  status      String   @default("waiting") /// waiting | done | failed
+  url         String?
+  error       String?
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  project Project @relation(fields: [projectId, businessId], references: [id, businessId], onDelete: Cascade)
+
+  @@index([projectId, createdAt(sort: Desc)])
+  @@index([workspaceId])
+  @@map("project_publications")
 }

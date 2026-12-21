@@ -14,11 +14,12 @@
     "@nexora/knowledge": "*",
     "@nexora/llm-gateway": "*",
     "@nexora/orchestration": "*",
+    "@nexora/projects": "*",
     "@nexora/research": "*",
     "@nexora/shared": "*",
+    "@nexora/video": "*",
     "bullmq": "^6.9.0",
     "ioredis": "^6.2.0",
-    "zod": "^4.6.7",
-    "@nexora/video": "*"
+    "zod": "^4.6.7"
   }
 }

@@ -29,6 +29,21 @@ export async function requestApproval(tx, { run, tool, args, reason, now = Date.
   return approval;
 }
 
+/** A person asks for something that needs approval. The same rules apply as for an agent. */
+export async function requestByPerson(tx, tenant, { agentKey, tool, args: input, now = Date.now() }) {
+  const def = TOOLS[tool];
+  const checked = def.args.safeParse(input);
+  if (!checked.success) throw new AppError('validation_error', `This is not valid: ${checked.error.issues.map((i) => i.path.join('.')).join(', ')}`);
+  const base = { workspaceId: tenant.workspaceId, businessId: tenant.businessId, agentKey, tool, args: checked.data };
+  const profile = await tx.businessProfile.findUnique({ where: { businessId: tenant.businessId } });
+  const verdict = decide({ agent: getAgent(agentKey), enabled: await agentEnabled(tx, tenant.businessId, agentKey), tool, autonomyLevel: profile?.autonomyLevel ?? 1, byPerson: true });
+  if (verdict.decision !== 'approval') throw conflict(verdict.reason ?? 'This does not need an approval');
+  const seen = await def.inspect?.(tx, tenant, base.args);
+  const payloadHash = actionHash(base);
+  if (await tx.approval.findFirst({ where: { businessId: tenant.businessId, payloadHash, status: 'pending', expiresAt: { gt: new Date(now) } } })) throw conflict('This is already waiting for approval');
+  return tx.approval.create({ data: { ...base, requestedById: tenant.userId, risk: def.risk, summary: def.describe(base.args, seen), payloadHash, expiresAt: new Date(now + TTL_MS) } });
+}
+
 /**
  * Record a person's decision. Approving executes the action in the same transaction, so it runs
  * exactly once or not at all. Everything is checked again here because things may have changed since.
@@ -60,7 +75,7 @@ export async function decideApproval({ prisma, tenant, approvalId, decision, rea
     if (seenHash !== a.payloadHash || actionHash(a) !== a.payloadHash) throw conflict('The action does not match what was shown. Reload and review it again.');
     const profile = await tx.businessProfile.findUnique({ where: { businessId: tenant.businessId } });
     const verdict = decide({ agent: getAgent(a.agentKey), enabled: await agentEnabled(tx, tenant.businessId, a.agentKey),
-      tool: a.tool, autonomyLevel: profile?.autonomyLevel ?? 1 });
+      tool: a.tool, autonomyLevel: profile?.autonomyLevel ?? 1, byPerson: !a.runId });
     if (verdict.decision === 'deny') throw new AppError('conflict', `No longer allowed: ${verdict.reason}`);
 
     await settle('executed', by);

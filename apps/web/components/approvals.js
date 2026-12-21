@@ -32,7 +32,7 @@ export function ApprovalItem({ approval: a, basePath, canDecide, onDecided }) {
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="break-words text-sm font-medium">{a.summary}</p>
-          <p className="mt-0.5 text-xs text-muted-foreground">Requested by the {a.agentKey} agent · {new Date(a.createdAt).toLocaleString()} · {a.risk} risk</p>
+          <p className="mt-0.5 text-xs text-muted-foreground">Requested by {a.runId ? `the ${a.agentKey} agent` : 'a person'} · {new Date(a.createdAt).toLocaleString()} · {a.risk} risk</p>
         </div>
         <Badge tone={TONE[status]}>{LABEL[status]}</Badge>
       </div>

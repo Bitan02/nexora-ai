@@ -62,7 +62,7 @@ budget stop.
 
 ## Phase 7 — Creator
 Projects/files, sandbox runner (Docker locally), build/test execution,
-artifact storage, preview, GitHub integration (branch + PR behind approval).
+preview, ZIP, GitHub integration (branch + PR behind approval). Built; the first real pull request is still to do.
 
 ### Video (owner requirement: cheapest way) — built, except the owner's own film clips
 Everything runs on the owner's PC at $0 per video. No generated footage of people or places.

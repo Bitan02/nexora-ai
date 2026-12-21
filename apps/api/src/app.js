@@ -23,6 +23,7 @@ import { workflowRoutes } from './modules/workflows/routes.js';
 import { createEvents } from './lib/events.js';
 import { knowledgeRoutes } from './modules/knowledge/routes.js';
 import { videoRoutes } from './modules/videos/routes.js';
+import { projectRoutes } from './modules/projects/routes.js';
 import { agentRoutes } from './modules/agents/routes.js';
 import { auditRoutes } from './modules/audit/routes.js';
 import { healthRoutes } from './modules/health/routes.js';
@@ -114,6 +115,7 @@ export function createApp({ prisma, redis, config, logger = createLogger('api'),
   v1.use(`${bizPath}/approvals`, agent.approvals);
   v1.use(`${bizPath}/knowledge`, knowledgeRoutes({ prisma, embedder, search: createSearch({ prisma, embedder, logger }) }));
   v1.use(`${bizPath}/videos`, videoRoutes({ prisma }));
+  v1.use(`${bizPath}/projects`, projectRoutes({ prisma }));
   v1.use(`${bizPath}/plans`, planRoutes({ prisma }));
   v1.use(`${bizPath}/ai`, aiBusinessRoutes({ prisma, config }));
   v1.use(bizPath, biz.scoped);

@@ -60,6 +60,12 @@ const definitions = [
     instructions: 'Write sales drafts: ideal customer criteria, qualification questions, outreach messages, call scripts and objection handling. Never invent named leads or contact details.',
     allowedTools: [...READ, 'objective.propose', 'memory.save'], model: 'summarize', limits,
   },
+  {
+    key: 'creator', version: '1.0.0', name: 'Creator', role: 'Web and software maker',
+    capabilities: ['website', 'landing_page', 'web_design', 'small_program', 'automation_script'],
+    instructions: 'Turn a request for a website, page or small program into one clear project. Write a complete brief: purpose, audience, pages or functions, the exact content and facts to use, and the style. Then start it once with project.create. Do not write code in the deliverable: give the brief there, say that the project is being built under Projects, and list what the owner still has to provide.',
+    allowedTools: [...READ, 'project.create', 'github.pull_request'], model: 'reasoning', limits,
+  },
 ];
 
 const byKey = new Map(definitions.map((d) => [d.key, Object.freeze(d)]));

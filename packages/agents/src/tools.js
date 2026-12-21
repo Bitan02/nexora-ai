@@ -1,13 +1,14 @@
 import { z } from 'zod';
 import { AppError, notFound } from '@nexora/shared';
 import { CATEGORIES, createMemory } from '@nexora/knowledge';
+import { FOLDER, KINDS, createProject, publishable, queuePublication, startJob } from '@nexora/projects';
 
 /**
  * Everything an agent can do. There is no other path from model output to an effect.
  *  read:     returns data. With `network: true` it comes from the internet (packages/research), inside the limits of steps.js
  *  draft:    stores something clearly marked as a proposal
  *  change:   alters what the business relies on → always needs a person's approval
- *  external: reaches outside NEXORA (email, publishing…) → approval too. None exist yet.
+ *  external: reaches outside NEXORA (email, publishing…) → approval too. With `byPerson: true` only a person can ask for it.
  * No payment tool exists, by design.
  *
  * @typedef {{ workspaceId: string, businessId: string }} ToolCtx
@@ -51,6 +52,28 @@ export const TOOLS = {
       const o = await tx.businessObjective.create({ data: { ...a, status: 'proposed', workspaceId: ctx.workspaceId, businessId: ctx.businessId } });
       return { objectiveId: o.id };
     },
+  },
+  'project.create': {
+    kind: 'draft', risk: 'low',
+    description: 'Start a small static website or a small Node.js program. A builder then writes the files and checks them in a sandbox; the user finds it under Projects. Nothing goes online.',
+    args: z.strictObject({ name: text(100), kind: z.enum(KINDS), brief: text(4000).describe('Everything the builder needs: purpose, audience, pages or functions, content, facts to use, style') }),
+    describe: (a) => `Start the ${a.kind} "${a.name}"`,
+    async execute(tx, ctx, a) {
+      const p = await createProject(tx, ctx, a);
+      await startJob(tx, ctx, p.id, 'writing', a.brief);
+      return { projectId: p.id };
+    },
+  },
+  'github.pull_request': {
+    kind: 'external', risk: 'medium', byPerson: true,
+    description: 'Send one checked version of a project to GitHub as a pull request.',
+    args: z.strictObject({ projectId: z.uuid(), version: z.number().int().min(1), contentHash: z.string().regex(/^[0-9a-f]{64}$/), repo: text(150), folder: z.string().regex(FOLDER), title: text(100) }),
+    describe: (a, seen) => `Send version ${a.version} of "${seen.name}" (${seen.files} files) to GitHub as a pull request in ${a.repo}${a.folder ? `, folder ${a.folder}` : ''}`,
+    async inspect(tx, ctx, a) {
+      const { project, version } = await publishable(tx, ctx, a);
+      return { name: project.name, files: version.files.length };
+    },
+    execute: (tx, ctx, a) => queuePublication(tx, ctx, a),
   },
   'objective.activate': {
     kind: 'change', risk: 'medium',

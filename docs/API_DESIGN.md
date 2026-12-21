@@ -84,6 +84,11 @@ Base path `/api/v1`. JSON only. All input validated with Zod; unknown keys strip
   videos/import             POST raw MP4 (≤ 60 MB), title in X-File-Name: H.264/AAC, 9:16, 1:1 or 16:9, ≤ 10 minutes
   videos/:id/write|render   POST → 202 (409 while busy); /:id/stop POST; /:id/file GET (Range; ?download)
   videos/:id/photos         POST raw bytes, name in X-File-Name; /:photoId GET, DELETE (409 while used)
+  projects                  GET, POST {name, kind, brief, isPrivate, files?: [{path, content}] | null = let the AI write}; /:id GET, DELETE
+  projects/:id/files        PUT {version, files, summary, source} saves a new version and checks it (409 if changed)
+  projects/:id/write        POST {request} → 202; /:id/check, /:id/stop POST
+  projects/:id/versions/:n  /preview GET {page, html} as JSON; /zip GET; /restore, /confirm-claims POST
+  projects/:id/publish      POST {version, contentHash, repo, folder, title} → an approval request, nothing is sent yet
   projects (Creator)        CRUD; /:id/files; /:id/builds POST
   integrations              GET; /:key/connect (OAuth start); /:key DELETE (revoke)
   analytics/usage           GET aggregated AIUsage

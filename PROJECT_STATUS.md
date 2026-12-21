@@ -4,9 +4,9 @@ _Last updated: 2026-12-21_
 
 ## Current phase
 
-**Phase 7 (Creator): the video part is done; projects, the code sandbox and GitHub are not built yet.**
-Creator Studio turns a description, the owner's photos and numbers into a short video with voice and captions, on this PC, at $0.
-Nothing is published. Phases 1-6 are done.
+**Phase 7 (Creator) is built. Sending a project to GitHub is tested only against a stand-in for GitHub, because no token is set.**
+Creator Studio makes short videos on this PC. Projects are small websites and programs, written by AI and checked in a sandbox on this PC.
+Nothing goes online without an approval. Phases 1-6 are done. Next: Phase 8.
 
 ## Environment (verified)
 
@@ -53,6 +53,9 @@ Chosen by the owner on 2026-12-21. No paid Claude API for now.
   an invented "250 brokers" was marked; an MP4 made elsewhere was imported.
 * A private script on `qwen3:4b` took about 70 s and **invented a phone number, a website and "thousands of brokers"**. The check now marks
   numbers, phone numbers, addresses and such words that are not in the owner's information, but it can't find every invented claim.
+* Live projects on 2026-12-21 (sample business, since deleted; Groq, because the free quotas of Gemini and Mistral were used up): a two-page website in about 10 s, a change to it in
+  4 s, and a small program whose 6 tests passed in the sandbox. The Creator agent wrote a brief and started a website itself. The website contained an **invented email address and delivery times**; all were marked.
+  In a browser, a hostile page in the preview could not reach the sign-in, NEXORA, the internet or the surrounding page.
 * An agent run ticked as private uses only Ollama, takes no actions, and its saved plan stays private
   (hidden from cloud agents and the Claude connector). The user has to tick it; nothing detects private data.
 
@@ -66,19 +69,23 @@ AI budget ($5/business/month). Don't deploy before the MVP works locally.
 
 | Area | Status | Evidence |
 |---|---|---|
-| Monorepo (npm workspaces) | ✅ | `apps/{api,web,worker}`, `packages/{shared,database,security,llm-gateway,agents,orchestration,research,knowledge,video}` |
+| Monorepo (npm workspaces) | ✅ | `apps/{api,web,worker}`, `packages/{shared,database,security,llm-gateway,agents,orchestration,research,knowledge,video,projects}` |
 | Docker Compose infra | ✅ | pgvector/pg16 + Redis 7 healthy; api/worker/web images build. Full `docker compose --profile app up` stack not yet run end to end |
 | Prisma schema + migrations | ✅ | Phase 1 tables + `ai_usage`, `ai_budgets` |
 | Row-Level Security | ✅ | Forced RLS on all tenant tables incl. AI tables; runtime role `nexora_app` (no BYPASSRLS) |
 | Auth, CSRF, RBAC, workspaces, businesses, objectives, audit, idempotency, health | ✅ | Phase 1 |
-| Worker | ✅ | Moves jobs from the `job_outbox` table to BullMQ; queues `agent-runs` (2 at once), `workflows`, `documents` and `videos` (1 at a time), `system`; heartbeat, graceful drain |
+| Worker | ✅ | Moves jobs from the `job_outbox` table to BullMQ; queues `agent-runs` (2 at once), `workflows`, `documents`, `videos` and `projects` (1 at a time), `system`; heartbeat, graceful drain |
 | **AI CEO workflows** | ✅ | `packages/orchestration` (LangGraph): plan checked in code (cycles, unknown agents), parallel tasks, one round of corrections, one question round, pause, resume, cancel, retry, budget per workflow. State is only in Postgres, so any worker can continue |
 | Live updates | ✅ | One SSE stream per page (`GET .../events`) that only says "changed"; data is re-read through the authorized API |
-| **Agents** | ✅ | `packages/agents`: Researcher, Analyzer, Strategist, Planner, Marketing, Sales; step, token and cost limits; validated message trail; "facts" without a real source are relabelled as assumptions |
+| **Agents** | ✅ | `packages/agents`: Researcher, Analyzer, Strategist, Planner, Marketing, Sales, Creator; step, token and cost limits; validated message trail; "facts" without a real source are relabelled as assumptions |
 | **Web research** | ✅ live search and reading checked; no whole research goal run yet | `packages/research`: Tavily search; page reader that refuses private addresses at connection time, on every redirect; size, time and type limits. Only the Researcher has it, and it has no tool that saves or changes anything. It opens only addresses from search results or the user. Never used for private work |
 | **Knowledge Base** | ✅ | `packages/knowledge` + screen: PDF, Word, text, Markdown and CSV up to 10 MB; notes with every earlier wording; search by meaning and by words together, by words only while Ollama is off. Files are read in a separate process without keys or file access, with memory and time limits. Agents get fitting passages before their first AI call and can search for more; a fact may cite a document only if the agent was shown it. Agents can propose notes, a person approves them |
 | **Creator Studio: videos** | ✅ outside Docker | `packages/video` + screen: AI or hand-written script, editable scenes, own photos, lists and bar charts, 4 English voices (Kokoro, local), captions, 9:16, 1:1 and 16:9 MP4 with FFmpeg; progress, stop, 15-minute limit, download |
 | **Videos through Claude** | ✅ | `apps/mcp`: Claude writes the script itself (no other AI is used), adds photos, starts the video and follows it, or imports a finished MP4 made with a video skill. Claims that are in no profile or document are returned to it as "check with the user". Private videos are hidden from it |
+| **Projects** | ✅ outside Docker | `packages/projects` + screen: the AI writes a static website or a small Node.js program, the checks run, and the AI repairs what they find (at most 4 calls). Last 20 versions with "go back", file editor, preview, ZIP. Invented numbers and contact details are marked until corrected or confirmed. The Creator agent (also in CEO workflows) can start a project from autonomy level 2 |
+| **Sandbox** | ✅ | One throw-away Docker container per check from `node:24-alpine`: no network, no mounts, no keys, no root, read-only, 256 MB, 1 CPU, 128 processes, 45 s. Attacked in tests with real containers. Never downloads an image; without Docker a project is shown as "Not checked" |
+| **Projects through Claude** | ✅ mock-tested | `apps/mcp`: list, read, create and change projects. Claude writes the files itself. Private projects are hidden from it |
+| **GitHub** | ⚠️ not tried live | A person asks, an owner or admin approves, then the worker opens a pull request in a repository listed in `GITHUB_REPOS`. Needs autonomy level 3, passed checks and no open claims. Agents can never ask for it. Never merges or deletes |
 | **Agent evaluations** | ✅ | `packages/agents/evals`: 11 cases with the real prompts and checks; real replies are recorded and replayed in the tests |
 | **Approvals** | ✅ | Policy is plain code. Changes wait for an owner/admin, are bound to a hash of the exact action, run once in the same transaction as the decision, and expire after 7 days. The app's database role cannot edit a request's content |
 | AI CEO, Workflows, Tasks, Agents and Approvals screens | ✅ | Real data only, updated live |
@@ -88,15 +95,15 @@ AI budget ($5/business/month). Don't deploy before the MVP works locally.
 | Lint | ✅ | ESLint 10 flat config, clean |
 | Smoke check | ✅ (no keys yet) | `npm run llm:smoke` lists models per configured provider and flags registry ids that don't exist; `--call` sends one tiny prompt each |
 
-### Test results (actually run): 213 passed
+### Test results (actually run): 250 passed
 
 * `@nexora/security` 7, `@nexora/shared` 2
-* `@nexora/mcp` 8; `@nexora/llm-gateway` 43 (mocked HTTP; 17 cover Ollama, hybrid and private routing): error classification per class, adapter parsing,
+* `@nexora/mcp` 9; `@nexora/llm-gateway` 43 (mocked HTTP; 17 cover Ollama, hybrid and private routing): error classification per class, adapter parsing,
   fallback on quota, retry on rate limit, no fallback on invalid request / content filter,
   **acceptance 11** (bad keys tried once each, then no calls at all), circuit breaker,
   key redaction, **acceptance 12** (budget refuses before any HTTP call; workflow budget stops a run),
   schema repair then fallback.
-* `@nexora/api` 106 (real Postgres + Redis): Phase 1 suite + usage recording under RLS,
+* `@nexora/api` 122 (real Postgres + Redis): Phase 1 suite + usage recording under RLS,
   cross-tenant usage blocked, usage append-only, budgets (default, per business, hard),
   gateway refuses calls once the DB-recorded budget is spent, provider status hides keys.
 * `@nexora/agents` 18: policy at every autonomy level, unknown tools, message validation, fact check, 11 replayed evaluations.
@@ -104,6 +111,9 @@ AI budget ($5/business/month). Don't deploy before the MVP works locally.
 * `@nexora/knowledge` 7: real PDF, Word and text files, damaged files, a zip bomb, time limit, blocked file and program access, splitting text.
 * `@nexora/video` 14: script checks, invented claims, captions, photos without location data, real MP4s with FFmpeg, stop and cleanup, the real voice.
   The FFmpeg and voice tests are skipped on a PC without them.
+* `@nexora/projects` 20: file rules, secrets, broken links, invented claims, closed preview, replies of the AI, GitHub steps (stand-in), and 7 tests that attack the
+  sandbox with real containers (skipped on a PC without Docker or the image).
+* 16 of the API tests cover projects with a scripted AI and sandbox: repair, cut-off answers, stop and restart, versions, roles, isolation, approval before GitHub.
 * 11 of the API tests cover videos with a scripted AI and renderer: isolation, roles, versions, stop, private scripts, repeated jobs, playing parts of a file.
 * 15 of the API tests cover documents and notes with the real database and a scripted embedding model: isolation, roles,
   duplicates, deletion, model off, private content, invented sources, approval of notes.
@@ -136,7 +146,7 @@ Observed: xAI reports a bad key as HTTP 400 `invalid-argument` (not 401); the cl
 
 ## Not built yet (nothing is simulated)
 
-Phases 7–12: Creator sandbox, integrations, analytics, billing,
+Phases 8–12: integrations, analytics, billing,
 Terraform, CI/CD. The UI labels each with its phase.
 
 ## Known issues / decisions to revisit
@@ -184,6 +194,13 @@ Terraform, CI/CD. The UI labels each with its phase.
 26. Two packages of the voice engine had known weaknesses; newer versions are forced in the root `package.json` (`overrides`).
 27. Videos are stored in Postgres (at most 50 per business, 60 MB each), so they make database backups larger.
 28. Videos imported by Claude are stored as they are: their claims are not checked, and they can't be edited in Creator Studio.
+29. Projects are static websites and Node.js programs without packages: nothing can be installed, because the sandbox has no network. No React, databases or
+    login systems. Pictures can only be SVG drawings; photos can't be added yet.
+30. "Checks passed" means: no broken links, valid JavaScript, and for programs that their own tests pass. It doesn't mean that the content is right or looks good.
+31. The worker needs Docker for the sandbox, so checks work only with `npm run dev:worker`. The Docker worker has no access to Docker, on purpose.
+32. A container is not a perfect wall: a flaw in Docker or Linux could still be used. Before this runs for other people, use a separate machine (SECURITY_DESIGN §6).
+33. A sandboxed preview can still move its own frame to another address. It holds nothing but the page itself, so nothing private can leak that way.
+34. One GitHub token serves the whole installation, so it works only outside production. Connections per workspace come with Phase 8.
 
 ## Exact next steps
 
@@ -195,9 +212,6 @@ HyperFrames 0.10.58 (heygen-com, Apache 2.0: `hyperframes`, `hyperframes-cli`, `
 
 Still to try from Phase 5: one whole goal that needs web research, through the AI CEO.
 
-Rest of Phase 7 (Creator), as described in docs/DEVELOPMENT_ROADMAP.md:
-1. Projects and files: tables with RLS, a file list and viewer, the Projects menu entry.
-2. Sandbox for generated code: a separate Docker container without network, secrets or access to the PC, with limits (SECURITY_DESIGN §6).
-   It needs a base image: ask before downloading. Decide how package installs work without open network access.
-3. Creator agent that writes files only into a project; builds and tests run in the sandbox; a preview on a separate origin.
-4. GitHub: branch and pull request, only behind an approval. Needs the owner's GitHub sign-in.
+Still to try from Phase 7: one real pull request. The owner has to create a fine-grained GitHub token for one repository (README, "Projects").
+
+Phase 8 (integrations), as described in docs/DEVELOPMENT_ROADMAP.md. Start with encrypted connections per workspace, then move the GitHub token there.

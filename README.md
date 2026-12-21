@@ -34,6 +34,7 @@ packages/llm-gateway     AI providers, routing, budgets
 packages/research   web search and safe page reading
 packages/knowledge  documents, notes and search
 packages/video  scripts, voice, captions and rendering of short videos
+packages/projects  small websites and programs: files, checks, sandbox, preview, GitHub
 apps/mcp        Claude Code connector
 packages/security   argon2id, session tokens, RBAC, canonical payload hashing
 infrastructure/docker   Dockerfiles + Postgres init script
@@ -108,6 +109,16 @@ https://tavily.com (1,000 searches a month, no card), put it in `.env` as `TAVIL
 node scripts/web-smoke.js --search    # checks page reading and does one search
 ```
 
+## Projects
+
+Describe a website or a small program under Projects. The AI writes it, and its code is checked in a closed Docker container without internet.
+Docker Desktop must run, and the image `node:24-alpine` must be there (`docker pull node:24-alpine`, once). Keep the worker running with `npm run dev:worker`.
+
+Sending a project to GitHub is optional:
+1. On GitHub, create a fine-grained token for only the repositories you want, with "Contents" and "Pull requests" set to read and write.
+2. Put it in `.env` as `GITHUB_TOKEN`, and the repositories in `GITHUB_REPOS` (`owner/name`, separated by commas). Restart the API and the worker.
+3. Set the business to autonomy level 3. "Ask for approval" on a project then creates a request under Approvals. Approving it opens a pull request; you merge it yourself.
+
 ## Videos
 
 Creator Studio makes short videos on this PC for free. It needs FFmpeg (`winget install Gyan.FFmpeg`, once) and the local voice:
@@ -121,7 +132,7 @@ Keep the worker running with `npm run dev:worker`; the Docker worker can't make 
 ## Claude Code connector
 
 Lets your own Claude Code (on your Claude plan, no API key) read your businesses, save plans
-and objectives, and make videos. It cannot send, publish, delete or pay for anything.
+and objectives, make videos, and write small websites and programs. It cannot send, publish, delete or pay for anything.
 
 1. Start NEXORA: `npm run dev:infra`, then `npm run dev:api`.
 2. Sign in once with your **NEXORA** account (lasts 14 days):

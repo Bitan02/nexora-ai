@@ -11,6 +11,7 @@ import { createRunner, relayJobs } from '@nexora/agents';
 import { createWeb } from '@nexora/research';
 import { createIndexer, createSearch } from '@nexora/knowledge';
 import { createVideoMaker } from '@nexora/video';
+import { createProjectBuilder, createPublisher } from '@nexora/projects';
 import { advanceWorkflow } from '@nexora/orchestration';
 
 const logger = createLogger('worker');
@@ -72,11 +73,18 @@ const videos = createVideoMaker({ prisma, gateway, searchKnowledge, notify, logg
 const videoWorker = new Worker('videos', ({ data }) => videos.run(data), { connection, concurrency: 1 });
 videoWorker.on('failed', (job, err) => logger.error({ jobId: job?.id, err: err.message }, 'video job failed'));
 
-const queues = { agent: new Queue('agent-runs', { connection }), workflow: new Queue('workflows', { connection }), document: new Queue('documents', { connection }), video: new Queue('videos', { connection }) };
-const QUEUE_OF = { 'agent.run': 'agent', 'agent.recheck': 'agent', 'workflow.tick': 'workflow', 'document.index': 'document', 'memory.index': 'document', 'video.write': 'video', 'video.render': 'video' };
+// One project at a time, so at most one sandbox runs.
+const projects = createProjectBuilder({ prisma, gateway, searchKnowledge, notify, logger });
+const publisher = createPublisher({ prisma, notify, logger, audit: (tx, e) => tx.auditLog.createMany({ data: [e] }) });
+const projectWorker = new Worker('projects', (job) => (job.data.kind === 'project.publish'
+  ? publisher.run(job.data, { lastTry: job.attemptsMade + 1 >= job.opts.attempts }) : projects.run(job.data)), { connection, concurrency: 1 });
+projectWorker.on('failed', (job, err) => logger.error({ jobId: job?.id, err: err.message }, 'project job failed'));
+
+const queues = { agent: new Queue('agent-runs', { connection }), workflow: new Queue('workflows', { connection }), document: new Queue('documents', { connection }), video: new Queue('videos', { connection }), project: new Queue('projects', { connection }) };
+const QUEUE_OF = { 'agent.run': 'agent', 'agent.recheck': 'agent', 'workflow.tick': 'workflow', 'document.index': 'document', 'memory.index': 'document', 'video.write': 'video', 'video.render': 'video', 'project.write': 'project', 'project.check': 'project', 'project.publish': 'project' };
 const deliver = (job) => {
   const queue = QUEUE_OF[job.kind];
-  // Rechecks, workflow steps, document and video jobs are safe to repeat; an agent run is attempted once per run row.
+  // Rechecks, workflow steps, document, video and project jobs are safe to repeat; an agent run is attempted once per run row.
   return queues[queue].add(job.kind, job, {
     jobId: job.kind === 'agent.run' ? job.refId : `${job.kind}-${job.id}`,
     attempts: queue === 'agent' ? 1 : 5, backoff: { type: 'exponential', delay: 1000 }, removeOnComplete: 1000, removeOnFail: 1000,
@@ -104,7 +112,7 @@ async function shutdown(signal) {
   clearInterval(relay);
   await relaying;
   // close() waits for in-flight jobs to finish before resolving.
-  await Promise.all([systemWorker.close(), agentWorker.close(), flowWorker.close(), documentWorker.close(), videoWorker.close(), ...Object.values(queues).map((q) => q.close())]);
+  await Promise.all([systemWorker.close(), agentWorker.close(), flowWorker.close(), documentWorker.close(), videoWorker.close(), projectWorker.close(), ...Object.values(queues).map((q) => q.close())]);
   await disconnectPrisma();
   await connection.del(HEARTBEAT_KEY).catch(() => {});
   await connection.quit();

@@ -13,7 +13,7 @@ export const NAV = [
   { key: 'agents', label: 'Agents', icon: Bot, href: '/agents' },
   { key: 'workflows', label: 'Workflows', icon: Workflow, href: '/workflows' },
   { key: 'tasks', label: 'Tasks', icon: ListChecks, href: '/tasks' },
-  { key: 'projects', label: 'Projects', icon: FolderKanban, phase: 7 },
+  { key: 'projects', label: 'Projects', icon: FolderKanban, href: '/projects' },
   { key: 'creator', label: 'Creator Studio', icon: Clapperboard, href: '/creator' },
   { key: 'marketing', label: 'Marketing', icon: Megaphone, phase: 8 },
   { key: 'sales', label: 'Sales', icon: Handshake, phase: 8 },

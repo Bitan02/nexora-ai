@@ -45,7 +45,7 @@ export function agentRoutes({ prisma, workerOnline, webSearch }) {
       webSearch,
       agents: listAgents().map((a) => ({
         key: a.key, version: a.version, name: a.name, role: a.role, capabilities: a.capabilities, needsWeb: a.needsWeb ?? false, enabled: enabled.get(a.key) ?? true,
-        tools: a.allowedTools.map((t) => ({ key: t, kind: TOOLS[t].kind, description: TOOLS[t].description })),
+        tools: a.allowedTools.filter((t) => !TOOLS[t].byPerson).map((t) => ({ key: t, kind: TOOLS[t].kind, description: TOOLS[t].description })),
       })),
     } });
   });

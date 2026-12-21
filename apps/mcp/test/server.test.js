@@ -32,9 +32,22 @@ describe('NEXORA MCP connector', () => {
   it('offers no tool that deletes, sends or publishes', async () => {
     await connect();
     const { tools } = await client.listTools();
-    expect(tools.map((t) => t.name).sort()).toEqual(['add_objective', 'add_video_photo', 'create_video', 'get_ai_spending', 'get_business', 'get_plan', 'get_video',
-      'import_video', 'list_businesses', 'list_objectives', 'list_plans', 'list_videos', 'make_video', 'save_plan', 'search_knowledge', 'update_video_script']);
-    expect(tools.filter((t) => !t.annotations.readOnlyHint).map((t) => t.name).sort()).toEqual(['add_objective', 'add_video_photo', 'create_video', 'import_video', 'make_video', 'save_plan', 'update_video_script']);
+    expect(tools.map((t) => t.name).sort()).toEqual(['add_objective', 'add_video_photo', 'create_project', 'create_video', 'get_ai_spending', 'get_business', 'get_plan', 'get_project', 'get_video',
+      'import_video', 'list_businesses', 'list_objectives', 'list_plans', 'list_projects', 'list_videos', 'make_video', 'save_plan', 'search_knowledge', 'update_project', 'update_video_script']);
+    expect(tools.filter((t) => !t.annotations.readOnlyHint).map((t) => t.name).sort()).toEqual(['add_objective', 'add_video_photo', 'create_project', 'create_video', 'import_video', 'make_video', 'save_plan', 'update_project', 'update_video_script']);
+  });
+
+  it('changes single files of a project and leaves private projects alone', async () => {
+    const P = '22222222-2222-4222-8222-222222222222';
+    let isPrivate = false;
+    const fetch = await connect((url, o) => reply(o?.method === 'PUT' ? { version: 3 } : { id: P, name: 'Site', kind: 'website', version: 2, stage: 'idle', isPrivate, current: { files: [{ path: 'a.txt', content: '1' }, { path: 'b.txt', content: '2' }], unverified: [], check: null } }));
+    const args = { businessId: B, projectId: P, version: 2, changed: [{ path: 'a.txt', content: 'new' }], removed: ['b.txt'], summary: 'Shorter' };
+    expect((await call('update_project', args)).isError).toBeFalsy();
+    const puts = () => fetch.mock.calls.filter(([, o]) => o?.method === 'PUT');
+    expect(JSON.parse(puts()[0][1].body)).toEqual({ version: 2, summary: 'Shorter', source: 'claude', files: [{ path: 'a.txt', content: 'new' }] });
+    isPrivate = true;
+    for (const [name, a] of [['get_project', { businessId: B, projectId: P }], ['update_project', args]]) expect((await call(name, a)).content[0].text).toContain('private');
+    expect(puts()).toHaveLength(1);
   });
 
   it('saves a plan through the API as the signed-in user, marked as written by Claude', async () => {

@@ -194,3 +194,9 @@ and is checked against business/workflow budgets **before** the call.
 | D36 | The AI writes only a script; a person can edit it and starts the video | Wrong claims are cheap to fix before rendering. What the AI wrote is compared with the owner's information in code. |
 | D37 | Stopping a video is a database change that the worker watches | Works across processes and after a crash; a late result of a stopped job is thrown away. |
 | D38 | Video skills run in the owner's Claude Code, and only the finished MP4 enters NEXORA | Third-party skills are code. This way they never run in our API or worker or see our keys, and any skill can be used or dropped. |
+| D39 | Every project version holds all its files as one row | Saving, going back, approving and exporting all work on exactly one state. Projects are small (≤ 500 KB), so the copies cost little. |
+| D40 | Generated code runs in a new Docker container per check, with files passed through stdin | No folder of the PC is shared, nothing is left behind, and the image is one we already use. |
+| D41 | No package installs in projects | It would need network access and would run strangers' install scripts. Websites and small programs don't need it. |
+| D42 | The AI returns files as text between markers, not as JSON | Groq refused whole websites inside JSON. Plain text needs no escaping, costs fewer tokens and an answer that was cut off can be continued. |
+| D43 | The preview is data inside JSON, shown in a sandboxed frame with a closed content policy | Served as a page of our own address, AI-written code would run with the rights of the signed-in person. |
+| D44 | Only a person can ask to send a project to GitHub, and the worker sends a copy made at approval | Later changes can't slip in, and a text that tricks an agent can't start it. |

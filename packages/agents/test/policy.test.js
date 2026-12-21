@@ -20,9 +20,14 @@ describe('policy', () => {
     expect(ask({ isPrivate: true }).decision).toBe('deny');
     expect(ask({ agent: undefined }).decision).toBe('deny');
   });
-  it('has only known tools in every agent, and none that pays or reaches outside', () => {
+  it('has only known tools in every agent, none that pays, and none that lets an agent reach outside', () => {
     for (const a of listAgents()) for (const t of a.allowedTools) expect(TOOLS[t], `${a.key}: ${t}`).toBeDefined();
-    expect(Object.values(TOOLS).filter((t) => t.kind === 'external')).toEqual([]);
+    const external = Object.keys(TOOLS).filter((t) => TOOLS[t].kind === 'external');
+    expect(external).toEqual(['github.pull_request']); // adding one needs a decision here
+    for (const agent of listAgents()) for (const tool of external) for (const autonomyLevel of [1, 2, 3, 4]) expect(ask({ agent, tool, autonomyLevel }).decision).toBe('deny');
+    // A person may ask, but it still waits for approval and needs level 3.
+    const byPerson = { agent: getAgent('creator'), tool: external[0], byPerson: true };
+    expect([2, 3, 4].map((autonomyLevel) => ask({ ...byPerson, autonomyLevel }).decision)).toEqual(['deny', 'approval', 'approval']);
   });
 });
 
