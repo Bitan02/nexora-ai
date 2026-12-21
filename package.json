@@ -20,7 +20,7 @@
     "db:seed": "npm run seed -w @nexora/database",
     "db:test:prepare": "node scripts/with-env.js TEST npm run migrate:deploy -w @nexora/database",
     "test": "npm run test --workspaces --if-present",
-    "test:unit": "npm run test -w @nexora/security -w @nexora/shared -w @nexora/llm-gateway",
+    "test:unit": "npm run test -w @nexora/security -w @nexora/shared -w @nexora/llm-gateway -w @nexora/agents -w @nexora/mcp",
     "test:integration": "npm run test -w @nexora/api",
     "lint": "eslint .",
     "format": "prettier --write .",

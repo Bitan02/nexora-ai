@@ -121,6 +121,10 @@ model Business {
   aiUsage    AiUsage[]
   aiBudget   AiBudget?
   plans      BusinessPlan[]
+  agentRuns     AgentRun[]
+  agentMessages AgentMessage[]
+  agentConfigs  AgentConfiguration[]
+  approvals     Approval[]
 
   /// Target of composite FKs so child rows cannot reference another workspace's business.
   @@unique([id, workspaceId])
@@ -263,7 +267,9 @@ model BusinessPlan {
   businessId  String   @map("business_id") @db.Uuid
   title       String
   content     String
-  source      String   @default("user") /// user | claude
+  source      String   @default("user") /// user | claude | agent
+  /// Made from private data: never sent to a cloud model or to the Claude connector.
+  isPrivate   Boolean  @default(false) @map("is_private")
   createdById String?  @map("created_by_id") @db.Uuid
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
@@ -273,4 +279,121 @@ model BusinessPlan {
   @@index([businessId, createdAt(sort: Desc)])
   @@index([workspaceId])
   @@map("business_plans")
+}
+
+enum AgentRunStatus {
+  queued
+  running
+  completed
+  failed
+  cancelled
+}
+
+enum ApprovalStatus {
+  pending
+  executed
+  rejected
+  expired
+}
+
+/// Per-business switch for an agent. No row means enabled. Definitions live in packages/agents.
+model AgentConfiguration {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  workspaceId String   @map("workspace_id") @db.Uuid
+  businessId  String   @map("business_id") @db.Uuid
+  agentKey    String   @map("agent_key")
+  enabled     Boolean  @default(true)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business Business @relation(fields: [businessId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+
+  @@unique([businessId, agentKey])
+  @@index([workspaceId])
+  @@map("agent_configurations")
+}
+
+/// One execution of one agent.
+model AgentRun {
+  id           String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  workspaceId  String         @map("workspace_id") @db.Uuid
+  businessId   String         @map("business_id") @db.Uuid
+  agentKey     String         @map("agent_key")
+  agentVersion String         @map("agent_version")
+  status       AgentRunStatus @default(queued)
+  instruction  String
+  isPrivate    Boolean        @default(false) @map("is_private")
+  output       Json?
+  errorKind    String?        @map("error_kind")
+  error        String?
+  model        String?
+  steps        Int            @default(0)
+  inputTokens  Int            @default(0) @map("input_tokens")
+  outputTokens Int            @default(0) @map("output_tokens")
+  costUsd      Decimal        @default(0) @map("cost_usd") @db.Decimal(14, 8)
+  createdById  String?        @map("created_by_id") @db.Uuid
+  createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  startedAt    DateTime?      @map("started_at") @db.Timestamptz(6)
+  finishedAt   DateTime?      @map("finished_at") @db.Timestamptz(6)
+
+  business  Business       @relation(fields: [businessId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  messages  AgentMessage[]
+  approvals Approval[]
+
+  /// Target of composite FKs so messages and approvals can't point at another business's run.
+  @@unique([id, businessId])
+  @@index([businessId, createdAt(sort: Desc)])
+  @@index([workspaceId])
+  @@map("agent_runs")
+}
+
+/// Validated agent protocol messages. Append-only.
+model AgentMessage {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  workspaceId   String   @map("workspace_id") @db.Uuid
+  businessId    String   @map("business_id") @db.Uuid
+  runId         String   @map("run_id") @db.Uuid
+  seq           Int      @default(autoincrement())
+  sender        String
+  recipient     String
+  messageType   String   @map("message_type")
+  payload       Json
+  schemaVersion Int      @default(1) @map("schema_version") @db.SmallInt
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  business Business @relation(fields: [businessId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  run      AgentRun @relation(fields: [runId, businessId], references: [id, businessId], onDelete: Cascade)
+
+  @@index([runId, seq])
+  @@index([workspaceId])
+  @@map("agent_messages")
+}
+
+/// An action an agent wants to take, bound to the hash of its exact content.
+model Approval {
+  id              String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  workspaceId     String         @map("workspace_id") @db.Uuid
+  businessId      String         @map("business_id") @db.Uuid
+  runId           String         @map("run_id") @db.Uuid
+  agentKey        String         @map("agent_key")
+  tool            String
+  risk            String
+  summary         String         /// written by code from the arguments, never by the model
+  reason          String         @default("") /// the agent's own justification
+  args            Json
+  payloadHash     String         @map("payload_hash") @db.Char(64)
+  status          ApprovalStatus @default(pending)
+  expiresAt       DateTime       @map("expires_at") @db.Timestamptz(6)
+  decidedById     String?        @map("decided_by_id") @db.Uuid
+  decidedAt       DateTime?      @map("decided_at") @db.Timestamptz(6)
+  decisionReason  String?        @map("decision_reason")
+  executionResult Json?          @map("execution_result")
+  createdAt       DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  business Business @relation(fields: [businessId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  run      AgentRun @relation(fields: [runId, businessId], references: [id, businessId], onDelete: Cascade)
+
+  @@index([businessId, status, createdAt(sort: Desc)])
+  @@index([workspaceId])
+  @@map("approvals")
 }

@@ -2,13 +2,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { Crown, ShieldCheck, Workflow, Gauge, Target, Plus } from 'lucide-react';
+import { Crown, Workflow, Gauge, Target, Plus } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useWorkspace, PageHeader } from '@/components/app-shell';
 import { useSession } from '@/components/session';
 import { AUTONOMY } from '@/components/business-form';
 import { AiUsageCard } from '@/components/ai-usage';
 import { PlansCard } from '@/components/plans';
+import { PendingApprovalsCard } from '@/components/approvals';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, Badge, EmptyState } from '@/components/ui/card';
@@ -87,10 +88,7 @@ export default function BusinessOverview() {
           <CardHeader><div><CardTitle>Active workflows</CardTitle><CardDescription>Live execution status</CardDescription></div><Badge>Phase 4</Badge></CardHeader>
           <CardContent><EmptyState icon={Workflow} title="No workflow engine yet" /></CardContent>
         </Card>
-        <Card>
-          <CardHeader><div><CardTitle>Pending approvals</CardTitle><CardDescription>Sensitive actions awaiting you</CardDescription></div><Badge>Phase 3</Badge></CardHeader>
-          <CardContent><EmptyState icon={ShieldCheck} title="No approval system yet" /></CardContent>
-        </Card>
+        <PendingApprovalsCard basePath={base} href={`/w/${workspaceId}/b/${businessId}/approvals`} />
         <AiUsageCard basePath={base} />
       </div>
     </>

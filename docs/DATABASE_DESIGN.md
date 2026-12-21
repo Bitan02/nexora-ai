@@ -58,19 +58,17 @@ USING (
 | AiUsage (`ai_usage`) | 2 ✅ | business | one row per provider call: provider, model, capability, agent, outcome, error_kind, tokens, cost_usd numeric(14,8), latency, workflow_run_id, task_id. Append-only |
 | AiBudget (`ai_budgets`) | 2 ✅ | business | monthly_limit_usd, hard_limit. Per-workflow limits are passed per run |
 | BusinessPlan (`business_plans`) | 2 ✅ | business | title, content (markdown), source (user / claude), created_by_id |
-| Agent | 3 | global | key (ceo, researcher…), name, role description |
-| AgentVersion | 3 | global | agent_id, version, input/output schema JSON, default model policy |
-| AgentConfiguration | 3 | business | agent enabled, version pin, model policy override, limits |
-| AgentPermission | 3 | business | agent × tool × mode (read / draft / execute_with_approval / auto) |
-| AgentMessage | 3 | business | the validated message contract (ARCHITECTURE §6, AGENT_DESIGN §3) |
+| Agent, AgentVersion, AgentPermission | 3 ✅ | code | defined in `packages/agents/src/registry.js`, not tables; the version is stored on each run |
+| AgentConfiguration (`agent_configurations`) | 3 ✅ | business | agent on/off; no row means on |
+| AgentRun (`agent_runs`) | 3 ✅ | business | agent, version, instruction, is_private, status, output, error, tokens, cost |
+| AgentMessage (`agent_messages`) | 3 ✅ | business | validated messages of a run; append-only |
 | Workflow | 4 | business | objective text, title, created_by, status |
 | WorkflowRun | 4 | business | status, limits JSON, consumed tokens/cost, started/ended, failure_reason, lock owner+heartbeat |
 | WorkflowCheckpoint | 4 | business | run_id, checkpoint_id, parent_id, state JSONB, created_at |
 | Task | 4 | business | run_id, agent_key, title, input JSON, status, output JSON, attempt count |
 | TaskDependency | 4 | business | (task_id, depends_on_task_id) unique, acyclic enforced in code |
 | TaskExecution | 4 | business | attempt, started/ended, status, error, tokens, cost |
-| Approval | 3/10 | business | action type, destination, payload JSONB, payload_hash, risk, status, expires_at, requested_by_task |
-| ApprovalDecision | 3/10 | business | approval_id, user_id, decision, reason; executed_at, execution_result |
+| Approval (`approvals`) | 3 ✅ | business | tool, args, payload_hash, summary, risk, status, expires_at, decision and result. The app may update only the decision columns |
 | BusinessMemory | 6 | business | category (12 categories), content, provenance: verified / user_provided / ai_assumption / recommendation / approved_decision, version, supersedes_id, embedding vector(768), deleted_at |
 | KnowledgeDocument | 6 | business | title, mime, storage key, status, checksum |
 | KnowledgeChunk | 6 | business | document_id, ordinal, content, token_count, embedding vector(768), metadata |

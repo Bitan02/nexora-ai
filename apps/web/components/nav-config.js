@@ -10,7 +10,7 @@ import {
 export const NAV = [
   { key: 'overview', label: 'Overview', icon: LayoutDashboard, href: '' },
   { key: 'ceo', label: 'AI CEO', icon: Crown, phase: 4 },
-  { key: 'agents', label: 'Agents', icon: Bot, phase: 3 },
+  { key: 'agents', label: 'Agents', icon: Bot, href: '/agents' },
   { key: 'workflows', label: 'Workflows', icon: Workflow, phase: 4 },
   { key: 'tasks', label: 'Tasks', icon: ListChecks, phase: 4 },
   { key: 'projects', label: 'Projects', icon: FolderKanban, phase: 7 },
@@ -22,6 +22,6 @@ export const NAV = [
   { key: 'knowledge', label: 'Knowledge Base', icon: BookOpen, phase: 6 },
   { key: 'integrations', label: 'Integrations', icon: Plug, phase: 8 },
   { key: 'analytics', label: 'Analytics', icon: BarChart3, phase: 11 },
-  { key: 'approvals', label: 'Approvals', icon: ShieldCheck, phase: 10 },
+  { key: 'approvals', label: 'Approvals', icon: ShieldCheck, href: '/approvals' },
   { key: 'settings', label: 'Settings', icon: Settings, href: '/settings' },
 ];

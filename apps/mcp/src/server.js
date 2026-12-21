@@ -40,10 +40,14 @@ export function createServer(api) {
   }, ADD, async ({ businessId: id, ...body }) => api.request(`${await api.businessPath(id)}/objectives`, { method: 'POST', body: { ...body, status: 'proposed' } }));
 
   tool('list_plans', 'List saved plans of a business (titles only).', { businessId }, READ,
-    async (a) => api.request(`${await api.businessPath(a.businessId)}/plans?limit=100`));
+    async (a) => (await api.request(`${await api.businessPath(a.businessId)}/plans?limit=100`)).filter((p) => !p.isPrivate));
 
   tool('get_plan', 'Read one saved plan in full.', { businessId, planId: z.string().uuid() }, READ,
-    async (a) => api.request(`${await api.businessPath(a.businessId)}/plans/${a.planId}`));
+    async (a) => {
+      const plan = await api.request(`${await api.businessPath(a.businessId)}/plans/${a.planId}`);
+      if (plan.isPrivate) throw new Error('This plan is private and can only be read in NEXORA.');
+      return plan;
+    });
 
   tool('save_plan', 'Save a written plan (markdown) to a business so the user sees it in NEXORA. Always creates a new plan.', {
     businessId, title: z.string().min(1).max(200), content: z.string().min(1).max(100_000).describe('Markdown'),

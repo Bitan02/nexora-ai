@@ -21,11 +21,17 @@ export const config = getConfig({
 });
 /** Fixed provider config for tests: only Gemini "configured", and no network access. */
 export const llmProviders = providersFromEnv({ GEMINI_API_KEY: 'test-gemini-key-abcdef' }, async () => { throw new Error('network disabled in tests'); });
-export const app = createApp({ prisma: appDb, redis, config, llmProviders });
+/** Records jobs instead of using a real queue; tests run them with the real runner. */
+export const agentQueue = {
+  jobs: [], fail: false,
+  async add(job) { if (this.fail) throw new Error('redis down'); this.jobs.push(job); },
+  async workerOnline() { return true; },
+};
+export const app = createApp({ prisma: appDb, redis, config, llmProviders, agentQueue });
 
 export async function resetDb() {
   await ownerDb.$executeRawUnsafe(`TRUNCATE TABLE
-    business_plans, ai_usage, ai_budgets, audit_logs, idempotency_keys, business_objectives, business_profiles, businesses,
+    approvals, agent_messages, agent_runs, agent_configurations, business_plans, ai_usage, ai_budgets, audit_logs, idempotency_keys, business_objectives, business_profiles, businesses,
     workspace_members, workspaces, sessions, users CASCADE`);
   await redis.flushdb();
 }

@@ -25,7 +25,7 @@ for anything sensitive.
 ```
 apps/api        Express 5 REST API (/api/v1)
 apps/web        Next.js 16 frontend
-apps/worker     BullMQ worker (skeleton; real processors in Phase 4)
+apps/worker     BullMQ worker; runs the agents
 packages/shared     config, errors, logger
 packages/database   Prisma schema, migrations (incl. RLS), tenant transaction helpers
 packages/security   argon2id, session tokens, RBAC, canonical payload hashing
@@ -52,7 +52,7 @@ Then in separate terminals:
 ```powershell
 npm run dev:api      # http://localhost:4000/api/v1/health/ready
 npm run dev:web      # http://localhost:3000
-npm run dev:worker   # optional in Phase 1; check it with: npm run worker:ping
+npm run dev:worker   # runs the agents; check it with: npm run worker:ping
 ```
 
 Open http://localhost:3000, create an account, then create businesses.

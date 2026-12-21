@@ -19,6 +19,7 @@ import { createBusinessService } from './modules/businesses/service.js';
 import { businessRoutes } from './modules/businesses/routes.js';
 import { objectiveRoutes } from './modules/objectives/routes.js';
 import { planRoutes } from './modules/plans/routes.js';
+import { agentRoutes } from './modules/agents/routes.js';
 import { auditRoutes } from './modules/audit/routes.js';
 import { healthRoutes } from './modules/health/routes.js';
 import { aiProviderRoutes, aiBusinessRoutes } from './modules/ai/routes.js';
@@ -28,9 +29,10 @@ import { createGateway, createHealthTracker, redisHealthStore, createPrismaUsage
  * Build the Express app. Dependencies are injected so tests can use their own clients.
  * @param {{ prisma: import('@prisma/client').PrismaClient, redis: import('ioredis').Redis,
  *           config: import('./config.js').ApiConfig, logger?: import('pino').Logger,
+ *           agentQueue: ReturnType<typeof import('./lib/agentQueue.js').createAgentQueue>,
  *           llmProviders?: ReturnType<typeof providersFromEnv> }} deps
  */
-export function createApp({ prisma, redis, config, logger = createLogger('api'), llmProviders = providersFromEnv() }) {
+export function createApp({ prisma, redis, config, agentQueue, logger = createLogger('api'), llmProviders = providersFromEnv() }) {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', config.TRUST_PROXY);
@@ -88,6 +90,10 @@ export function createApp({ prisma, redis, config, logger = createLogger('api'),
   v1.use(`${wsPath}/businesses`, biz.list);
   v1.use(bizPath, requireBusiness(prisma));
   v1.use(`${bizPath}/objectives`, objectiveRoutes({ prisma }));
+  const agent = agentRoutes({ prisma, agentQueue });
+  v1.use(`${bizPath}/agents`, agent.agents);
+  v1.use(`${bizPath}/agent-runs`, agent.runs);
+  v1.use(`${bizPath}/approvals`, agent.approvals);
   v1.use(`${bizPath}/plans`, planRoutes({ prisma }));
   v1.use(`${bizPath}/ai`, aiBusinessRoutes({ prisma, config }));
   v1.use(bizPath, biz.scoped);

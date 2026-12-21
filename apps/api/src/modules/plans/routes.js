@@ -13,7 +13,7 @@ const createSchema = z.object({
   content: text(100_000),
   source: z.enum(['user', 'claude']).default('user'),
 });
-const summary = { id: true, title: true, source: true, createdAt: true, updatedAt: true };
+const summary = { id: true, title: true, source: true, isPrivate: true, createdAt: true, updatedAt: true };
 
 /** Mounted at /workspaces/:wid/businesses/:businessId/plans. Plans are documents only; saving one executes nothing. */
 export function planRoutes({ prisma }) {

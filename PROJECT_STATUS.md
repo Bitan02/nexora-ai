@@ -4,8 +4,9 @@ _Last updated: 2026-12-21_
 
 ## Current phase
 
-**Phase 2 (LLM gateway): complete. Gemini verified live; xAI and Mistral blocked on account issues (below).**
-Next: **Phase 3 (Agent framework).**
+**Phase 3 (agent framework and approvals): complete.** One agent works on one job at a time;
+agents do not hand work to each other yet.
+Next: **Phase 4 (CEO orchestration).**
 
 ## Environment (verified)
 
@@ -28,13 +29,16 @@ Chosen by the owner on 2026-12-21. No paid Claude API for now.
 * Ollama `qwen3:4b` verified live with private routing (only 127.0.0.1 contacted): sorting and a
   structured plan were valid. About 72% fits on the GPU; the first call after loading took over a minute,
   later ones 10–25 s. Its plan assigned some steps to the wrong agent, so don't rely on it for planning.
+* Live agent runs on 2026-12-21 (sample business): Strategist on Gemini 71 s incl. a real approval; Marketing on
+  Groq 1.8 s; private Sales run on Ollama 57 s. The local model claimed details in the request were missing: review its work.
 * The connector was tested end to end over stdio against the real API and test database.
 * Whether the Gemini key is on Google's free tier can't be seen from here. Costs shown are always
   estimated at paid prices, and the $5 monthly limit applies to that estimate.
 * The installed `qwen2.5:3b` has a research licence: don't use it for business work.
 * The earlier "xAI key" was a Groq key; it is now in `GROQ_API_KEY`.
 * Video creation the cheapest way is planned in DEVELOPMENT_ROADMAP Phase 7 (not built).
-* Phase 3 must mark agent calls that contain customer data as `sensitivity: 'private'`.
+* An agent run ticked as private uses only Ollama, takes no actions, and its saved plan stays private
+  (hidden from cloud agents and the Claude connector). The user has to tick it; nothing detects private data.
 
 ## Cost priority
 
@@ -46,19 +50,22 @@ AI budget ($5/business/month). Don't deploy before the MVP works locally.
 
 | Area | Status | Evidence |
 |---|---|---|
-| Monorepo (npm workspaces) | ✅ | `apps/{api,web,worker}`, `packages/{shared,database,security,llm-gateway}` |
+| Monorepo (npm workspaces) | ✅ | `apps/{api,web,worker}`, `packages/{shared,database,security,llm-gateway,agents}` |
 | Docker Compose infra | ✅ | pgvector/pg16 + Redis 7 healthy; api/worker/web images build. Full `docker compose --profile app up` stack not yet run end to end |
 | Prisma schema + migrations | ✅ | Phase 1 tables + `ai_usage`, `ai_budgets` |
 | Row-Level Security | ✅ | Forced RLS on all tenant tables incl. AI tables; runtime role `nexora_app` (no BYPASSRLS) |
 | Auth, CSRF, RBAC, workspaces, businesses, objectives, audit, idempotency, health | ✅ | Phase 1 |
-| Worker skeleton | ✅ | BullMQ `system` queue, `ping` job, graceful drain |
+| Worker | ✅ | BullMQ `agent-runs` (2 at once) and `system` queues, heartbeat, graceful drain |
+| **Agents** | ✅ | `packages/agents`: Analyzer, Strategist, Planner, Marketing, Sales; step, token and cost limits; validated message trail; "facts" without a real source are relabelled as assumptions |
+| **Approvals** | ✅ | Policy is plain code. Changes wait for an owner/admin, are bound to a hash of the exact action, run once in the same transaction as the decision, and expire after 7 days. The app's database role cannot edit a request's content |
+| Agents and Approvals screens | ✅ | Start, watch, cancel, save result as plan, approve or reject |
 | **LLM gateway** | ✅ (mock-tested) | `packages/llm-gateway`: Gemini, xAI, Mistral adapters (plain `fetch`); capability routing; error classification; bounded retry with jittered backoff; fallback; per-provider circuit breaker shared via Redis; auth failures disable a key until it changes; Zod structured output with one repair; cost estimation; monthly business budget + per-workflow budget checked **before** every call; every attempt recorded in `ai_usage` |
 | AI API | ✅ | `GET /workspaces/:wid/ai/providers`, `GET .../businesses/:bid/ai/usage`, `PUT .../businesses/:bid/ai/budget` |
 | Web app | ✅ | Phase 1 screens + AI usage card (real data only), budget setting, provider status; checked in a browser |
 | Lint | ✅ | ESLint 10 flat config, clean |
 | Smoke check | ✅ (no keys yet) | `npm run llm:smoke` lists models per configured provider and flags registry ids that don't exist; `--call` sends one tiny prompt each |
 
-### Test results (actually run): 95 passed
+### Test results (actually run): 113 passed
 
 * `@nexora/security` 7, `@nexora/shared` 2
 * `@nexora/mcp` 4; `@nexora/llm-gateway` 39 (mocked HTTP; 17 cover Ollama, hybrid and private routing): error classification per class, adapter parsing,
@@ -66,9 +73,13 @@ AI budget ($5/business/month). Don't deploy before the MVP works locally.
   **acceptance 11** (bad keys tried once each, then no calls at all), circuit breaker,
   key redaction, **acceptance 12** (budget refuses before any HTTP call; workflow budget stops a run),
   schema repair then fallback.
-* `@nexora/api` 43 (real Postgres + Redis): Phase 1 suite + usage recording under RLS,
+* `@nexora/api` 54 (real Postgres + Redis): Phase 1 suite + usage recording under RLS,
   cross-tenant usage blocked, usage append-only, budgets (default, per business, hard),
   gateway refuses calls once the DB-recorded budget is spent, provider status hides keys.
+* `@nexora/agents` 7: policy at every autonomy level, unknown tools, message validation, fact check.
+* 11 of the API tests cover agents with a scripted model and the real runner and database: **acceptance 7**
+  (a change waits, then runs once even with two simultaneous approvals), **8** (rejected and expired never run),
+  **9** (changed content is refused), private runs, cancel, interrupted worker, limits, tenant isolation.
 * `next build` passes.
 
 ## Live provider check (2026-12-20, `npm run llm:smoke`)
@@ -91,7 +102,7 @@ Observed: xAI reports a bad key as HTTP 400 `invalid-argument` (not 401); the cl
 
 ## Not built yet (nothing is simulated)
 
-Phases 3–12: agents, CEO orchestration, workflows, approvals, memory/pgvector and
+Phases 4–12: CEO orchestration, workflows, the Researcher (needs a web search provider), memory/pgvector and
 embeddings (moved to Phase 6), Creator sandbox, integrations, analytics, billing,
 Terraform, CI/CD. The UI labels each with its phase.
 
@@ -109,19 +120,16 @@ Terraform, CI/CD. The UI labels each with its phase.
    combined estimates. Phase 4 serializes per workflow run.
 7. Provider keys are platform-wide env vars. Per-workspace keys (BYOK) are deferred.
 8. The web layout needs responsive work below ~900px width (Phase 11).
-9. xAI requests don't set a data-retention flag; check xAI's storage defaults before production.
+9. If Redis loses its data, a queued run stays "queued" until it is cancelled (Phase 4 adds an outbox).
+10. Agents have no tool that reaches outside NEXORA, and no payment tool exists by design.
+11. xAI requests don't set a data-retention flag; check xAI's storage defaults before production.
 
-## Exact next steps (Phase 3: Agent framework)
+## Exact next steps (Phase 4: CEO orchestration)
 
-1. `packages/agents`: `AgentDefinition` contract (AGENT_DESIGN §1) and registry with versions.
-2. Agent message schema (Zod, AGENT_DESIGN §3) + `agent_messages` table with RLS; validate on send and receive.
-3. `packages/tools`: tool registry; each tool declares an action kind (read / draft / external)
-   and risk; deterministic permission check against agent permissions + business autonomy level.
-4. `packages/approvals`: approval policy engine; `approvals` + `approval_decisions` tables;
-   approval bound to `payloadHash` (already in `@nexora/security`); re-verify at execution.
-5. Agent run harness: executes one agent with the gateway, limits (iterations, tool calls,
-   tokens, time), structured output, logs; evaluation hooks.
-6. Tests: message validation, permission denial, approval-required action cannot run,
-   rejected approval blocks, modified payload needs new approval (acceptance 7–9).
-7. Test real planning and
-   structured-output prompts. Size agent steps to what the local model handles reliably.
+1. CEO agent: turns an objective into a small task graph, picking agents by `capabilities`.
+2. `workflow_runs` and `tasks` tables with RLS; link `agent_runs` to tasks.
+3. Transactional outbox instead of adding to the queue after commit (Known issue 9).
+4. Pass one agent's output to the next; keep private tasks private through the whole graph.
+5. Pause, resume and cancel a workflow; workflow budget; reaper for stuck runs.
+6. Live updates over SSE instead of polling; AI CEO, Workflows and Tasks screens.
+7. Tests: resume after a worker is killed, cancel stops dispatch, budget stops a workflow.

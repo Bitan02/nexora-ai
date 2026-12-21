@@ -72,12 +72,10 @@ packages/
   security/       password hashing, session tokens, RBAC permission matrix
   events/         event catalogue, Zod event schemas, outbox publisher
   llm-gateway/    provider adapters, model registry, routing, fallback, usage/cost (Phase 2)
-  agents/         agent registry, base contract, specialist agents (Phase 3, 5, 7-9)
+  agents/         agent registry, tools, approval policy, runner (Phase 3; more agents in 5, 7-9)
   orchestration/  LangGraph CEO graph, checkpointer, scheduler (Phase 4)
   memory/         memory + knowledge retrieval, chunking, embeddings (Phase 6)
-  approvals/      approval policy engine, payload hashing (Phase 3/10)
   integrations/   integration registry, OAuth, adapters (Phase 8+)
-  tools/          tool registry, tool permission enforcement (Phase 3)
 infrastructure/
   docker/         Dockerfiles
   terraform/      modules/ + environments/{dev,staging,production}
@@ -180,3 +178,7 @@ and is checked against business/workflow budgets **before** the call.
 | D16 | Videos are assembled locally with FFmpeg + local voice, not AI-generated footage | $0 per video; 4 GB of video memory is too little for useful local footage generation. |
 | D17 | `LLM_MODE=hybrid`: free cloud tiers for normal work, Ollama for `sensitivity: 'private'` | Lowest cost with usable quality. Private requests are filtered to local providers after any policy, so they fail rather than reach a cloud. Callers must mark private data; the gateway doesn't detect it. |
 | D18 | Claude is used through an MCP connector (`apps/mcp`), not as a gateway provider | The owner's Claude Pro plan covers Claude Code but not API calls, and Anthropic doesn't allow apps to run on plan logins. The connector is a client of the API, so roles, isolation and audit apply. |
+| D19 | Tools and approvals live in `packages/agents` instead of separate `tools` and `approvals` packages | They only make sense together, and one small package is easier to review. |
+| D20 | Approving runs the action in the same database transaction | It runs once or not at all. Future tools that reach outside need an outbox, because a sent email can't be rolled back. |
+| D21 | One decision per approval, stored on the `approvals` row | Single approver for now. Column-level grants stop the app from editing what was requested. |
+| D22 | Agent actions are part of the validated reply, not provider tool-calling | Works the same on Groq, Gemini and Ollama, and nothing runs until the whole reply is valid. |

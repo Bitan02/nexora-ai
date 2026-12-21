@@ -24,7 +24,7 @@ export function PlansCard({ basePath, canDelete }) {
 
   return (
     <Card className="lg:col-span-3">
-      <CardHeader><div><CardTitle>Plans</CardTitle><CardDescription>Written with Claude Code and saved here</CardDescription></div><FileText className="size-4 text-muted-foreground" /></CardHeader>
+      <CardHeader><div><CardTitle>Plans</CardTitle><CardDescription>Saved from agents or from Claude Code</CardDescription></div><FileText className="size-4 text-muted-foreground" /></CardHeader>
       <CardContent className="space-y-3">
         {error ? <p className="text-xs text-destructive">{error}</p> : null}
         {plans?.length ? (
@@ -35,7 +35,8 @@ export function PlansCard({ basePath, canDelete }) {
                   <button type="button" onClick={() => toggle(p.id)} aria-expanded={open?.id === p.id} className="min-w-0 flex-1 truncate text-left text-sm hover:underline">{p.title}</button>
                   <div className="flex shrink-0 items-center gap-2">
                     <span className="text-xs text-muted-foreground">{new Date(p.createdAt).toLocaleDateString()}</span>
-                    {p.source === 'claude' ? <Badge tone="primary">Claude</Badge> : null}
+                    {p.isPrivate ? <Badge>Private</Badge> : null}
+                    {p.source !== 'user' ? <Badge tone="primary">{p.source === 'claude' ? 'Claude' : 'Agent'}</Badge> : null}
                     {canDelete ? <button type="button" onClick={() => remove(p)} aria-label={`Delete ${p.title}`} className="text-muted-foreground hover:text-destructive"><Trash2 className="size-3.5" /></button> : null}
                   </div>
                 </div>
@@ -43,7 +44,7 @@ export function PlansCard({ basePath, canDelete }) {
               </li>
             ))}
           </ul>
-        ) : plans ? <EmptyState title="No plans yet">In Claude Code, ask for a plan for this business and tell it to save it to NEXORA.</EmptyState> : null}
+        ) : plans ? <EmptyState title="No plans yet">Save an agent's result here, or ask Claude Code for a plan and tell it to save it to NEXORA.</EmptyState> : null}
       </CardContent>
     </Card>
   );

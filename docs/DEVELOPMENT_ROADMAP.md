@@ -33,7 +33,10 @@ and PROJECT_STATUS.md records what works and what doesn't.
 - [x] Claude Code connector (MCP) and saved plans
 - Embeddings moved to Phase 6 (needed there; API details unconfirmed now)
 
-## Phase 3 — Agent framework
+## Phase 3 — Agent framework ✅
+Analyzer, Strategist, Planner, Marketing and Sales work as single agents. Quality evaluation so far is
+the deterministic fact check; scored evaluations move to Phase 5.
+
 Registry, base contract, message schema + persistence, tool registry with
 permission enforcement, approval policy engine (payload hash binding), agent
 logging, evaluation harness.
