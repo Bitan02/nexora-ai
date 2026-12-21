@@ -1,0 +1,37 @@
+{
+ "recordedAt": "2026-12-21",
+ "models": [
+  "gemini:gemini-3.6-flash"
+ ],
+ "failed": [],
+ "replies": [
+  {
+   "title": "30-Day Content Calendar Planning for Harbor Social",
+   "assumptions": [
+    "The content calendar is designed to fit on a single page to promote Harbor Social's services to real estate brokers in Austin.",
+    "The team will focus on organic social media content concepts, listing video highlights, and broker outreach themes."
+   ],
+   "questions": [],
+   "tasks": [
+    {
+     "id": "task-1",
+     "title": "Research real estate social media content trends",
+     "agent": "researcher",
+     "instruction": "Research current social media content trends, high-performing post formats, and effective topics for real estate marketing and listing video promotions in Austin, Texas. Focus on what engages real estate brokers and buyers on social media platforms.",
+     "acceptance": "A summary of key real estate content themes, post formats, and engagement tactics.",
+     "dependsOn": []
+    },
+    {
+     "id": "task-2",
+     "title": "Draft a one-page 30-day content calendar",
+     "agent": "marketing",
+     "instruction": "Using the research findings, create a concise, one-page 30-day content calendar for Harbor Social. Include weekly content themes, daily post topics (such as behind-the-scenes video snippets, broker spotlight/tips, listing showcases, and direct calls to action), and specified media formats matching Harbor Social's friendly and direct brand voice.",
+     "acceptance": "A complete, structured one-page 30-day content calendar ready for review and implementation.",
+     "dependsOn": [
+      "task-1"
+     ]
+    }
+   ]
+  }
+ ]
+}

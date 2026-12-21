@@ -7,3 +7,4 @@ export { actionHash, agentEnabled, requestApproval, decideApproval } from './app
 export { orderTasks, planSchema, MAX_TASKS } from './ceo.js';
 export { createRun, enqueue, relayJobs, wakeWorkflow, STALE_MS } from './jobs.js';
 export { createRunner } from './runner.js';
+export { converse, planJob, plannableTeam, reviewJob, taskJob } from './steps.js';

@@ -73,6 +73,7 @@ packages/
   llm-gateway/    provider adapters, model registry, routing, fallback, usage/cost (Phase 2)
   agents/         agent registry, tools, approval policy, runner (Phase 3; more agents in 5, 7-9)
   orchestration/  LangGraph CEO graph, workflow commands (Phase 4)
+  research/       web search and safe page reading (Phase 5)
   memory/         memory + knowledge retrieval, chunking, embeddings (Phase 6)
   integrations/   integration registry, OAuth, adapters (Phase 8+)
 infrastructure/
@@ -180,3 +181,6 @@ and is checked against business/workflow budgets **before** the call.
 | D23 | LangGraph without its checkpointer; the graph runs inside one short transaction per step | The rows already say what is done, so a second copy of the state could only disagree with them. Replaces the planned `WorkflowRun` and `WorkflowCheckpoint` tables. LangSmith tracing is switched off in code. |
 | D24 | `job_outbox` has no RLS | The relay needs every tenant's jobs. It holds ids only, and handlers read everything else under RLS. |
 | D25 | One review call checks all tasks and writes the report; one correction round | Far fewer AI calls than reviewing each task, which matters on free tiers. |
+| D26 | Tavily for web search, behind one small adapter | 1,000 free searches a month without a card (checked 2026-12-21). Exa also needs no card, Brave does, and Gemini 3 search is not on the free API tier. |
+| D27 | The agent that reads the web cannot save or change anything, and opens only addresses from search results or the user | A hostile page can influence what the model writes. This way it can't trigger an action or make the model send data out in an address. |
+| D28 | Prompts and reply checks live in `packages/agents/src/steps.js`, without a database | The evaluations run exactly what production runs. |

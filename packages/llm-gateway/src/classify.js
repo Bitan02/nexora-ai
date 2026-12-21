@@ -41,7 +41,8 @@ export function classifyHttpError({ status, body, headers, provider, model, secr
   if (status === 401 || status === 403) return new LLMError('auth', msg, info);
   if (status === 402) return new LLMError('quota', msg, info);
   if (status === 413) return new LLMError('too_large', msg, info); // e.g. Groq: prompt exceeds tokens per minute
-  if (/json_validate_failed/.test(raw)) return new LLMError('schema_validation', msg, info);
+  // tool_use_failed: Groq's gpt-oss sometimes tries a function call although none are offered; another try or model works.
+  if (/json_validate_failed|tool_use_failed/.test(raw)) return new LLMError('schema_validation', msg, info);
   if (status === 429) {
     if (DAY_HINT.test(raw)) return new LLMError('quota', msg, info);
     if (RATE_HINT.test(raw) || (retryAfterMs !== undefined && !QUOTA_HINT.test(raw))) {

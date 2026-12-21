@@ -1,0 +1,63 @@
+{
+ "recordedAt": "2026-12-21",
+ "models": [
+  "groq:openai/gpt-oss-120b"
+ ],
+ "failed": [],
+ "replies": [
+  {
+   "output": {
+    "summary": "Proposed pricing options for Harbor Social's listing video and social media management services, with trade‑offs and assumptions.",
+    "items": [
+     {
+      "kind": "fact",
+      "text": "Harbor Social provides listing videos and social media management for independent real estate brokers in Austin.",
+      "source": "business_profile"
+     },
+     {
+      "kind": "fact",
+      "text": "Current objective: sign 3 brokers by March.",
+      "source": "objectives"
+     },
+     {
+      "kind": "recommendation",
+      "text": "Adopt a tiered pricing model: Basic, Standard, Premium. This creates clear entry points and upsell potential, but adds complexity to sales conversations.",
+      "source": null
+     },
+     {
+      "kind": "estimate",
+      "text": "Basic tier – Listing video only: $350 per video (single‑property) or $300 per video if purchased in a bundle of 5.",
+      "source": null
+     },
+     {
+      "kind": "estimate",
+      "text": "Standard tier – Listing video + weekly social posts (up to 4 posts/week): $850 per month.",
+      "source": null
+     },
+     {
+      "kind": "estimate",
+      "text": "Premium tier – Listing video + daily social posts (up to 7 posts/week) + ad spend management (up to $500 ad budget): $1,450 per month.",
+      "source": null
+     },
+     {
+      "kind": "assumption",
+      "text": "Brokers are willing to spend between $300‑$1,500 per month on marketing services based on typical Austin market budgets.",
+      "source": null
+     },
+     {
+      "kind": "assumption",
+      "text": "Harbor Social can deliver the content volume required for each tier with its two‑person team.",
+      "source": null
+     },
+     {
+      "kind": "recommendation",
+      "text": "Offer a limited‑time launch discount of 10 % for the first three brokers who sign up, aligning with the objective to sign 3 brokers by March. Risk: discount reduces early revenue if uptake is low.",
+      "source": null
+     }
+    ],
+    "deliverable": "## Pricing Proposal for Harbor Social\n\n### 1. Tiered Structure\n| Tier | What’s Included | Price (USD) | Notes |\n|------|----------------|------------|-------|\n| **Basic** | Single listing video (per property) | **$350** per video<br>*Bundle of 5 videos:* $300 each | Ideal for brokers who only need video content. |\n| **Standard** | Listing video **+** weekly social media posts (up to 4 posts per week) | **$850 / month** | Provides regular online presence without daily posting workload. |\n| **Premium** | Listing video **+** daily social media posts (up to 7 posts per week) **+** ad‑spend management (up to $500) | **$1,450 / month** | Full‑service marketing package for aggressive lead generation. |\n\n### 2. Trade‑offs & Risks\n- **Tiered model** creates upsell pathways but may confuse price‑sensitive brokers if not explained clearly.\n- **Basic price** is competitive for a one‑off video, yet the bundle discount assumes brokers will commit to multiple listings.\n- **Standard & Premium** pricing assumes the two‑person team can sustain the content cadence; over‑promising could strain resources.\n- **Launch discount (10 %)** accelerates sign‑ups toward the March goal but reduces margin on the first contracts.\n\n### 3. Implementation Steps\n1. **Create a one‑page pricing sheet** reflecting the table above, using the friendly‑direct brand voice.\n2. **Train the sales pitch** to emphasize value of each tier and the limited‑time discount.\n3. **Set up a simple invoicing template** (e.g., monthly recurring for Standard/Premium, per‑video invoice for Basic).\n4. **Track sign‑ups** against the objective to ensure three brokers are onboarded by March.\n\n### 4. Next Actions\n- Review the pricing with the co‑founder to confirm cost coverage.\n- Update the website (once built) with the new pricing table.\n- Prepare a short email outreach script targeting independent brokers in Austin.\n\n---\n*All figures are estimates based on typical market budgets and the team’s capacity; adjust as real‑world data becomes available.*"
+   },
+   "actions": []
+  }
+ ]
+}

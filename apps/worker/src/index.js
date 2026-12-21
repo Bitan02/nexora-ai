@@ -8,6 +8,7 @@ import { createLogger, loadConfig } from '@nexora/shared';
 import { getPrisma, disconnectPrisma } from '@nexora/database';
 import { createGateway, createHealthTracker, createPrismaUsageStore, providersFromEnv, redisHealthStore } from '@nexora/llm-gateway';
 import { createRunner, relayJobs } from '@nexora/agents';
+import { createWeb } from '@nexora/research';
 import { advanceWorkflow } from '@nexora/orchestration';
 
 const logger = createLogger('worker');
@@ -43,7 +44,9 @@ const gateway = createGateway({
 });
 /** Tells the API which business changed, so open pages refresh. See apps/api/src/lib/events.js. */
 const notify = (businessId) => connection.publish('nexora:events', businessId).catch(() => {});
-const runner = createRunner({ prisma, gateway, logger, notify, audit: (tx, e) => tx.auditLog.createMany({ data: [e] }) });
+const web = createWeb();
+if (!web.search) logger.warn('web search is off: TAVILY_API_KEY is empty');
+const runner = createRunner({ prisma, gateway, web, logger, notify, audit: (tx, e) => tx.auditLog.createMany({ data: [e] }) });
 const agentWorker = new Worker('agent-runs', ({ data }) => runner.run({ ...data, runId: data.refId, recheck: data.kind === 'agent.recheck' }),
   { connection, concurrency: config.AGENT_CONCURRENCY });
 agentWorker.on('failed', (job, err) => logger.error({ jobId: job?.id, err: err.message }, 'agent job failed'));

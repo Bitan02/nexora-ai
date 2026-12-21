@@ -4,9 +4,9 @@ _Last updated: 2026-12-21_
 
 ## Current phase
 
-**Phase 4 (CEO orchestration): complete.** The AI CEO turns a goal into tasks, hands them to the agents,
-checks the results and writes one report.
-Next: **Phase 5 (Intelligence agents).** Its Researcher needs a web search provider, which the owner has to choose.
+**Phase 5 (Intelligence agents): built; web search itself is waiting for a key.** The Researcher reads real web
+pages today. Searching needs a free Tavily key in `TAVILY_API_KEY`, and has only run against scripted answers.
+Next: **Phase 6 (Memory).**
 
 ## Environment (verified)
 
@@ -31,6 +31,10 @@ Chosen by the owner on 2026-12-21. No paid Claude API for now.
   later ones 10–25 s. Its plan assigned some steps to the wrong agent, so don't rely on it for planning.
 * Live workflow on 2026-12-21 (sample business, Gemini and Groq): 4 tasks and a report in 6 minutes, including a worker
   killed mid-task that recovered in about a minute. Gemini calls took 20-70 s with some server errors; Groq 3 s.
+* Live research on 2026-12-21: the Researcher read a Wikipedia page through the app and answered in 50 s with sourced facts.
+* Live evaluation on 2026-12-21: 48 of 48 checks passed in the last run of each case, after fixing two weak prompts and two flawed checks. The Gemini free quota ran out during it, so later cases ran on
+  Groq `gpt-oss-120b` (3-5 s per call; its free plan allows 8,000 tokens a minute, so parallel tasks can wait a minute).
+  These checks test basic properties, not business quality.
 * Live agent runs on 2026-12-21 (sample business): Strategist on Gemini 71 s incl. a real approval; Marketing on
   Groq 1.8 s; private Sales run on Ollama 57 s. The local model claimed details in the request were missing: review its work.
 * The connector was tested end to end over stdio against the real API and test database.
@@ -52,7 +56,7 @@ AI budget ($5/business/month). Don't deploy before the MVP works locally.
 
 | Area | Status | Evidence |
 |---|---|---|
-| Monorepo (npm workspaces) | ✅ | `apps/{api,web,worker}`, `packages/{shared,database,security,llm-gateway,agents,orchestration}` |
+| Monorepo (npm workspaces) | ✅ | `apps/{api,web,worker}`, `packages/{shared,database,security,llm-gateway,agents,orchestration,research}` |
 | Docker Compose infra | ✅ | pgvector/pg16 + Redis 7 healthy; api/worker/web images build. Full `docker compose --profile app up` stack not yet run end to end |
 | Prisma schema + migrations | ✅ | Phase 1 tables + `ai_usage`, `ai_budgets` |
 | Row-Level Security | ✅ | Forced RLS on all tenant tables incl. AI tables; runtime role `nexora_app` (no BYPASSRLS) |
@@ -60,7 +64,9 @@ AI budget ($5/business/month). Don't deploy before the MVP works locally.
 | Worker | ✅ | Moves jobs from the `job_outbox` table to BullMQ; queues `agent-runs` (2 at once), `workflows`, `system`; heartbeat, graceful drain |
 | **AI CEO workflows** | ✅ | `packages/orchestration` (LangGraph): plan checked in code (cycles, unknown agents), parallel tasks, one round of corrections, one question round, pause, resume, cancel, retry, budget per workflow. State is only in Postgres, so any worker can continue |
 | Live updates | ✅ | One SSE stream per page (`GET .../events`) that only says "changed"; data is re-read through the authorized API |
-| **Agents** | ✅ | `packages/agents`: Analyzer, Strategist, Planner, Marketing, Sales; step, token and cost limits; validated message trail; "facts" without a real source are relabelled as assumptions |
+| **Agents** | ✅ | `packages/agents`: Researcher, Analyzer, Strategist, Planner, Marketing, Sales; step, token and cost limits; validated message trail; "facts" without a real source are relabelled as assumptions |
+| **Web research** | ✅ reading, ⚠️ search untested live | `packages/research`: Tavily search; page reader that refuses private addresses at connection time, on every redirect; size, time and type limits. Only the Researcher has it, and it has no tool that saves or changes anything. It opens only addresses from search results or the user. Never used for private work |
+| **Agent evaluations** | ✅ | `packages/agents/evals`: 10 cases with the real prompts and checks; real replies are recorded and replayed in the tests |
 | **Approvals** | ✅ | Policy is plain code. Changes wait for an owner/admin, are bound to a hash of the exact action, run once in the same transaction as the decision, and expire after 7 days. The app's database role cannot edit a request's content |
 | AI CEO, Workflows, Tasks, Agents and Approvals screens | ✅ | Real data only, updated live |
 | **LLM gateway** | ✅ (mock-tested) | `packages/llm-gateway`: Gemini, xAI, Mistral adapters (plain `fetch`); capability routing; error classification; bounded retry with jittered backoff; fallback; per-provider circuit breaker shared via Redis; auth failures disable a key until it changes; Zod structured output with one repair; cost estimation; monthly business budget + per-workflow budget checked **before** every call; every attempt recorded in `ai_usage` |
@@ -69,18 +75,20 @@ AI budget ($5/business/month). Don't deploy before the MVP works locally.
 | Lint | ✅ | ESLint 10 flat config, clean |
 | Smoke check | ✅ (no keys yet) | `npm run llm:smoke` lists models per configured provider and flags registry ids that don't exist; `--call` sends one tiny prompt each |
 
-### Test results (actually run): 131 passed
+### Test results (actually run): 158 passed
 
 * `@nexora/security` 7, `@nexora/shared` 2
-* `@nexora/mcp` 4; `@nexora/llm-gateway` 39 (mocked HTTP; 17 cover Ollama, hybrid and private routing): error classification per class, adapter parsing,
+* `@nexora/mcp` 4; `@nexora/llm-gateway` 40 (mocked HTTP; 17 cover Ollama, hybrid and private routing): error classification per class, adapter parsing,
   fallback on quota, retry on rate limit, no fallback on invalid request / content filter,
   **acceptance 11** (bad keys tried once each, then no calls at all), circuit breaker,
   key redaction, **acceptance 12** (budget refuses before any HTTP call; workflow budget stops a run),
   schema repair then fallback.
-* `@nexora/api` 72 (real Postgres + Redis): Phase 1 suite + usage recording under RLS,
+* `@nexora/api` 80 (real Postgres + Redis): Phase 1 suite + usage recording under RLS,
   cross-tenant usage blocked, usage append-only, budgets (default, per business, hard),
   gateway refuses calls once the DB-recorded budget is spent, provider status hides keys.
-* `@nexora/agents` 7: policy at every autonomy level, unknown tools, message validation, fact check.
+* `@nexora/agents` 17: policy at every autonomy level, unknown tools, message validation, fact check, 10 replayed evaluations.
+* `@nexora/research` 8: private and disguised addresses, redirects, limits, page text, Tavily errors without key leaks.
+* 8 of the API tests cover research: sources, invented addresses, limits, search quota, private work, use in workflows.
 * 18 of the API tests cover workflows with a scripted model and the real database, outbox, scheduler and runner:
   parallel tasks, corrections, skipped tasks, a worker dying mid-task, lost queue jobs, duplicate deliveries,
   pause, cancel, budget stop and retry, private workflows on local AI only, tenant isolation, live updates.
@@ -109,7 +117,7 @@ Observed: xAI reports a bad key as HTTP 400 `invalid-argument` (not 401); the cl
 
 ## Not built yet (nothing is simulated)
 
-Phases 5–12: the Researcher (needs a web search provider), memory/pgvector and
+Phases 6–12: memory/pgvector and
 embeddings (moved to Phase 6), Creator sandbox, integrations, analytics, billing,
 Terraform, CI/CD. The UI labels each with its phase.
 
@@ -129,17 +137,24 @@ Terraform, CI/CD. The UI labels each with its phase.
 8. The web layout needs responsive work below ~900px width (Phase 11).
 9. If Redis loses its data, lost jobs are picked up by a safety check about 15 minutes later.
    After a worker crash, its task restarts within about a minute.
-10. Agents have no tool that reaches outside NEXORA, and no payment tool exists by design.
+10. Agents can read public web pages, but have no tool that sends, publishes or pays, by design. Search words
+    go to Tavily, so business details an agent puts in a query leave the PC; the prompt forbids customer details.
 11. xAI requests don't set a data-retention flag; check xAI's storage defaults before production.
 
 12. A workflow does not wait for approvals: requested changes run when approved, and later tasks may not see them.
 
-## Exact next steps (Phase 5: Intelligence agents)
+13. Pages that need JavaScript, PDFs and sites that block bots can't be read. `robots.txt` is not checked.
+14. A "fact" from the web means "this page says so"; nothing checks that the page is right or that it contains the claim.
+15. Free AI limits are small. When Gemini and Groq are both used up, goals stop and can be retried later.
 
-1. Owner decision: web search provider for the Researcher (needs a key; compare free tiers first).
-2. Search and page-fetch tools (`read` kind) with size limits, blocked private addresses, and URLs as fact sources.
-   Private runs must not get them: a search query can leak data.
-3. Researcher agent; let the CEO plan research tasks and drop its "nobody can browse the web" rule when it is on.
-4. Evaluation set (AGENT_DESIGN §6): sample goals with expected agents and properties, scored on recorded
-   replies in tests and optionally live.
-5. Tune the prompts of Analyzer, Strategist and Planner using those scores.
+## Exact next steps
+
+First, the owner's step to finish Phase 5: create a free key at tavily.com, put it in `.env` as `TAVILY_API_KEY`, restart
+the API and worker, then run `node scripts/web-smoke.js --search` and one goal that needs research.
+
+Phase 6 (Memory):
+1. Choose an embedding model: a local one through Ollama (free, works for private data) or Gemini. Fix its size before the migration.
+2. Tables for documents, chunks and memories with pgvector and forced RLS; keep `isPrivate` on all of them.
+3. Upload (text, Markdown, PDF, DOCX) to a local folder adapter, parsed in the worker with size and time limits.
+4. `memory.search` tool with the document as fact source; private chunks only in private runs.
+5. Knowledge Base screen: upload, see what was stored, edit and delete.

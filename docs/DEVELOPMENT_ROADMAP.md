@@ -47,9 +47,11 @@ scheduling with parallel dispatch, limits, pause/resume/cancel, stuck-run reaper
 SSE event stream. Acceptance: resume after worker kill; cancel stops dispatch;
 budget stop.
 
-## Phase 5 — Intelligence agents
-Researcher (web search adapter — provider TBD, needs key), Analyzer, Strategist,
-Planner with structured outputs and evaluations.
+## Phase 5 — Intelligence agents ✅ (search needs the owner's key)
+- [x] Researcher with Tavily search and a safe page reader; web addresses as fact sources
+- [x] CEO plans research only when search is on and the goal is not private
+- [x] Scored evaluations of CEO planning, Analyzer, Strategist, Planner and Researcher; prompts tuned with them
+- [ ] One live search with a real key
 
 ## Phase 6 — Memory
 pgvector, document upload (local FS / S3 adapter), chunking, embeddings via

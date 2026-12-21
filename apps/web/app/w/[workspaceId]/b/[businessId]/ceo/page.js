@@ -16,7 +16,7 @@ export default function CeoPage() {
       <div className="space-y-4 p-8">
         <WorkerNotice basePath={base} />
         <Card>
-          <CardHeader><div><CardTitle>New goal</CardTitle><CardDescription>The team writes plans and drafts. It can&apos;t browse the web, contact people or publish.</CardDescription></div></CardHeader>
+          <CardHeader><div><CardTitle>New goal</CardTitle><CardDescription>The team writes plans and drafts. It can&apos;t contact people or publish anything.</CardDescription></div></CardHeader>
           <CardContent>{role === 'viewer' ? <p className="text-xs text-muted-foreground">Viewers can follow workflows but not start them.</p> : <GoalForm basePath={base} businessHref={href} />}</CardContent>
         </Card>
         <Card>

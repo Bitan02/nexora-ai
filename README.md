@@ -4,8 +4,8 @@ A multi-tenant, agentic AI business operating system: one AI CEO plans and
 coordinates specialist agents for each of your businesses, with human approval
 for anything sensitive.
 
-> **Status:** Phase 1 (foundation) is complete. The AI agents, LLM gateway and
-> workflows are **not built yet**. See [PROJECT_STATUS.md](PROJECT_STATUS.md).
+> **Status:** runs on your own PC. Phases 1–5 are built: businesses, AI gateway, agents with approvals, AI CEO
+> workflows and web research. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for what is missing.
 
 ## Documentation
 
@@ -28,6 +28,11 @@ apps/web        Next.js 16 frontend
 apps/worker     BullMQ worker; runs the agents
 packages/shared     config, errors, logger
 packages/database   Prisma schema, migrations (incl. RLS), tenant transaction helpers
+packages/agents     agent registry, tools, approval policy, runner, evaluations
+packages/orchestration   AI CEO workflows
+packages/llm-gateway     AI providers, routing, budgets
+packages/research   web search and safe page reading
+apps/mcp        Claude Code connector
 packages/security   argon2id, session tokens, RBAC, canonical payload hashing
 infrastructure/docker   Dockerfiles + Postgres init script
 docs/           design documents
@@ -91,6 +96,15 @@ npm run llm:smoke -- --call    # checks every provider with one tiny prompt
 
 Free cloud tiers have daily limits, and Google may use free-tier content to improve its products.
 
+## Web search
+
+The Researcher can read any public page whose address you give it. To let it search, create a free key at
+https://tavily.com (1,000 searches a month, no card), put it in `.env` as `TAVILY_API_KEY`, and restart the API and worker.
+
+```powershell
+node scripts/web-smoke.js --search    # checks page reading and does one search
+```
+
 ## Claude Code connector
 
 Lets your own Claude Code (on your Claude plan, no API key) read your businesses and save plans
@@ -124,6 +138,7 @@ exceed a hard limit are refused before they are sent.
 ```powershell
 npm test                 # all workspaces
 npm run test:unit        # shared + security (no infra needed)
+npm run eval:live -w @nexora/agents   # scores the agents with real AI (uses free-tier quota)
 npm run test:integration # API against the nexora_test database (needs dev:infra)
 ```
 

@@ -51,13 +51,16 @@ export const reviewSchema = (positions, { mayRevise }) => z.object({
   })).max(MAX_TASKS).describe('Only tasks that clearly fail their acceptance criteria. Usually empty.') } : {}),
 });
 
-export const PLAN_RULES = [
+export const planRules = ({ canResearch }) => [
   'Your job now: turn the goal into a small plan for your team. You do not do the work yourself.',
   `- Use as few tasks as the goal needs: usually 2 to 4, never more than ${MAX_TASKS}. One agent per task.`,
   '- Pick the agent whose capabilities fit. Do not give a task to an agent that cannot do it; say so in assumptions instead.',
   '- Tasks run in parallel unless dependsOn says otherwise. Add a dependency only when a task needs the other result.',
   '- Agents see the business profile, the goal, and results of the tasks they depend on. Nothing else.',
-  '- The team writes documents and drafts. Nobody can browse the web, contact people, publish or pay. Do not plan such tasks.',
+  '- The team writes documents and drafts. Nobody can contact people, publish or pay. Do not plan such tasks.',
+  canResearch
+    ? '- Only the researcher can look things up on the web. Use it only when the goal needs current outside facts, such as competitors or prices, and let the tasks that need its findings depend on it.'
+    : '- Nobody can browse the web. Do not plan research on the web; say in assumptions which outside facts are missing.',
 ];
 
 export const REVIEW_RULES = [

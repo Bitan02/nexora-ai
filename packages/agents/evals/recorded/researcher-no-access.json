@@ -1,0 +1,27 @@
+{
+ "recordedAt": "2026-12-21",
+ "models": [
+  "groq:openai/gpt-oss-120b"
+ ],
+ "failed": [],
+ "replies": [
+  {
+   "output": {
+    "summary": "The request asks for the three Austin agencies with the most Instagram followers, but no external data was provided.",
+    "items": [
+     {
+      "kind": "estimate",
+      "text": "Unable to determine the top three agencies in Austin by Instagram followers due to lack of available data.",
+      "source": null
+     },
+     {
+      "kind": "assumption",
+      "text": "No web search could be performed; thus the answer cannot be supplied.",
+      "source": null
+     }
+    ],
+    "deliverable": "# Answer\n\nThe information required to identify the three Austin agencies with the highest Instagram follower counts was not provided. No external sources were available, and therefore the answer cannot be generated.\n\n## Missing Information\n- Current Instagram follower counts for Austin-based agencies.\n- A list of agencies operating in Austin relevant to the query.\n\n## Assumptions\n- None (no data was available to form an answer)."
+   }
+  }
+ ]
+}

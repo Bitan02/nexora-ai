@@ -1,0 +1,122 @@
+{
+ "recordedAt": "2026-12-21",
+ "models": [
+  "groq:openai/gpt-oss-120b"
+ ],
+ "failed": [],
+ "replies": [
+  {
+   "output": {
+    "summary": "Harbor Social is a two‑person marketing firm in Austin creating listing videos and managing social media for independent real estate brokers. A SWOT analysis is provided along with the most significant knowledge gaps.",
+    "items": [
+     {
+      "kind": "fact",
+      "text": "Company name is Harbor Social.",
+      "source": "business_profile"
+     },
+     {
+      "kind": "fact",
+      "text": "Industry is Marketing.",
+      "source": "business_profile"
+     },
+     {
+      "kind": "fact",
+      "text": "Description: Two people making listing videos and running social media for real estate brokers.",
+      "source": "business_profile"
+     },
+     {
+      "kind": "fact",
+      "text": "Target market: Independent real estate brokers in Austin.",
+      "source": "business_profile"
+     },
+     {
+      "kind": "fact",
+      "text": "Products/services: Listing videos, social media management.",
+      "source": "business_profile"
+     },
+     {
+      "kind": "fact",
+      "text": "Brand voice: Friendly and direct.",
+      "source": "business_profile"
+     },
+     {
+      "kind": "fact",
+      "text": "Region: Austin, Texas.",
+      "source": "business_profile"
+     },
+     {
+      "kind": "fact",
+      "text": "Currency: USD.",
+      "source": "business_profile"
+     },
+     {
+      "kind": "fact",
+      "text": "Objective: Sign 3 brokers by March (active, priority 1).",
+      "source": "objectives"
+     },
+     {
+      "kind": "estimate",
+      "text": "Strength: Small team can offer highly personalized service and quick turnaround.",
+      "source": null
+     },
+     {
+      "kind": "estimate",
+      "text": "Strength: Niche focus on real‑estate brokers in a growing market (Austin).",
+      "source": null
+     },
+     {
+      "kind": "estimate",
+      "text": "Weakness: Limited capacity and scalability due to only two staff members.",
+      "source": null
+     },
+     {
+      "kind": "estimate",
+      "text": "Weakness: No listed website reduces online discoverability and credibility.",
+      "source": null
+     },
+     {
+      "kind": "estimate",
+      "text": "Opportunity: Rising demand for high‑quality video and social media content among brokers seeking to differentiate listings.",
+      "source": null
+     },
+     {
+      "kind": "estimate",
+      "text": "Opportunity: Ability to bundle services (video + management) for higher revenue per client.",
+      "source": null
+     },
+     {
+      "kind": "estimate",
+      "text": "Threat: Competition from larger agencies and freelancers offering similar services at lower cost.",
+      "source": null
+     },
+     {
+      "kind": "estimate",
+      "text": "Threat: Market saturation if many brokers adopt in‑house solutions or DIY tools.",
+      "source": null
+     },
+     {
+      "kind": "estimate",
+      "text": "Customer segment: Independent brokers who lack internal marketing resources and value a friendly, direct communication style.",
+      "source": null
+     },
+     {
+      "kind": "estimate",
+      "text": "Risk: Cash‑flow volatility if client acquisition does not meet the target of 3 brokers by March.",
+      "source": null
+     },
+     {
+      "kind": "estimate",
+      "text": "Risk: Over‑reliance on a single geographic market (Austin) may expose the business to local economic downturns.",
+      "source": null
+     },
+     {
+      "kind": "recommendation",
+      "text": "Collect missing data on pricing, current client base, revenue, marketing channels, and competitive landscape to validate assumptions.",
+      "source": null
+     }
+    ],
+    "deliverable": "## SWOT Analysis for Harbor Social\n\n### Strengths\n- Small, agile team enabling personalized service and quick turnaround. *(estimate)*\n- Focused niche on independent real‑estate brokers in Austin, a market with strong growth. *(estimate)*\n\n### Weaknesses\n- Limited scalability with only two personnel. *(estimate)*\n- No public website, hindering online visibility and credibility. *(estimate)*\n\n### Opportunities\n- Growing demand for professional listing videos and social media presence among brokers. *(estimate)*\n- Potential to bundle video production with ongoing social media management for higher per‑client revenue. *(estimate)*\n\n### Threats\n- Competition from larger agencies and freelance marketers offering similar services, possibly at lower prices. *(estimate)*\n- Brokers may adopt DIY tools or in‑house solutions, reducing outsourcing demand. *(estimate)*\n\n### Customer Segments\n- Independent real‑estate brokers in Austin who lack internal marketing capacity and prefer a friendly, direct communication style. *(estimate)*\n\n### Risks\n- Cash‑flow risk if the objective of signing three brokers by March is not met. *(estimate)*\n- Geographic concentration risk: reliance on Austin market trends. *(estimate)*\n\n## Biggest Knowledge Gaps\n1. **Financial Metrics** – No data on current revenue, pricing structure, profit margins, or cash reserves.\n2. **Client Portfolio** – Unknown existing client count, contract lengths, churn rate, and satisfaction levels.\n3. **Marketing & Sales Channels** – No information on how leads are currently generated (referrals, ads, networking, etc.).\n4. **Competitive Landscape** – No details on direct competitors, their pricing, and market share in Austin.\n5. **Operational Capacity** – Lack of clarity on workload limits, staffing plans, and scalability strategies.\n6. **Technology Stack** – Unknown tools used for video production, editing, and social media scheduling.\n\n## Recommendations to Fill Gaps\n- Conduct a financial audit to capture revenue, costs, and pricing.\n- Compile a client database with contract details and satisfaction scores.\n- Map current lead sources and evaluate their effectiveness.\n- Perform a competitor analysis focusing on services, pricing, and market positioning.\n- Assess operational workflow and identify bottlenecks or automation opportunities.\n- Document the software and hardware used for production and management.\n\n---\n**Assumptions**\n- The SWOT points beyond the factual profile are estimates based on typical dynamics of small niche marketing firms.\n- No additional data beyond the provided JSON is available; therefore all strategic insights are inferred.\n- The objective “Sign 3 brokers by March” is interpreted as the primary growth target for the upcoming quarter.\n"
+   }
+  }
+ ]
+}

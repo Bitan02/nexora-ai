@@ -3,7 +3,7 @@ import { AppError, notFound } from '@nexora/shared';
 
 /**
  * Everything an agent can do. There is no other path from model output to an effect.
- *  read:     returns data
+ *  read:     returns data. With `network: true` it comes from the internet (packages/research), inside the limits of steps.js
  *  draft:    stores something clearly marked as a proposal
  *  change:   alters what the business relies on → always needs a person's approval
  *  external: reaches outside NEXORA (email, publishing…) → approval too. None exist yet.
@@ -25,6 +25,16 @@ export const TOOLS = {
       if (!p) throw notFound('Plan');
       return { ...p, content: p.content.slice(0, 12_000) };
     },
+  },
+  'web.search': {
+    kind: 'read', risk: 'low', network: true,
+    description: 'Search the web. Returns titles, addresses and short extracts. Never put names of customers or other private details in a query.',
+    args: z.strictObject({ query: text(300) }),
+  },
+  'web.fetch': {
+    kind: 'read', risk: 'low', network: true,
+    description: 'Read a web page in full. Only addresses from your search results or from the user.',
+    args: z.strictObject({ url: z.url().max(500) }),
   },
   'objective.propose': {
     kind: 'draft', risk: 'low',

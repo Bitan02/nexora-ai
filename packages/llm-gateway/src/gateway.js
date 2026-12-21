@@ -136,6 +136,7 @@ export function createGateway(deps) {
       }
       const attempts = [];
       let lastError;
+      let passing; // a problem that waiting fixes
 
       for (const model of candidates) {
         const provider = providers[model.provider];
@@ -166,6 +167,7 @@ export function createGateway(deps) {
           } catch (err) {
             const e = err instanceof LLMError ? err : new LLMError('unknown', err.message);
             lastError = e;
+            if (['rate_limit', 'timeout', 'server'].includes(e.kind)) passing = e;
             attempts.push({ provider: model.provider, model: model.id, error: e.kind });
             await health.failure(model.provider, e.kind, provider.keyFingerprint);
             logger?.warn({ provider: model.provider, model: model.id, kind: e.kind, attempt }, 'llm call failed');
@@ -177,8 +179,10 @@ export function createGateway(deps) {
           }
         }
       }
-      const e = new LLMError(lastError ? lastError.kind : 'no_provider',
-        lastError ? `All candidate models failed; last error: ${lastError.message}` : 'All candidate providers are currently unavailable', { attempts });
+      // Report the problem most likely to pass, so that callers try again instead of giving up over another provider's quota.
+      const reported = passing ?? lastError;
+      const e = new LLMError(reported ? reported.kind : 'no_provider',
+        reported ? `All candidate models failed: ${reported.message}` : 'All candidate providers are currently unavailable', { attempts });
       throw e;
     },
 

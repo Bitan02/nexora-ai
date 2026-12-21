@@ -45,12 +45,13 @@ export default function AgentsPage() {
   const start = (e) => {
     e.preventDefault();
     act(async () => {
-      const { data } = await api(`${base}/agents/${selected}/runs`, { method: 'POST', body: { instruction: instruction.trim(), isPrivate } });
+      const { data } = await api(`${base}/agents/${selected}/runs`, { method: 'POST', body: { instruction: instruction.trim(), isPrivate: isPrivateRun } });
       setInstruction(''); setOpenId(data.id);
     });
   };
 
   const agent = info?.agents.find((a) => a.key === selected);
+  const isPrivateRun = isPrivate && !agent?.needsWeb;
   const nameOf = (key) => info?.agents.find((a) => a.key === key)?.name ?? key;
 
   return (
@@ -88,13 +89,18 @@ export default function AgentsPage() {
                 <ul className="space-y-1 text-xs text-muted-foreground">
                   {agent?.tools.map((t) => <li key={t.key}><span className="text-foreground">{t.description}</span> ({TOOL_NOTE[t.kind] ?? t.kind})</li>)}
                 </ul>
+                {agent?.needsWeb && !info.webSearch ? (
+                  <p className="rounded-lg bg-muted/40 p-3 text-xs">Web search is off. This agent can still read pages if you include their addresses. To turn search on, add TAVILY_API_KEY to the .env file and restart the API and the worker.</p>
+                ) : null}
                 {canRun ? (
                   <form onSubmit={start} className="space-y-3">
                     <Textarea value={instruction} onChange={(e) => setInstruction(e.target.value)} maxLength={8000} rows={4} aria-label="What should this agent do?" placeholder="What should this agent do?" />
+                    {agent?.needsWeb ? <p className="text-xs text-muted-foreground">Questions and search words go to the internet. Don't include private or customer information.</p> : (
                     <label className="flex items-start gap-2 text-xs">
                       <input type="checkbox" checked={isPrivate} onChange={(e) => setPrivate(e.target.checked)} className="mt-0.5" />
                       <span>This contains private or customer information. <span className="text-muted-foreground">Only the AI on this PC is used. It is slower, and the agent only returns a result.</span></span>
                     </label>
+                    )}
                     <Button type="submit" disabled={busy || !agent?.enabled || !instruction.trim()}><Play />Start</Button>
                   </form>
                 ) : <p className="text-xs text-muted-foreground">Viewers can read results but not start agents.</p>}

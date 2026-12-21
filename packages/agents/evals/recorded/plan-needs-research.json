@@ -1,0 +1,38 @@
+{
+ "recordedAt": "2026-12-21",
+ "models": [
+  "gemini:gemini-3.6-flash"
+ ],
+ "failed": [],
+ "replies": [
+  {
+   "title": "Competitor Pricing Research and Price Proposal for Harbor Social",
+   "assumptions": [
+    "Harbor Social targets independent real estate brokers in Austin, Texas.",
+    "Public pricing for Austin real estate video and social media agencies is accessible via market research.",
+    "The final deliverables will be internal strategy documents and price proposals."
+   ],
+   "questions": [],
+   "tasks": [
+    {
+     "id": "task-1-competitor-pricing",
+     "title": "Research Austin competitor pricing for real estate video and social media services",
+     "agent": "researcher",
+     "instruction": "Conduct web research on marketing agencies in Austin, Texas that offer real estate listing videos and social media management services. Collect data on their pricing structures, package rates, service inclusions, and pricing models (e.g., per video, monthly retainer, or bundled packages).",
+     "acceptance": "A detailed report summarizing Austin agency competitors, their specific service packages, and pricing ranges for listing videos and social media management.",
+     "dependsOn": []
+    },
+    {
+     "id": "task-2-pricing-proposal",
+     "title": "Formulate pricing strategy and service package recommendations",
+     "agent": "strategist",
+     "instruction": "Review the competitor pricing data gathered in task-1-competitor-pricing. Develop a competitive pricing structure and tier packages for Harbor Social's listing video and social media management services targeting independent Austin brokers. Provide concrete price recommendations, bundled option suggestions, and strategic rationale aligned with Harbor Social's friendly and direct brand positioning.",
+     "acceptance": "A clear pricing proposal document outlining recommended rates, service tiers, package bundles, and positioning rationale for Harbor Social.",
+     "dependsOn": [
+      "task-1-competitor-pricing"
+     ]
+    }
+   ]
+  }
+ ]
+}

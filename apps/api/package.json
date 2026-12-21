@@ -13,6 +13,7 @@
     "@nexora/agents": "*",
     "@nexora/database": "*",
     "@nexora/orchestration": "*",
+    "@nexora/research": "*",
     "@nexora/security": "*",
     "@nexora/shared": "*",
     "cookie-parser": "^1.4.7",

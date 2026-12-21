@@ -75,7 +75,7 @@ Base path `/api/v1`. JSON only. All input validated with Zod; unknown keys strip
   events                    GET (SSE): "changed" events for the business, no data
   tasks, tasks/:id          GET; /:id/messages GET
   approvals                 GET (pending first); /:id/decision POST {decision, reason, payloadHash}
-  agents                    GET registry + config; /:key PATCH {enabled}; /:key/runs POST {instruction, isPrivate}
+  agents                    GET registry + config + webSearch (on/off); /:key PATCH {enabled}; /:key/runs POST {instruction, isPrivate}
   agent-runs                GET list; /:id GET; /:id/cancel POST; /:id/save-plan POST {title}
   memory                    GET search, POST, PATCH, DELETE
   knowledge/documents       POST upload (multipart), GET, DELETE

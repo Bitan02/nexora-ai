@@ -31,7 +31,7 @@ from the registry, so the CEO and orchestrator are not edited.
 | Agent | MVP? | Capabilities | Default tools | Model tag | Sensitive actions |
 |---|---|---|---|---|---|
 | **CEO** | yes | interpret, plan, delegate, review, consolidate | memory.read, task.create | reasoning | none directly; escalates |
-| **Researcher** | yes | market/competitor/industry/customer/trend research, sources | web.search, web.fetch, memory.read | summarize | none |
+| **Researcher** | yes | market/competitor/industry/customer/trend research, sources | web.search, web.fetch (memory.read in phase 6) | reasoning | none |
 | **Analyzer** | yes | SWOT, segments, risks, opportunities, financial read | memory.read, data.query | reasoning | none |
 | **Planner** | yes | roadmap, tasks, dependencies, milestones, replanning | task.create, memory.read | reasoning | none |
 | **Creator** | yes | websites, apps, code, docs, reports, PDFs | project.fs, sandbox.run, github.* , artifact.put | code | deploy, push to default branch, create PR (approval) |
@@ -101,6 +101,7 @@ The policy engine (`packages/approvals`) decides; it is pure code with tests.
 
 ## 6. Evaluation
 
-`tests/agent-evaluations/` holds fixture objectives with expected properties
-(e.g. "market research objective must not select finance/creator"). Evaluations
-run against recorded LLM responses in CI and optionally against live providers.
+`packages/agents/evals/` holds made-up businesses and web pages with properties a good answer must have
+(for example: a caption job must not use the Researcher; prices must wait for the research; orders hidden in a web
+page are ignored). `npm run eval:live -w @nexora/agents` scores them with real AI; `--record` saves the replies, which
+the normal tests replay for free. Replays catch broken validation, not worse prompts: after a prompt change, run it live.

@@ -41,6 +41,9 @@ permissions (Phase 10) can restrict a member to specific businesses.
 * **Untrusted content**: all retrieved/tool content is passed to models inside a
   delimited `<untrusted_content source=...>` block with an instruction that it is
   data. This lowers risk but is **not** a security boundary.
+* **Web pages** (`packages/research`): http(s) on standard ports only; the address is checked on the connection itself and
+  after every redirect, so names pointing at this PC, the home network or cloud metadata are refused. No scripts,
+  cookies or logins. The model can open only addresses it got from search or the user.
 * **The boundary is code**: tool permission checks, autonomy level, approvals and
   budgets are evaluated deterministically on the server before every tool call.
 * **Approvals** are bound to `sha256(canonicalJSON(action))`. Execution re-checks:

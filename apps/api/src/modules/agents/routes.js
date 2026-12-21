@@ -28,9 +28,9 @@ const agentOr404 = (key) => { const a = listAgents().find((x) => x.key === key);
 
 /**
  * Agents, their runs and their approval requests, all within one business.
- * @param {{ prisma: any, workerOnline: () => Promise<boolean> }} deps
+ * @param {{ prisma: any, workerOnline: () => Promise<boolean>, webSearch: boolean }} deps
  */
-export function agentRoutes({ prisma, workerOnline }) {
+export function agentRoutes({ prisma, workerOnline, webSearch }) {
   const opts = { prisma };
   const agents = Router({ mergeParams: true });
   const runs = Router({ mergeParams: true });
@@ -42,8 +42,9 @@ export function agentRoutes({ prisma, workerOnline }) {
     const enabled = new Map(configs.map((c) => [c.agentKey, c.enabled]));
     res.json({ data: {
       workerOnline: await workerOnline(),
+      webSearch,
       agents: listAgents().map((a) => ({
-        key: a.key, version: a.version, name: a.name, role: a.role, capabilities: a.capabilities, enabled: enabled.get(a.key) ?? true,
+        key: a.key, version: a.version, name: a.name, role: a.role, capabilities: a.capabilities, needsWeb: a.needsWeb ?? false, enabled: enabled.get(a.key) ?? true,
         tools: a.allowedTools.map((t) => ({ key: t, kind: TOOLS[t].kind, description: TOOLS[t].description })),
       })),
     } });
@@ -64,6 +65,7 @@ export function agentRoutes({ prisma, workerOnline }) {
   agents.post('/:agentKey/runs', requirePermission('agent.run'), async (req, res) => {
     const agent = agentOr404(req.params.agentKey);
     const body = parse(runSchema, req.body);
+    if (agent.needsWeb && body.isPrivate) throw conflict('Private information never goes to the web, so this agent cannot do private work');
     const { workspaceId, businessId, userId } = req.tenant;
     const run = await withTenant(req.tenant, async (tx) => {
       if (!await agentEnabled(tx, businessId, agent.key)) throw conflict('This agent is turned off');

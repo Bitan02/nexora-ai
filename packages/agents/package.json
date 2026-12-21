@@ -4,10 +4,12 @@
   "private": true,
   "type": "module",
   "exports": { ".": "./src/index.js" },
-  "scripts": { "test": "vitest run" },
+  "scripts": { "test": "vitest run",
+    "eval:live": "node evals/live.js" },
   "dependencies": {
     "@nexora/database": "*",
     "@nexora/llm-gateway": "*",
+    "@nexora/research": "*",
     "@nexora/security": "*",
     "@nexora/shared": "*",
     "zod": "^4.6.7"

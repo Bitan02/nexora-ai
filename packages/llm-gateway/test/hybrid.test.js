@@ -60,5 +60,6 @@ describe('hybrid mode', () => {
     const { gateway } = setup({ groq: () => json(413, { error: { message: 'Request too large on tokens per minute (TPM): Limit 8000', code: 'rate_limit_exceeded' } }) });
     expect((await gateway.complete(ask())).provider).toBe('gemini');
     expect(classifyHttpError({ status: 400, body: { error: { message: 'Failed to generate JSON', code: 'json_validate_failed' } } }).kind).toBe('schema_validation');
+    expect(classifyHttpError({ status: 400, body: { error: { message: 'Tool choice is none, but model called a tool', code: 'tool_use_failed' } } }).kind).toBe('schema_validation');
   });
 });

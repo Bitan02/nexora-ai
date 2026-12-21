@@ -117,6 +117,14 @@ describe('routing and fallback', () => {
     expect((await gateway.complete(ask())).provider).toBe('xai');
   });
 
+  it('reports a problem that passes, not a later provider\'s missing quota, so callers try again', async () => {
+    const noQuota = json(402, { message: 'Payment required' });
+    const { gateway } = setup({ handlers: { gemini: [json(429, { error: { message: 'limit: 15 per minute' } }, { 'retry-after': '60' })], xai: [noQuota], mistral: [noQuota] } });
+    await expect(gateway.complete(ask())).rejects.toMatchObject({ kind: 'rate_limit' });
+    const all = setup({ handlers: { gemini: [noQuota], xai: [noQuota], mistral: [noQuota] } });
+    await expect(all.gateway.complete(ask())).rejects.toMatchObject({ kind: 'quota' });
+  });
+
   it('falls back to another provider on exhausted quota, without retrying the exhausted one', async () => {
     const { gateway, fetch, usageStore } = setup({ handlers: {
       gemini: [json(429, { error: { message: 'You exceeded your current quota, check your plan and billing details. per day' } })],

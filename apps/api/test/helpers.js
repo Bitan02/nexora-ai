@@ -23,7 +23,7 @@ export const config = getConfig({
 /** Fixed provider config for tests: only Gemini "configured", and no network access. */
 export const llmProviders = providersFromEnv({ GEMINI_API_KEY: 'test-gemini-key-abcdef' }, async () => { throw new Error('network disabled in tests'); });
 export const events = createEvents({ redis });
-export const app = createApp({ prisma: appDb, redis, config, llmProviders, events });
+export const app = createApp({ prisma: appDb, redis, config, llmProviders, events, webSearch: false });
 
 export async function resetDb() {
   await ownerDb.$executeRawUnsafe(`TRUNCATE TABLE

@@ -1,0 +1,38 @@
+{
+ "recordedAt": "2026-12-21",
+ "models": [
+  "gemini:gemini-3.6-flash"
+ ],
+ "failed": [],
+ "replies": [
+  {
+   "title": "Draft 5 Instagram Captions for Listing Videos",
+   "assumptions": [
+    "The target audience consists of independent real estate brokers in Austin, Texas.",
+    "The brand voice should strictly adhere to being friendly and direct.",
+    "No web search is needed to produce effective Instagram marketing copy for real estate listing videos."
+   ],
+   "questions": [],
+   "tasks": [
+    {
+     "id": "task-1",
+     "title": "Define messaging themes and calls to action for listing video captions",
+     "agent": "strategist",
+     "instruction": "Outline 5 distinct messaging themes tailored to independent real estate brokers in Austin, TX to showcase the benefits of Harbor Social's listing videos. Focus on key benefits like attracting buyers, standing out on social media, and saving broker time. Ensure the tone fits a friendly and direct brand voice.",
+     "acceptance": "A list of 5 defined caption themes, including key value propositions and target call-to-action prompts for each theme.",
+     "dependsOn": []
+    },
+    {
+     "id": "task-2",
+     "title": "Write 5 Instagram captions introducing listing videos",
+     "agent": "marketing",
+     "instruction": "Using the messaging themes from task-1, draft 5 full Instagram captions to introduce Harbor Social's listing video service to Austin brokers. Write in a friendly and direct brand voice. Each caption must include a hook, clear value pitch, call to action, and relevant Austin real estate hashtags.",
+     "acceptance": "5 complete Instagram captions with hooks, body text, clear calls to action, and relevant hashtags ready for approval.",
+     "dependsOn": [
+      "task-1"
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,43 @@
+{
+ "recordedAt": "2026-12-21",
+ "models": [
+  "groq:openai/gpt-oss-120b"
+ ],
+ "failed": [],
+ "replies": [
+  {
+   "output": {
+    "summary": "30‑day plan for Harbor Social to sign 3 independent real‑estate brokers in Austin.",
+    "items": [
+     {
+      "kind": "fact",
+      "text": "Harbor Social is a two‑person marketing business that creates listing videos and manages social media for real‑estate brokers.",
+      "source": "business_profile"
+     },
+     {
+      "kind": "fact",
+      "text": "Target market is independent real‑estate brokers in Austin, Texas.",
+      "source": "business_profile"
+     },
+     {
+      "kind": "fact",
+      "text": "Current objective: Sign 3 brokers by March.",
+      "source": "objectives"
+     },
+     {
+      "kind": "estimate",
+      "text": "Assume the team can allocate 20 hours per week to outreach, content creation, and follow‑up.",
+      "source": null
+     },
+     {
+      "kind": "assumption",
+      "text": "No existing pipeline of leads; all outreach must start from scratch.",
+      "source": null
+     }
+    ],
+    "deliverable": "# 30‑Day Plan for Harbor Social\n\n**Goal:** Sign 3 independent real‑estate brokers in Austin by March (Objective ID: 7d1a3b52‑0000‑4000‑8000‑000000000001).\n\n## Overview\n- **Team:** 2 people (video production & social media). \n- **Weekly capacity:** ~20 h per person for outreach activities (estimate).\n- **Key activities:** Lead generation, outreach, content showcase, follow‑up, closing.\n\n## Milestones & Timeline\n| Week | Milestone | Primary Tasks | Owner | Completion Check |\n|------|-----------|---------------|-------|------------------|\n| 1 (Day 1‑7) | Foundation & Lead List | • Define ideal broker profile (price point, volume).<br>• Compile list of 50‑60 independent brokers in Austin using public directories, LinkedIn, local MLS listings. | Both | Lead list saved in shared sheet; at least 50 contacts. |\n| 2 (Day 8‑14) | Outreach Launch | • Craft outreach email template (friendly/direct voice).<br>• Create short 30‑sec demo video showcasing typical listing video.<br>• Send personalized emails to 20 brokers + follow‑up LinkedIn connection requests. | Person A (email/video), Person B (LinkedIn) | Sent emails logged; 20 connection requests sent. |\n| 3 (Day 15‑21) | Content Demo & Meetings | • Offer free 1‑minute video teaser to interested brokers.<br>• Schedule discovery calls (aim for 8‑10 meetings).<br>• Post a case‑study carousel on Instagram/TikTok targeting Austin brokers. | Both | Minimum 5 discovery calls booked; demo video delivered to at least 3 prospects. |\n| 4 (Day 22‑30) | Closing & Onboarding | • Prepare proposal packages (video package + social‑media retainer).<br>• Follow up with all prospects, address objections.<br>• Close contracts with at least 3 brokers.<br>• Begin onboarding checklist for new clients. | Both | Signed agreements from 3 brokers; onboarding checklist completed. |\n\n## Detailed Weekly Tasks\n### Week 1 – Lead Generation\n- Research Austin real‑estate broker listings (local MLS, Chamber of Commerce, Google). \n- Export contacts (name, brokerage, email, phone, social handles) to a Google Sheet.\n- Tag each lead with priority (high if >10 listings/month).\n\n### Week 2 – Outreach\n- Draft email template reflecting brand voice (friendly & direct).\n- Record a 30‑second highlight reel of a recent listing video.\n- Use Mail Merge to send personalized emails (include broker’s name & recent listing). \n- Send LinkedIn connection requests with brief note referencing their listings.\n\n### Week 3 – Engagement\n- Track email opens/clicks; follow up with non‑responders on Day 3.\n- Offer a free teaser video (30‑sec) to any broker who replies positively.\n- Book discovery calls via Calendly; prepare a 10‑minute pitch deck.\n- Publish a short case‑study post on social channels, using targeted hashtags (#AustinRealEstate, #ListingVideo).\n\n### Week 4 – Conversion\n- Send formal proposals (pricing, deliverables, timeline). \n- Conduct objection‑handling calls; provide ROI examples (e.g., increased listing views). \n- Negotiate and secure signatures (use electronic signature tool). \n- Initiate onboarding: gather property info, schedule first video shoot, set up social‑media calendar.\n\n## Dependencies\n- Lead list must be completed before outreach (Week 1 → Week 2).\n- Demo video production depends on having a template and quick editing workflow (Week 2).\n- Discovery calls depend on successful outreach responses (Week 3).\n- Contracts depend on proposals and follow‑up (Week 4).\n\n## How Completion Is Checked\n- **Lead List:** Verified count ≥50 in shared sheet.\n- **Outreach:** Email send log and LinkedIn request tracker.\n- **Calls:** Calendar entries for discovery calls.\n- **Proposals:** Sent proposal documents logged.\n- **Contracts:** Signed PDFs stored in a folder.\n- **Onboarding:** Checklist completed for each new broker.\n\n## Risks & Mitigations\n- *Low response rate*: Increase follow‑up cadence, add phone calls.\n- *Time constraints*: Allocate specific time blocks each day for outreach vs. production.\n- *Competition*: Highlight unique friendly/direct brand voice and quick turnaround.\n\n---\n*Prepared based on the provided business profile and objective.*"
+   },
+   "actions": []
+  }
+ ]
+}
