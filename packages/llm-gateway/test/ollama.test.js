@@ -22,7 +22,7 @@ describe('local-only mode (Ollama)', () => {
     for (const capability of ['reasoning', 'code', 'summarize', 'classify', 'fast']) {
       expect(await gateway.complete(ask({ capability }))).toMatchObject({ provider: 'ollama', model: 'qwen3:4b', text: 'hi' });
     }
-    expect(fetch.mock.calls.every(([url]) => url === 'http://127.0.0.1:11434/api/chat')).toBe(true);
+    expect(fetch.mock.calls.every(([url]) => url.startsWith('http://127.0.0.1:11434/api/'))).toBe(true);
     expect(usageStore.rows).toHaveLength(5);
     expect(usageStore.rows[0]).toMatchObject({ costUsd: 0, inputTokens: 50, outputTokens: 10 });
   });
@@ -47,9 +47,19 @@ describe('local-only mode (Ollama)', () => {
     expect(bodies()[0]).toMatchObject({ think: false, stream: false, format: { type: 'object', required: ['steps'] }, options: { num_ctx: 8192, num_predict: 2048 } });
   });
 
+  it('keeps the reasoning of thinking models out of the answer', async () => {
+    const { gateway, fetch } = setup((url) => (url.endsWith('/api/show') ? json(200, { capabilities: ['completion', 'thinking'] })
+      : json(200, { message: { content: 'ready', thinking: 'The user wants one word' }, done_reason: 'stop' })));
+    expect((await gateway.complete(ask())).text).toBe('ready');
+    await gateway.complete(ask());
+    const chats = fetch.mock.calls.filter(([u]) => u.endsWith('/api/chat')).map(([, i]) => JSON.parse(i.body));
+    expect(chats[0]).toMatchObject({ think: true, options: { num_predict: 2048 + 1024 } });
+    expect(fetch).toHaveBeenCalledTimes(3); // the model is only asked about once
+  });
+
   it('refuses prompts that would be silently cut off, before calling Ollama', async () => {
     const { gateway, fetch } = setup(() => reply('x'));
-    await expect(gateway.complete(ask({ messages: [{ role: 'user', content: 'a'.repeat(40_000) }] }))).rejects.toMatchObject({ kind: 'invalid_request' });
+    await expect(gateway.complete(ask({ messages: [{ role: 'user', content: 'a'.repeat(40_000) }] }))).rejects.toMatchObject({ kind: 'too_large' });
     expect(fetch).not.toHaveBeenCalled();
   });
 

@@ -25,7 +25,7 @@ export const app = createApp({ prisma: appDb, redis, config, llmProviders });
 
 export async function resetDb() {
   await ownerDb.$executeRawUnsafe(`TRUNCATE TABLE
-    ai_usage, ai_budgets, audit_logs, idempotency_keys, business_objectives, business_profiles, businesses,
+    business_plans, ai_usage, ai_budgets, audit_logs, idempotency_keys, business_objectives, business_profiles, businesses,
     workspace_members, workspaces, sessions, users CASCADE`);
   await redis.flushdb();
 }

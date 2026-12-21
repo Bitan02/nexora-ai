@@ -57,6 +57,7 @@ USING (
 | ProviderCredential | later | workspace | per-workspace keys (BYOK); platform keys are env/Secrets Manager for now |
 | AiUsage (`ai_usage`) | 2 ✅ | business | one row per provider call: provider, model, capability, agent, outcome, error_kind, tokens, cost_usd numeric(14,8), latency, workflow_run_id, task_id. Append-only |
 | AiBudget (`ai_budgets`) | 2 ✅ | business | monthly_limit_usd, hard_limit. Per-workflow limits are passed per run |
+| BusinessPlan (`business_plans`) | 2 ✅ | business | title, content (markdown), source (user / claude), created_by_id |
 | Agent | 3 | global | key (ceo, researcher…), name, role description |
 | AgentVersion | 3 | global | agent_id, version, input/output schema JSON, default model policy |
 | AgentConfiguration | 3 | business | agent enabled, version pin, model policy override, limits |

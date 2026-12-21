@@ -5,6 +5,8 @@ import { LLMError } from '../errors.js';
 
 /** Ollama can also proxy models hosted on ollama.com ("-cloud" tags). Those are not local. */
 const isCloudModel = (id) => /(^|[-:])cloud$/i.test(id);
+/** Extra output room for reasoning, which Ollama counts against num_predict. */
+const THINKING_TOKENS = 1024;
 const canonical = (id) => (id.includes(':') ? id : `${id}:latest`);
 
 /**
@@ -29,8 +31,21 @@ export function createOllamaProvider({
     return (json?.models ?? []).map((m) => m.name);
   };
 
+  let thinks; // does the model reason? Asked once, remembered only after a successful answer
+  const canThink = async (id) => {
+    if (thinks === undefined) {
+      try {
+        const info = await requestJson({ ...common, timeoutMs: 5000, url: `${base}/api/show`, body: { model: id } });
+        thinks = (info?.capabilities ?? []).includes('thinking');
+      } catch { return false; } // the chat call below reports the real problem
+    }
+    return thinks;
+  };
+
   return {
     id: 'ollama',
+    /** Runs on this computer, so private data may be sent to it. */
+    local: true,
     configured: enabled,
     keyFingerprint: fingerprint(base),
     /** Added to the gateway's registry and used as a candidate for each capability. */
@@ -44,18 +59,21 @@ export function createOllamaProvider({
       // Ollama silently drops the start of prompts that don't fit, so refuse them instead.
       const promptTokens = estimateTokens(a.system) + a.messages.reduce((n, m) => n + estimateTokens(m.content) + 4, 0);
       if (promptTokens + a.maxOutputTokens > contextTokens) {
-        throw new LLMError('invalid_request',
+        throw new LLMError('too_large',
           `Request needs about ${promptTokens + a.maxOutputTokens} tokens but the local context is ${contextTokens}. Shorten it or raise OLLAMA_CONTEXT_TOKENS.`,
           { provider: 'ollama', model: a.model });
       }
+      // Some models (qwen3:4b) reason even when told not to, and then mix it into the answer. Asking for
+      // thinking makes Ollama return it separately. JSON output is constrained by its grammar, so it needs none.
+      const think = !a.json && await canThink(a.model);
       const json = await requestJson({
         ...common, model: a.model, timeoutMs: Math.max(a.timeoutMs, minTimeoutMs), url: `${base}/api/chat`,
         body: {
-          model: a.model, stream: false, think: false,
+          model: a.model, stream: false, think,
           messages: [...(a.system ? [{ role: 'system', content: a.system }] : []), ...a.messages],
           ...(a.json ? { format: a.jsonSchema ?? 'json' } : {}),
           options: {
-            num_ctx: contextTokens, num_predict: a.maxOutputTokens,
+            num_ctx: contextTokens, num_predict: think ? Math.min(a.maxOutputTokens + THINKING_TOKENS, contextTokens - promptTokens) : a.maxOutputTokens,
             ...(a.temperature !== undefined ? { temperature: a.temperature } : {}),
           },
         },

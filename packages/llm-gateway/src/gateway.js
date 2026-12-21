@@ -17,6 +17,8 @@ export const completeRequestSchema = z.object({
     requestId: z.string().max(128).optional(),
   }),
   capability: z.enum(CAPABILITIES),
+  /** 'private' (customer data, contracts, finances…) never leaves this computer: local models only, or it fails. */
+  sensitivity: z.enum(['standard', 'private']).default('standard'),
   system: z.string().max(200_000).optional(),
   messages: z.array(z.object({ role: z.enum(['user', 'assistant']), content: z.string().min(1).max(1_000_000) })).min(1),
   maxOutputTokens: z.number().int().min(1).max(65_536).default(2048),
@@ -125,7 +127,10 @@ export function createGateway(deps) {
     async complete(input, { schema } = {}) {
       const req = completeRequestSchema.parse(input);
       const deadline = now() + opts.totalDeadlineMs;
-      const candidates = selectCandidates({ capability: req.capability, policy: req.policy, providers, routes, models });
+      const candidates = selectCandidates({ capability: req.capability, sensitivity: req.sensitivity, policy: req.policy, providers, routes, models });
+      if (!candidates.length && req.sensitivity === 'private') {
+        throw new LLMError('no_provider', 'Private data can only be processed by Ollama on this computer. Set LLM_MODE to hybrid or local.');
+      }
       if (!candidates.length) {
         throw new LLMError('no_provider', `No configured provider offers capability "${req.capability}". Add an API key for one of its providers, or set LLM_MODE=local to use Ollama.`);
       }
@@ -136,6 +141,11 @@ export function createGateway(deps) {
         const provider = providers[model.provider];
         const h = await health.check(model.provider, provider.keyFingerprint);
         if (!h.ok) { attempts.push({ provider: model.provider, model: model.id, skipped: h.reason }); continue; }
+        // A stopped local model shouldn't hide the reason the cloud providers failed.
+        if (attempts.length && provider.probe) {
+          const live = await provider.probe();
+          if (!live.ok) { attempts.push({ provider: model.provider, model: model.id, skipped: live.reason }); continue; }
+        }
 
         // Budget is checked against this model's worst-case cost before every call.
         const estimate = estimateMaxCost(model, req) * (schema ? 2 : 1);

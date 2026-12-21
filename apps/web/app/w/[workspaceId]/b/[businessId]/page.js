@@ -8,6 +8,7 @@ import { useWorkspace, PageHeader } from '@/components/app-shell';
 import { useSession } from '@/components/session';
 import { AUTONOMY } from '@/components/business-form';
 import { AiUsageCard } from '@/components/ai-usage';
+import { PlansCard } from '@/components/plans';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, Badge, EmptyState } from '@/components/ui/card';
@@ -80,6 +81,7 @@ export default function BusinessOverview() {
         </Card>
 
         <Objectives base={base} objectives={objectives} canWrite={canWrite} onChange={load} />
+        <PlansCard basePath={base} canDelete={role === 'owner' || role === 'admin'} />
 
         <Card>
           <CardHeader><div><CardTitle>Active workflows</CardTitle><CardDescription>Live execution status</CardDescription></div><Badge>Phase 4</Badge></CardHeader>

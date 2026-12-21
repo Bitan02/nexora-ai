@@ -29,6 +29,8 @@ and PROJECT_STATUS.md records what works and what doesn't.
 - [x] Mocked-HTTP tests incl. acceptance 11 and 12; ESLint added
 - [ ] Live smoke test with real keys (`npm run llm:smoke`)
 - [x] Local-only mode through Ollama (`LLM_MODE=local`), $0 per call
+- [x] Groq provider; hybrid mode with local-only routing for private data
+- [x] Claude Code connector (MCP) and saved plans
 - Embeddings moved to Phase 6 (needed there; API details unconfirmed now)
 
 ## Phase 3 — Agent framework

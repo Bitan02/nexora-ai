@@ -19,6 +19,7 @@ function extractMessage(body) {
   return parts.filter((p) => typeof p === 'string' && p).join(' | ');
 }
 
+const DAY_HINT = /per[ _-]?day|perday/i;
 const RATE_HINT = /per[ _-]?minute|perminute|per[ _-]?second|requests? per|rate[ _-]?limit|too many requests|slow down/i;
 const QUOTA_HINT = /credit|billing|spend|balance|insufficient|payment|per[ _-]?day|perday|daily|monthly|quota exceeded for metric.*day|exhausted your/i;
 const AUTH_HINT = /api[ _-]?key|unauthori[sz]ed|invalid.*(key|token|credential)|API_KEY_INVALID|permission denied|forbidden/i;
@@ -39,7 +40,10 @@ export function classifyHttpError({ status, body, headers, provider, model, secr
 
   if (status === 401 || status === 403) return new LLMError('auth', msg, info);
   if (status === 402) return new LLMError('quota', msg, info);
+  if (status === 413) return new LLMError('too_large', msg, info); // e.g. Groq: prompt exceeds tokens per minute
+  if (/json_validate_failed/.test(raw)) return new LLMError('schema_validation', msg, info);
   if (status === 429) {
+    if (DAY_HINT.test(raw)) return new LLMError('quota', msg, info);
     if (RATE_HINT.test(raw) || (retryAfterMs !== undefined && !QUOTA_HINT.test(raw))) {
       return new LLMError('rate_limit', msg, { ...info, retryAfterMs });
     }

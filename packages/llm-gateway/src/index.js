@@ -5,5 +5,5 @@ export { MODELS, ROUTES, CAPABILITIES, findModel } from './models.js';
 export { costUsd, estimateMaxCost, estimateTokens } from './cost.js';
 export { createHealthTracker, memoryHealthStore, redisHealthStore } from './health.js';
 export { selectCandidates } from './router.js';
-export { providersFromEnv, llmMode, createGeminiProvider, createMistralProvider, createXaiProvider, createOllamaProvider } from './providers/index.js';
+export { providersFromEnv, llmMode, createGeminiProvider, createMistralProvider, createXaiProvider, createOllamaProvider, createGroqProvider } from './providers/index.js';
 export { createPrismaUsageStore, createMemoryUsageStore, monthStart } from './usage-store.js';

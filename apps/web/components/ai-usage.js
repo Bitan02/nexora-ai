@@ -128,7 +128,7 @@ const REASONS = {
   local_only: 'Off (local-only mode)', cloud_mode: 'Off (cloud mode)', auth_failed: 'Key rejected',
   not_running: 'Ollama not running', model_not_installed: 'Model not downloaded',
 };
-const NAMES = { ollama: 'Ollama (this computer)', gemini: 'Google Gemini', xai: 'xAI Grok', mistral: 'Mistral AI' };
+const NAMES = { ollama: 'Ollama (this computer)', groq: 'Groq', gemini: 'Google Gemini', xai: 'xAI Grok', mistral: 'Mistral AI' };
 
 function ProviderRow({ p }) {
   const state = !p.configured ? [REASONS[p.reason] ?? 'Not configured', 'default', CircleDashed]

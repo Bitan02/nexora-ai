@@ -25,6 +25,7 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "worker:ping": "node scripts/ping-worker.js",
+    "mcp:login": "npm run login -w @nexora/mcp",
     "llm:smoke": "node scripts/llm-smoke.js"
   },
   "allowScripts": {

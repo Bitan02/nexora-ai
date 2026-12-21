@@ -60,6 +60,10 @@ Base path `/api/v1`. JSON only. All input validated with Zod; unknown keys strip
 | GET | /workspaces/:wid/ai/providers | viewer | provider configured/available state, models, prices (never keys) |
 | GET | /workspaces/:wid/businesses/:bid/ai/usage?days=30 | viewer | totals, by model, month-to-date spend vs budget, last 20 calls (estimates) |
 | PUT | /workspaces/:wid/businesses/:bid/ai/budget | admin | `{ monthlyLimitUsd, hardLimit }`, audited |
+| GET | /workspaces/:wid/businesses/:bid/plans | viewer | saved plans, without content |
+| GET | /workspaces/:wid/businesses/:bid/plans/:id | viewer | one plan |
+| POST | /workspaces/:wid/businesses/:bid/plans | member | `{ title, content, source }`, audited. Stores a document; executes nothing |
+| DELETE | /workspaces/:wid/businesses/:bid/plans/:id | admin | audited |
 
 ## Later phases (shape only)
 

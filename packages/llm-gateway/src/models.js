@@ -11,6 +11,9 @@
  * Capability tags: reasoning, code, summarize, classify, fast.
  */
 export const MODELS = [
+  // Groq (groq.com). Ids confirmed against the live /models list on 2026-12-21. The free plan has low daily limits.
+  { provider: 'groq', id: 'openai/gpt-oss-20b', capabilities: ['classify', 'fast', 'summarize'], inputPer1M: 0.10, outputPer1M: 0.50, contextTokens: 131_072, priceVerified: false },
+  { provider: 'groq', id: 'openai/gpt-oss-120b', capabilities: ['reasoning', 'code', 'summarize'], inputPer1M: 0.15, outputPer1M: 0.75, contextTokens: 131_072, priceVerified: false },
   // Google Gemini. gemini-3.6-flash rises from $0.75/$3.75 to $1.50/$7.50 on 2027-01-01; the higher price is used.
   { provider: 'gemini', id: 'gemini-3.5-flash-lite', capabilities: ['classify', 'fast', 'summarize'], inputPer1M: 0.30, outputPer1M: 2.50, contextTokens: 1_000_000, priceVerified: false },
   { provider: 'gemini', id: 'gemini-3.6-flash', capabilities: ['summarize', 'fast', 'reasoning', 'code'], inputPer1M: 1.50, outputPer1M: 7.50, contextTokens: 1_000_000, priceVerified: false },
@@ -31,11 +34,11 @@ export const MODELS = [
  * interleaved so a single provider outage always leaves another provider to try.
  */
 export const ROUTES = {
-  classify:  ['mistral:mistral-small-2603', 'gemini:gemini-3.5-flash-lite', 'xai:grok-4.3'],
-  fast:      ['mistral:mistral-small-2603', 'gemini:gemini-3.5-flash-lite', 'xai:grok-4.3'],
-  summarize: ['gemini:gemini-3.5-flash-lite', 'mistral:mistral-small-2603', 'xai:grok-4.3'],
-  reasoning: ['gemini:gemini-3.6-flash', 'xai:grok-4.3', 'mistral:mistral-medium-2604', 'gemini:gemini-3.1-pro-preview'],
-  code:      ['xai:grok-4.7', 'gemini:gemini-3.6-flash', 'mistral:mistral-medium-2604'],
+  classify:  ['groq:openai/gpt-oss-20b', 'mistral:mistral-small-2603', 'gemini:gemini-3.5-flash-lite', 'xai:grok-4.3'],
+  fast:      ['groq:openai/gpt-oss-20b', 'mistral:mistral-small-2603', 'gemini:gemini-3.5-flash-lite', 'xai:grok-4.3'],
+  summarize: ['groq:openai/gpt-oss-20b', 'gemini:gemini-3.5-flash-lite', 'mistral:mistral-small-2603', 'xai:grok-4.3'],
+  reasoning: ['gemini:gemini-3.6-flash', 'groq:openai/gpt-oss-120b', 'xai:grok-4.3', 'mistral:mistral-medium-2604', 'gemini:gemini-3.1-pro-preview'],
+  code:      ['xai:grok-4.7', 'gemini:gemini-3.6-flash', 'groq:openai/gpt-oss-120b', 'mistral:mistral-medium-2604'],
 };
 
 export const CAPABILITIES = /** @type {const} */ (['reasoning', 'code', 'summarize', 'classify', 'fast']);

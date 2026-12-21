@@ -120,6 +120,7 @@ model Business {
   objectives BusinessObjective[]
   aiUsage    AiUsage[]
   aiBudget   AiBudget?
+  plans      BusinessPlan[]
 
   /// Target of composite FKs so child rows cannot reference another workspace's business.
   @@unique([id, workspaceId])
@@ -253,4 +254,23 @@ model AiBudget {
   @@unique([businessId, workspaceId])
   @@index([workspaceId])
   @@map("ai_budgets")
+}
+
+/// Written plans (markdown) for a business: by the user, or by Claude through the MCP connector.
+model BusinessPlan {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  workspaceId String   @map("workspace_id") @db.Uuid
+  businessId  String   @map("business_id") @db.Uuid
+  title       String
+  content     String
+  source      String   @default("user") /// user | claude
+  createdById String?  @map("created_by_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business Business @relation(fields: [businessId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+
+  @@index([businessId, createdAt(sort: Desc)])
+  @@index([workspaceId])
+  @@map("business_plans")
 }

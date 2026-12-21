@@ -14,14 +14,27 @@ local psql are not installed. Host port 5432 is held by a local Postgres and 543
 by another project's container (`nexusai-postgres-1`), so NEXORA uses **5442**
 (Postgres) and **6380** (Redis). Git repository on `main`.
 
-## Current operating mode: local only
+## Current operating mode: hybrid, cheapest setup
 
-The owner runs everything on their own PC for now and will supply cloud keys again when
-deploying. `.env` has `LLM_MODE=local`: only Ollama is used and cloud keys are ignored.
-PC: Ryzen 7 5800H, 15 GB RAM, RTX 3050 4 GB. **Ollama is not installed yet, so no live local
-call has been made**; the adapter is tested with mocked HTTP only.
-To go back: `LLM_MODE=cloud`. The owner also wants video creation the cheapest way: plan in
-DEVELOPMENT_ROADMAP Phase 7 (local FFmpeg pipeline, not built).
+Chosen by the owner on 2026-12-21. No paid Claude API for now.
+
+| Job | AI |
+|---|---|
+| Planning with the owner | Claude Code on their Claude Pro plan, through `apps/mcp` |
+| Background agents (Phase 3+) | Groq and Gemini free tiers |
+| Data marked `private` | Ollama `qwen3:4b` on the owner's PC |
+
+* Groq and Gemini verified live, including structured output on both Groq models.
+* Ollama `qwen3:4b` verified live with private routing (only 127.0.0.1 contacted): sorting and a
+  structured plan were valid. About 72% fits on the GPU; the first call after loading took over a minute,
+  later ones 10–25 s. Its plan assigned some steps to the wrong agent, so don't rely on it for planning.
+* The connector was tested end to end over stdio against the real API and test database.
+* Whether the Gemini key is on Google's free tier can't be seen from here. Costs shown are always
+  estimated at paid prices, and the $5 monthly limit applies to that estimate.
+* The installed `qwen2.5:3b` has a research licence: don't use it for business work.
+* The earlier "xAI key" was a Groq key; it is now in `GROQ_API_KEY`.
+* Video creation the cheapest way is planned in DEVELOPMENT_ROADMAP Phase 7 (not built).
+* Phase 3 must mark agent calls that contain customer data as `sensitivity: 'private'`.
 
 ## Cost priority
 
@@ -45,15 +58,15 @@ AI budget ($5/business/month). Don't deploy before the MVP works locally.
 | Lint | ✅ | ESLint 10 flat config, clean |
 | Smoke check | ✅ (no keys yet) | `npm run llm:smoke` lists models per configured provider and flags registry ids that don't exist; `--call` sends one tiny prompt each |
 
-### Test results (actually run): 81 passed
+### Test results (actually run): 95 passed
 
 * `@nexora/security` 7, `@nexora/shared` 2
-* `@nexora/llm-gateway` 32 (mocked HTTP; 10 cover Ollama and local-only mode): error classification per class, adapter parsing,
+* `@nexora/mcp` 4; `@nexora/llm-gateway` 39 (mocked HTTP; 17 cover Ollama, hybrid and private routing): error classification per class, adapter parsing,
   fallback on quota, retry on rate limit, no fallback on invalid request / content filter,
   **acceptance 11** (bad keys tried once each, then no calls at all), circuit breaker,
   key redaction, **acceptance 12** (budget refuses before any HTTP call; workflow budget stops a run),
   schema repair then fallback.
-* `@nexora/api` 40 (real Postgres + Redis): Phase 1 suite + usage recording under RLS,
+* `@nexora/api` 43 (real Postgres + Redis): Phase 1 suite + usage recording under RLS,
   cross-tenant usage blocked, usage append-only, budgets (default, per business, hard),
   gateway refuses calls once the DB-recorded budget is spent, provider status hides keys.
 * `next build` passes.
@@ -64,7 +77,8 @@ AI budget ($5/business/month). Don't deploy before the MVP works locally.
 |---|---|---|---|
 | Gemini | ✅ | ✅ all 3 exist | ✅ plain call (flash-lite) and structured JSON reasoning call (3.6-flash, ~870 output tokens incl. thinking, ≈$0.007) |
 | Mistral | ✅ valid (models listed) | ✅ fixed to `mistral-small-2603`, `mistral-medium-2604` (no "large" model offered) | ❌ "You need a subscription to access this API" (`billing_no_api_budget_configured`). Owner must activate a plan in the Mistral console. Gateway classified it as `quota` correctly |
-| xAI | ❌ rejected on both `api.x.ai` and `api.grok.com` | not checked | not run. The configured value doesn't start with `xai-`, so it is likely not an xAI key |
+| Groq | ✅ | ✅ `openai/gpt-oss-20b`, `openai/gpt-oss-120b` | ✅ plain and structured calls (2026-12-21) |
+| xAI | none configured | not checked | not run |
 
 Observed: xAI reports a bad key as HTTP 400 `invalid-argument` (not 401); the classifier maps it to `auth` correctly.
 
@@ -109,5 +123,5 @@ Terraform, CI/CD. The UI labels each with its phase.
    tokens, time), structured output, logs; evaluation hooks.
 6. Tests: message validation, permission denial, approval-required action cannot run,
    rejected approval blocks, modified payload needs new approval (acceptance 7–9).
-7. Once Ollama is installed: run `npm run llm:smoke -- --call`, then test real planning and
+7. Test real planning and
    structured-output prompts. Size agent steps to what the local model handles reliably.

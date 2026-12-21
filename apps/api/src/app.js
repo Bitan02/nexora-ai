@@ -18,6 +18,7 @@ import { workspaceRoutes } from './modules/workspaces/routes.js';
 import { createBusinessService } from './modules/businesses/service.js';
 import { businessRoutes } from './modules/businesses/routes.js';
 import { objectiveRoutes } from './modules/objectives/routes.js';
+import { planRoutes } from './modules/plans/routes.js';
 import { auditRoutes } from './modules/audit/routes.js';
 import { healthRoutes } from './modules/health/routes.js';
 import { aiProviderRoutes, aiBusinessRoutes } from './modules/ai/routes.js';
@@ -87,6 +88,7 @@ export function createApp({ prisma, redis, config, logger = createLogger('api'),
   v1.use(`${wsPath}/businesses`, biz.list);
   v1.use(bizPath, requireBusiness(prisma));
   v1.use(`${bizPath}/objectives`, objectiveRoutes({ prisma }));
+  v1.use(`${bizPath}/plans`, planRoutes({ prisma }));
   v1.use(`${bizPath}/ai`, aiBusinessRoutes({ prisma, config }));
   v1.use(bizPath, biz.scoped);
   v1.use(`${wsPath}/audit-logs`, auditRoutes({ prisma }));

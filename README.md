@@ -75,15 +75,37 @@ Runs migrations, then API, worker and web containers.
 
 `LLM_MODE` in `.env` decides where AI runs. Restart the API after changing it.
 
-**`local`** (free): every call goes to Ollama on this computer; cloud keys are ignored.
-Install [Ollama](https://ollama.com/download), then:
+| Mode | Normal work | Data marked private |
+|---|---|---|
+| `hybrid` (current) | Groq and Gemini, then Ollama as last fallback | Ollama only |
+| `local` | Ollama only; cloud keys are ignored | Ollama only |
+| `cloud` | Groq, Gemini, xAI, Mistral (those with keys) | refused |
+
+Groq (groq.com, keys start with `gsk_`) is not Grok (xAI, keys start with `xai-`).
+For Ollama, install it from https://ollama.com/download, then:
 
 ```powershell
 ollama pull qwen3:4b           # about 2.5 GB, once
-npm run llm:smoke -- --call    # checks Ollama and sends one test prompt
+npm run llm:smoke -- --call    # checks every provider with one tiny prompt
 ```
 
-**`cloud`**: uses the providers below.
+Free cloud tiers have daily limits, and Google may use free-tier content to improve its products.
+
+## Claude Code connector
+
+Lets your own Claude Code (on your Claude plan, no API key) read your businesses and save plans
+and objectives. It cannot send, publish, delete or pay for anything.
+
+1. Start NEXORA: `npm run dev:infra`, then `npm run dev:api`.
+2. Sign in once with your **NEXORA** account (lasts 14 days):
+
+   ```powershell
+   npm run mcp:login
+   ```
+3. Open Claude Code in this folder and approve the `nexora` server from `.mcp.json` when asked.
+4. Ask, for example: "List my NEXORA businesses", or "Write a 30-day plan for X and save it to NEXORA".
+
+The session token is stored in `~/.nexora/mcp-session.json`, never in the repository.
 
 Add any of `GEMINI_API_KEY`, `XAI_API_KEY`, `MISTRAL_API_KEY` to `.env` (missing keys
 show as "Not configured"; the gateway routes around them). Then:

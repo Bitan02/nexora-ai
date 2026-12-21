@@ -19,6 +19,10 @@ for (const [id, p] of Object.entries(providers)) {
     available = await p.listModels();
     console.log(`  reachable; ${available.length} models visible`);
   } catch (err) {
+    if (id === 'ollama' && llmMode() === 'hybrid') {
+      console.log('  not running. Needed only for private data: https://ollama.com/download');
+      continue;
+    }
     failures++;
     console.log(`  FAILED to list models: ${err instanceof LLMError ? `${err.kind}: ${err.message}` : err.message}`);
     if (id === 'ollama') console.log('  Install and start Ollama from https://ollama.com/download');
@@ -47,6 +51,6 @@ for (const [id, p] of Object.entries(providers)) {
   }
 }
 const configured = Object.values(providers).filter((p) => p.configured).length;
-if (!configured) console.log('\nNo providers configured. Add GEMINI_API_KEY, XAI_API_KEY and/or MISTRAL_API_KEY to .env.');
+if (!configured) console.log('\nNo providers configured. Add GROQ_API_KEY, GEMINI_API_KEY, XAI_API_KEY and/or MISTRAL_API_KEY to .env.');
 else console.log(failures ? `\n${failures} problem(s) found.` : `\n${configured} configured provider(s) look good.`);
 process.exitCode = failures || !configured ? 1 : 0;

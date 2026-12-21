@@ -10,6 +10,7 @@ export const ERROR_KINDS = /** @type {const} */ ({
   timeout:           { retry: true,  fallback: true },
   server:            { retry: true,  fallback: true },  // 5xx, network errors
   model_unavailable: { retry: false, fallback: true },  // model id unknown/retired at this provider
+  too_large:         { retry: false, fallback: true },  // over this model's request or context limit; another may take it
   schema_validation: { retry: false, fallback: true },  // output failed schema after one repair attempt
   invalid_request:   { retry: false, fallback: false }, // our request is wrong; another provider won't fix it
   content_filter:    { retry: false, fallback: false }, // never shop for a less strict model
