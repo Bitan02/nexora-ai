@@ -2,34 +2,37 @@
 //   node scripts/llm-smoke.js          → lists each provider's models and checks our registry ids exist (free)
 //   node scripts/llm-smoke.js --call   → also sends one tiny prompt per provider (costs a fraction of a cent)
 import './load-env.js';
-import { providersFromEnv, createGateway, createMemoryUsageStore, MODELS, LLMError } from '@nexora/llm-gateway';
+import { providersFromEnv, llmMode, createGateway, createMemoryUsageStore, MODELS, LLMError } from '@nexora/llm-gateway';
 
 const doCall = process.argv.includes('--call');
 const providers = providersFromEnv();
 const ctx = { workspaceId: '00000000-0000-4000-8000-000000000000', businessId: '00000000-0000-4000-8000-000000000000' };
 let failures = 0;
+console.log(`Mode: ${llmMode()}${llmMode() === 'local' ? ' (nothing is sent to cloud providers)' : ''}`);
 
 for (const [id, p] of Object.entries(providers)) {
   console.log(`\n== ${id} ==`);
-  if (!p.configured) { console.log('  unconfigured (no API key) — skipped'); continue; }
+  if (!p.configured) { console.log(`  ${p.disabledReason ? 'off in this mode' : 'unconfigured (no API key)'} — skipped`); continue; }
 
   let available = [];
   try {
     available = await p.listModels();
-    console.log(`  key works; ${available.length} models visible`);
+    console.log(`  reachable; ${available.length} models visible`);
   } catch (err) {
     failures++;
     console.log(`  FAILED to list models: ${err instanceof LLMError ? `${err.kind}: ${err.message}` : err.message}`);
+    if (id === 'ollama') console.log('  Install and start Ollama from https://ollama.com/download');
     continue;
   }
-  for (const m of MODELS.filter((x) => x.provider === id)) {
+  const registry = [...MODELS, ...(p.models ?? [])];
+  for (const m of registry.filter((x) => x.provider === id)) {
     const found = available.includes(m.id);
     if (!found) failures++;
-    console.log(`  ${found ? 'ok     ' : 'MISSING'} ${m.id}${found ? '' : '  ← update packages/llm-gateway/src/models.js'}`);
+    console.log(`  ${found ? 'ok     ' : 'MISSING'} ${m.id}${found ? '' : id === 'ollama' ? `  ← run: ollama pull ${m.id}` : '  ← update packages/llm-gateway/src/models.js'}`);
   }
 
   if (doCall) {
-    const model = MODELS.find((x) => x.provider === id && available.includes(x.id));
+    const model = registry.find((x) => x.provider === id && available.includes(x.id));
     if (!model) continue;
     const usageStore = createMemoryUsageStore();
     const gateway = createGateway({ providers, usageStore });

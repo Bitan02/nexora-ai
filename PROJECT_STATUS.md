@@ -1,6 +1,6 @@
 # NEXORA AI — Project Status
 
-_Last updated: 2026-12-20_
+_Last updated: 2026-12-21_
 
 ## Current phase
 
@@ -13,6 +13,15 @@ Windows 11, Node 24.9, npm 11.21, Docker 29.10 / Compose 5.8. pnpm, Terraform an
 local psql are not installed. Host port 5432 is held by a local Postgres and 5433
 by another project's container (`nexusai-postgres-1`), so NEXORA uses **5442**
 (Postgres) and **6380** (Redis). Git repository on `main`.
+
+## Current operating mode: local only
+
+The owner runs everything on their own PC for now and will supply cloud keys again when
+deploying. `.env` has `LLM_MODE=local`: only Ollama is used and cloud keys are ignored.
+PC: Ryzen 7 5800H, 15 GB RAM, RTX 3050 4 GB. **Ollama is not installed yet, so no live local
+call has been made**; the adapter is tested with mocked HTTP only.
+To go back: `LLM_MODE=cloud`. The owner also wants video creation the cheapest way: plan in
+DEVELOPMENT_ROADMAP Phase 7 (local FFmpeg pipeline, not built).
 
 ## Cost priority
 
@@ -36,10 +45,10 @@ AI budget ($5/business/month). Don't deploy before the MVP works locally.
 | Lint | ✅ | ESLint 10 flat config, clean |
 | Smoke check | ✅ (no keys yet) | `npm run llm:smoke` lists models per configured provider and flags registry ids that don't exist; `--call` sends one tiny prompt each |
 
-### Test results (actually run, 2026-12-20): 71 passed
+### Test results (actually run): 81 passed
 
 * `@nexora/security` 7, `@nexora/shared` 2
-* `@nexora/llm-gateway` 22 (mocked HTTP): error classification per class, adapter parsing,
+* `@nexora/llm-gateway` 32 (mocked HTTP; 10 cover Ollama and local-only mode): error classification per class, adapter parsing,
   fallback on quota, retry on rate limit, no fallback on invalid request / content filter,
   **acceptance 11** (bad keys tried once each, then no calls at all), circuit breaker,
   key redaction, **acceptance 12** (budget refuses before any HTTP call; workflow budget stops a run),
@@ -100,4 +109,5 @@ Terraform, CI/CD. The UI labels each with its phase.
    tokens, time), structured output, logs; evaluation hooks.
 6. Tests: message validation, permission denial, approval-required action cannot run,
    rejected approval blocks, modified payload needs new approval (acceptance 7–9).
-7. Optional when keys exist: run `npm run llm:smoke` and fix model ids/prices.
+7. Once Ollama is installed: run `npm run llm:smoke -- --call`, then test real planning and
+   structured-output prompts. Size agent steps to what the local model handles reliably.

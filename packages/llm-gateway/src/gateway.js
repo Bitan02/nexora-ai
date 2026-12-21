@@ -48,12 +48,13 @@ export function parseJsonText(text) {
  */
 export function createGateway(deps) {
   const {
-    providers, usageStore, logger, routes, models = MODELS,
+    providers, usageStore, logger, routes,
     health = createHealthTracker(),
     sleep = (ms) => new Promise((r) => setTimeout(r, ms)),
     random = Math.random,
     now = Date.now,
   } = deps;
+  const models = [...(deps.models ?? MODELS), ...Object.values(providers).flatMap((p) => p.models ?? [])];
   const opts = { ...DEFAULTS, ...deps.options };
   const backoff = (attempt) => Math.floor(random() * Math.min(opts.backoffMaxMs, opts.backoffBaseMs * 2 ** attempt)); // full jitter
 
@@ -74,8 +75,9 @@ export function createGateway(deps) {
   /** One provider call (+ optional schema validation/repair). Throws LLMError. */
   async function callModel(req, model, schema) {
     const provider = providers[model.provider];
+    const jsonSchema = schema ? z.toJSONSchema(schema) : undefined;
     const jsonHint = schema
-      ? `\n\nRespond with a single JSON object only, no prose, matching this JSON Schema:\n${JSON.stringify(z.toJSONSchema(schema))}`
+      ? `\n\nRespond with a single JSON object only, no prose, matching this JSON Schema:\n${JSON.stringify(jsonSchema)}`
       : '';
     let messages = req.messages;
     for (let repair = 0; repair <= 1; repair++) {
@@ -84,7 +86,7 @@ export function createGateway(deps) {
       try {
         res = await provider.complete({
           model: model.id, system: (req.system ?? '') + jsonHint || undefined, messages,
-          maxOutputTokens: req.maxOutputTokens, temperature: req.temperature, json: !!schema, timeoutMs: req.timeoutMs,
+          maxOutputTokens: req.maxOutputTokens, temperature: req.temperature, json: !!schema, jsonSchema, timeoutMs: req.timeoutMs,
         });
       } catch (err) {
         const e = err instanceof LLMError ? err : new LLMError('unknown', err.message, { provider: model.provider, model: model.id });
@@ -125,7 +127,7 @@ export function createGateway(deps) {
       const deadline = now() + opts.totalDeadlineMs;
       const candidates = selectCandidates({ capability: req.capability, policy: req.policy, providers, routes, models });
       if (!candidates.length) {
-        throw new LLMError('no_provider', `No configured provider offers capability "${req.capability}". Add an API key for one of its providers.`);
+        throw new LLMError('no_provider', `No configured provider offers capability "${req.capability}". Add an API key for one of its providers, or set LLM_MODE=local to use Ollama.`);
       }
       const attempts = [];
       let lastError;
@@ -137,7 +139,8 @@ export function createGateway(deps) {
 
         // Budget is checked against this model's worst-case cost before every call.
         const estimate = estimateMaxCost(model, req) * (schema ? 2 : 1);
-        const budget = await usageStore.checkBudget(req.ctx, estimate);
+        // Free local models are never blocked by a money budget.
+        const budget = estimate > 0 ? await usageStore.checkBudget(req.ctx, estimate) : { ok: true };
         if (!budget.ok) {
           throw new LLMError('budget_exceeded', budget.reason ?? 'AI budget exceeded', { attempts });
         }
@@ -172,7 +175,9 @@ export function createGateway(deps) {
     /** Provider configuration + health, safe to expose (no keys). */
     async status() {
       return Promise.all(Object.entries(providers).map(async ([id, p]) => {
-        const h = p.configured ? await health.check(id, p.keyFingerprint) : { ok: false, reason: 'unconfigured' };
+        let h = p.configured ? await health.check(id, p.keyFingerprint) : { ok: false, reason: p.disabledReason ?? 'unconfigured' };
+        // A live probe says more than past failures: Ollama may have just been started or stopped.
+        if (p.configured && p.probe) h = await p.probe();
         const snap = await health.snapshot(id);
         return {
           provider: id, configured: p.configured, available: h.ok, reason: h.reason ?? null,

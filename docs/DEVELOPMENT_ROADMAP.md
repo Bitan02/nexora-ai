@@ -28,6 +28,7 @@ and PROJECT_STATUS.md records what works and what doesn't.
 - [x] API: provider status, usage, budget; UI: usage card, budget, provider status
 - [x] Mocked-HTTP tests incl. acceptance 11 and 12; ESLint added
 - [ ] Live smoke test with real keys (`npm run llm:smoke`)
+- [x] Local-only mode through Ollama (`LLM_MODE=local`), $0 per call
 - Embeddings moved to Phase 6 (needed there; API details unconfirmed now)
 
 ## Phase 3 — Agent framework
@@ -52,6 +53,18 @@ gateway, retrieval with provenance, memory edit/delete/versioning.
 ## Phase 7 — Creator
 Projects/files, sandbox runner (Docker locally), build/test execution,
 artifact storage, preview, GitHub integration (branch + PR behind approval).
+
+### Video (owner requirement: cheapest way; build this slice first in Phase 7)
+Everything runs on the owner's PC at $0 per video. No generated footage of people or places.
+1. **Script**: gateway returns a Zod-validated scene list (narration, on-screen text, visual, duration).
+2. **Visuals**: the user's own photos/clips, plus text, charts and brand templates rendered to images.
+3. **Voice**: local text-to-speech. Confirm the licence of both engine and voice allows commercial use.
+4. **Captions**: timed from the voice audio of each scene.
+5. **Assembly**: FFmpeg in a BullMQ job: 9:16, 1:1 and 16:9 MP4, with progress, time limit and cancel.
+6. **Review**: preview in Creator Studio; publishing always needs approval.
+- Rendering uses the CPU/GPU, so it must not run at the same time as a local AI call.
+- Later option, off by default: a paid AI-footage provider, priced and approved per clip.
+- Done when: a real MP4 with voice and captions is produced from a business's own data with no paid call.
 
 ## Phase 8 — Marketing & Sales
 Agents + first integrations (Gmail draft/send with approval, HubSpot), leads,

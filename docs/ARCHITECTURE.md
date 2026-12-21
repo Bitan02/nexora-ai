@@ -175,3 +175,6 @@ and is checked against business/workflow budgets **before** the call.
 | D11 | xAI via the Responses API | xAI documents it as the primary text interface; Chat Completions status unclear. |
 | D12 | Cheapest-first routing, $5/month default business budget | Owner's cost priority (see AWS_ARCHITECTURE §0). |
 | D13 | Provider health shared through Redis | API status and all workers see the same circuit state. |
+| D14 | `LLM_MODE=local` runs all AI on Ollama; cloud adapters don't receive their keys | Owner runs free on their own PC first. Withholding keys makes "nothing leaves this computer" structural. Agents request capabilities, so switching to `cloud` needs no agent changes. |
+| D15 | One local model (`qwen3:4b`, Apache 2.0, 2.5 GB) for every capability | The owner's GPU has 4 GB; loading several models would swap constantly. |
+| D16 | Videos are assembled locally with FFmpeg + local voice, not AI-generated footage | $0 per video; 4 GB of video memory is too little for useful local footage generation. |

@@ -42,6 +42,7 @@ export const CAPABILITIES = /** @type {const} */ (['reasoning', 'code', 'summari
 
 /** @param {string} ref "provider:modelId" */
 export function findModel(ref, models = MODELS) {
-  const [provider, id] = ref.split(':');
+  const at = ref.indexOf(':'); // Ollama ids contain ':' themselves (qwen3:4b)
+  const [provider, id] = [ref.slice(0, at), ref.slice(at + 1)];
   return models.find((m) => m.provider === provider && m.id === id);
 }

@@ -14,6 +14,7 @@ export const trimUrl = (u) => u.replace(/\/+$/, '');
  * @property {number} maxOutputTokens
  * @property {number} [temperature]
  * @property {boolean} json   ask the provider for a JSON object response
+ * @property {object} [jsonSchema]  JSON Schema of the expected object, for providers that can enforce it
  * @property {number} timeoutMs
  *
  * @typedef {Object} CompleteResult

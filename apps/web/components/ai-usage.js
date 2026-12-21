@@ -124,12 +124,16 @@ export function AiSettings({ basePath, workspaceId, canEdit }) {
   );
 }
 
-const NAMES = { gemini: 'Google Gemini', xai: 'xAI Grok', mistral: 'Mistral AI' };
+const REASONS = {
+  local_only: 'Off (local-only mode)', cloud_mode: 'Off (cloud mode)', auth_failed: 'Key rejected',
+  not_running: 'Ollama not running', model_not_installed: 'Model not downloaded',
+};
+const NAMES = { ollama: 'Ollama (this computer)', gemini: 'Google Gemini', xai: 'xAI Grok', mistral: 'Mistral AI' };
 
 function ProviderRow({ p }) {
-  const state = !p.configured ? ['Not configured', 'default', CircleDashed]
+  const state = !p.configured ? [REASONS[p.reason] ?? 'Not configured', 'default', CircleDashed]
     : p.available ? ['Available', 'success', CircleCheck]
-    : [p.reason === 'auth_failed' ? 'Key rejected' : 'Temporarily unavailable', 'warning', CircleAlert];
+    : [REASONS[p.reason] ?? 'Temporarily unavailable', 'warning', CircleAlert];
   const [label, tone, Icon] = state;
   return (
     <div className="flex items-start justify-between gap-4 px-4 py-3">

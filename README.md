@@ -73,6 +73,18 @@ Runs migrations, then API, worker and web containers.
 
 ## AI providers
 
+`LLM_MODE` in `.env` decides where AI runs. Restart the API after changing it.
+
+**`local`** (free): every call goes to Ollama on this computer; cloud keys are ignored.
+Install [Ollama](https://ollama.com/download), then:
+
+```powershell
+ollama pull qwen3:4b           # about 2.5 GB, once
+npm run llm:smoke -- --call    # checks Ollama and sends one test prompt
+```
+
+**`cloud`**: uses the providers below.
+
 Add any of `GEMINI_API_KEY`, `XAI_API_KEY`, `MISTRAL_API_KEY` to `.env` (missing keys
 show as "Not configured"; the gateway routes around them). Then:
 
