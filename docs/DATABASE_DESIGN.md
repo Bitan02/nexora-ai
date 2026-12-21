@@ -52,7 +52,7 @@ USING (
 | BusinessPreference | 4 | business | key/value JSON, e.g. tone, report format |
 | AuditLog | 1 | workspace | actor (user/agent/system), action, target, metadata, ip; append-only (no UPDATE/DELETE grant) |
 | IdempotencyKey | 1 | user | (user_id, key) unique + route + request hash → stored response, TTL |
-| Event (outbox) | 4 | business | type, payload, correlation_id, published_at — transactional outbox; relay uses a dedicated BYPASSRLS role |
+| JobOutbox (`job_outbox`) | 4 ✅ | none | kind, workspace, business and reference ids, available_at. Ids only, no RLS (ARCHITECTURE D24) |
 | ~~AIProvider, AIModel~~ | — | — | Replaced by the in-code registry (ARCHITECTURE D10) |
 | ProviderCredential | later | workspace | per-workspace keys (BYOK); platform keys are env/Secrets Manager for now |
 | AiUsage (`ai_usage`) | 2 ✅ | business | one row per provider call: provider, model, capability, agent, outcome, error_kind, tokens, cost_usd numeric(14,8), latency, workflow_run_id, task_id. Append-only |
@@ -62,10 +62,8 @@ USING (
 | AgentConfiguration (`agent_configurations`) | 3 ✅ | business | agent on/off; no row means on |
 | AgentRun (`agent_runs`) | 3 ✅ | business | agent, version, instruction, is_private, status, output, error, tokens, cost |
 | AgentMessage (`agent_messages`) | 3 ✅ | business | validated messages of a run; append-only |
-| Workflow | 4 | business | objective text, title, created_by, status |
-| WorkflowRun | 4 | business | status, limits JSON, consumed tokens/cost, started/ended, failure_reason, lock owner+heartbeat |
-| WorkflowCheckpoint | 4 | business | run_id, checkpoint_id, parent_id, state JSONB, created_at |
-| Task | 4 | business | run_id, agent_key, title, input JSON, status, output JSON, attempt count |
+| Workflow (`workflows`) | 4 ✅ | business | goal, status, budget, assumptions, questions and answer, final output, error |
+| Task (`tasks`) | 4 ✅ | business | workflow, position, depends_on, agent, instruction, acceptance, status, revision, feedback. Attempts are `agent_runs` rows |
 | TaskDependency | 4 | business | (task_id, depends_on_task_id) unique, acyclic enforced in code |
 | TaskExecution | 4 | business | attempt, started/ended, status, error, tokens, cost |
 | Approval (`approvals`) | 3 ✅ | business | tool, args, payload_hash, summary, risk, status, expires_at, decision and result. The app may update only the decision columns |

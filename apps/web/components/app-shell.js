@@ -96,7 +96,7 @@ function Nav({ workspaceId, businessId }) {
       {NAV.map((item) => {
         const Icon = item.icon;
         const href = base && item.href !== undefined ? `${base}${item.href}` : null;
-        const active = href && pathname === href;
+        const active = href && (pathname === href || (item.href && pathname.startsWith(`${href}/`)));
         const inner = (
           <>
             <Icon className="size-4 shrink-0" />

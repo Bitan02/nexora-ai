@@ -13,6 +13,12 @@
 const READ = ['plan.read'];
 const limits = { maxSteps: 3, maxOutputTokens: 5000, maxCostUsd: 0.25 };
 
+/** Leads workflows. Not in the team list: people give it goals, and it never does tasks itself. */
+const ceo = Object.freeze({
+  key: 'ceo', version: '1.0.0', name: 'AI CEO', role: 'Chief executive', capabilities: [], instructions: '',
+  allowedTools: [], model: 'reasoning', limits: { maxSteps: 3, maxOutputTokens: 6000, maxCostUsd: 0.25 },
+});
+
 /** @type {AgentDefinition[]} */
 const definitions = [
   {
@@ -48,5 +54,6 @@ const definitions = [
 ];
 
 const byKey = new Map(definitions.map((d) => [d.key, Object.freeze(d)]));
+/** The specialists that can be given work. */
 export const listAgents = () => [...byKey.values()];
-export const getAgent = (key) => byKey.get(key);
+export const getAgent = (key) => (key === ceo.key ? ceo : byKey.get(key));

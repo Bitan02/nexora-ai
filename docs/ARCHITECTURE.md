@@ -70,10 +70,9 @@ packages/
   shared/         config loading, errors, logger, ids, Zod helpers, JSDoc types
   database/       Prisma schema, migrations, RLS SQL, tenant-scoped client helper
   security/       password hashing, session tokens, RBAC permission matrix
-  events/         event catalogue, Zod event schemas, outbox publisher
   llm-gateway/    provider adapters, model registry, routing, fallback, usage/cost (Phase 2)
   agents/         agent registry, tools, approval policy, runner (Phase 3; more agents in 5, 7-9)
-  orchestration/  LangGraph CEO graph, checkpointer, scheduler (Phase 4)
+  orchestration/  LangGraph CEO graph, workflow commands (Phase 4)
   memory/         memory + knowledge retrieval, chunking, embeddings (Phase 6)
   integrations/   integration registry, OAuth, adapters (Phase 8+)
 infrastructure/
@@ -105,30 +104,26 @@ versioning overhead without isolation benefit.
 
 ## 6. Request and workflow lifecycle
 
-1. `POST /api/v1/businesses/:bid/workflows` validates, writes a `Workflow` +
-   `WorkflowRun(status=queued)` + outbox event in one transaction, returns `202`.
-2. Outbox relay publishes the BullMQ job `workflow.run` (job id = run id → dedupe).
-3. Worker loads the run, restores the LangGraph checkpoint (Postgres), executes
-   the next node(s). Each node completion writes a checkpoint.
-4. CEO node plans → creates `Task` rows + `TaskDependency` edges. Ready tasks are
-   enqueued as `agent.task` jobs (parallel where dependencies allow).
-5. Sensitive tool calls create an `Approval` bound to a SHA-256 hash of the exact
-   canonical action payload; the run transitions to `waiting_approval` and the
-   graph interrupts.
-6. API decision on the approval enqueues `workflow.resume`; the executor re-verifies
-   the approval, hash and actor permission **at execution time** before acting.
-7. Events are persisted (`Event` table) and fanned out via Redis pub/sub to SSE.
+1. `POST .../businesses/:bid/workflows` writes a `workflows` row and a `workflow.tick` job in `job_outbox` in
+   one transaction, and returns `202`.
+2. The worker moves outbox jobs to BullMQ. A job may arrive twice; every handler tolerates that.
+3. A tick locks the workflow row, runs the LangGraph graph (sync → plan / dispatch / review) on the current
+   rows, and commits. It never calls an AI: it only creates `agent_runs` with their own outbox jobs.
+4. Planning and reviewing are agent runs of the CEO. Tasks are agent runs of the specialists, in parallel
+   where dependencies allow.
+5. A finished run stores its result, carries out its actions and adds the next tick in one transaction.
+6. Changes that need approval become `approvals` rows. The workflow goes on; the change runs when approved (D20).
+7. After each change, the business id is published on Redis and open pages re-read their data (SSE).
 
 A queue submission is never reported as success; only the run's terminal state is.
 
 ## 7. Durability and recovery
 
-* Source of truth for workflow state: Postgres (`WorkflowRun`, `WorkflowCheckpoint`,
-  `Task`, `TaskExecution`). Redis holds only transient queue state.
-* Jobs are idempotent: keyed on `(run_id, node_id, attempt)` / `task_execution_id`.
-  External side effects use an idempotency key stored before the call.
-* Worker crash: BullMQ stalled-job detection re-delivers; the worker resumes from the
-  last checkpoint. A reaper re-enqueues runs stuck in `running` with no live lock.
+* Source of truth for workflow state: Postgres (`workflows`, `tasks`, `agent_runs`, `job_outbox`). Redis holds
+  only queue state.
+* Worker crash: BullMQ delivers the run again, it is closed as `interrupted` (nothing was carried out), and the
+  next tick starts a new one.
+* Lost queue data: every run also has an `agent.recheck` job in the outbox, due 15 minutes later.
 * Hard limits per run: max iterations, max tool calls, token budget, cost budget,
   wall-clock deadline. Exceeding any → run fails with a typed reason.
 
@@ -182,3 +177,6 @@ and is checked against business/workflow budgets **before** the call.
 | D20 | Approving runs the action in the same database transaction | It runs once or not at all. Future tools that reach outside need an outbox, because a sent email can't be rolled back. |
 | D21 | One decision per approval, stored on the `approvals` row | Single approver for now. Column-level grants stop the app from editing what was requested. |
 | D22 | Agent actions are part of the validated reply, not provider tool-calling | Works the same on Groq, Gemini and Ollama, and nothing runs until the whole reply is valid. |
+| D23 | LangGraph without its checkpointer; the graph runs inside one short transaction per step | The rows already say what is done, so a second copy of the state could only disagree with them. Replaces the planned `WorkflowRun` and `WorkflowCheckpoint` tables. LangSmith tracing is switched off in code. |
+| D24 | `job_outbox` has no RLS | The relay needs every tenant's jobs. It holds ids only, and handlers read everything else under RLS. |
+| D25 | One review call checks all tasks and writes the report; one correction round | Far fewer AI calls than reviewing each task, which matters on free tiers. |

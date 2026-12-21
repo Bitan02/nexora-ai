@@ -27,6 +27,8 @@ export const PERMISSIONS = /** @type {const} */ ({
   'agent.read': 'viewer',
   'agent.run': 'member',
   'agent.configure': 'admin',
+  'workflow.read': 'viewer',
+  'workflow.run': 'member',
   'approval.read': 'viewer',
   'approval.decide': 'admin',
   'audit.read': 'admin',

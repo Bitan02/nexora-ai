@@ -3,6 +3,7 @@ import { Redis } from 'ioredis';
 import { PrismaClient } from '@prisma/client';
 import { getConfig } from '../src/config.js';
 import { createApp } from '../src/app.js';
+import { createEvents } from '../src/lib/events.js';
 import { providersFromEnv } from '@nexora/llm-gateway';
 
 /** Owner connection, bypasses RLS. Only for test cleanup and direct assertions. */
@@ -21,22 +22,18 @@ export const config = getConfig({
 });
 /** Fixed provider config for tests: only Gemini "configured", and no network access. */
 export const llmProviders = providersFromEnv({ GEMINI_API_KEY: 'test-gemini-key-abcdef' }, async () => { throw new Error('network disabled in tests'); });
-/** Records jobs instead of using a real queue; tests run them with the real runner. */
-export const agentQueue = {
-  jobs: [], fail: false,
-  async add(job) { if (this.fail) throw new Error('redis down'); this.jobs.push(job); },
-  async workerOnline() { return true; },
-};
-export const app = createApp({ prisma: appDb, redis, config, llmProviders, agentQueue });
+export const events = createEvents({ redis });
+export const app = createApp({ prisma: appDb, redis, config, llmProviders, events });
 
 export async function resetDb() {
   await ownerDb.$executeRawUnsafe(`TRUNCATE TABLE
-    approvals, agent_messages, agent_runs, agent_configurations, business_plans, ai_usage, ai_budgets, audit_logs, idempotency_keys, business_objectives, business_profiles, businesses,
+    job_outbox, approvals, agent_messages, agent_runs, tasks, workflows, agent_configurations, business_plans, ai_usage, ai_budgets, audit_logs, idempotency_keys, business_objectives, business_profiles, businesses,
     workspace_members, workspaces, sessions, users CASCADE`);
   await redis.flushdb();
 }
 
 export async function closeAll() {
+  await events.close();
   await Promise.allSettled([ownerDb.$disconnect(), appDb.$disconnect(), redis.quit()]);
 }
 

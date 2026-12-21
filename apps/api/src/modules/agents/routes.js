@@ -1,8 +1,8 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { AppError, conflict, notFound } from '@nexora/shared';
+import { conflict, notFound } from '@nexora/shared';
 import { withTenant } from '@nexora/database';
-import { TOOLS, agentEnabled, decideApproval, getAgent, listAgents, sendMessage } from '@nexora/agents';
+import { TOOLS, agentEnabled, decideApproval, createRun, listAgents, wakeWorkflow } from '@nexora/agents';
 import { parse } from '../../lib/validate.js';
 import { text, paginationQuery, idParam } from '../../lib/schemas.js';
 import { audit, reqMeta } from '../../lib/audit.js';
@@ -24,13 +24,13 @@ const runSummary = {
   costUsd: true, createdAt: true, startedAt: true, finishedAt: true,
 };
 const num = (run) => ({ ...run, costUsd: Number(run.costUsd) });
-const agentOr404 = (key) => { const a = getAgent(key); if (!a) throw notFound('Agent'); return a; };
+const agentOr404 = (key) => { const a = listAgents().find((x) => x.key === key); if (!a) throw notFound('Agent'); return a; };
 
 /**
  * Agents, their runs and their approval requests, all within one business.
- * @param {{ prisma: any, agentQueue: { add(job: { runId: string, workspaceId: string, businessId: string }): Promise<void>, workerOnline(): Promise<boolean> } }} deps
+ * @param {{ prisma: any, workerOnline: () => Promise<boolean> }} deps
  */
-export function agentRoutes({ prisma, agentQueue }) {
+export function agentRoutes({ prisma, workerOnline }) {
   const opts = { prisma };
   const agents = Router({ mergeParams: true });
   const runs = Router({ mergeParams: true });
@@ -41,7 +41,7 @@ export function agentRoutes({ prisma, agentQueue }) {
     const configs = await withTenant(req.tenant, (tx) => tx.agentConfiguration.findMany({ where: { businessId: req.tenant.businessId } }), opts);
     const enabled = new Map(configs.map((c) => [c.agentKey, c.enabled]));
     res.json({ data: {
-      workerOnline: await agentQueue.workerOnline(),
+      workerOnline: await workerOnline(),
       agents: listAgents().map((a) => ({
         key: a.key, version: a.version, name: a.name, role: a.role, capabilities: a.capabilities, enabled: enabled.get(a.key) ?? true,
         tools: a.allowedTools.map((t) => ({ key: t, kind: TOOLS[t].kind, description: TOOLS[t].description })),
@@ -67,20 +67,12 @@ export function agentRoutes({ prisma, agentQueue }) {
     const { workspaceId, businessId, userId } = req.tenant;
     const run = await withTenant(req.tenant, async (tx) => {
       if (!await agentEnabled(tx, businessId, agent.key)) throw conflict('This agent is turned off');
-      const active = await tx.agentRun.count({ where: { businessId, status: { in: ['queued', 'running'] } } });
+      const active = await tx.agentRun.count({ where: { businessId, workflowId: null, status: { in: ['queued', 'running'] } } });
       if (active >= MAX_ACTIVE_RUNS) throw conflict(`This business already has ${active} agent runs in progress. Wait for one to finish or cancel it.`);
-      const r = await tx.agentRun.create({ data: { ...body, workspaceId, businessId, agentKey: agent.key, agentVersion: agent.version, createdById: userId } });
-      await sendMessage(tx, r, { sender: 'user', recipient: agent.key, messageType: 'task.delegate', payload: { instruction: body.instruction } });
+      const r = await createRun(tx, { ...body, workspaceId, businessId, agentKey: agent.key, createdById: userId });
       await audit(tx, { ...meta(req), action: 'agent.run_started', targetType: 'agent_run', targetId: r.id, metadata: { agentKey: agent.key, isPrivate: body.isPrivate } });
       return r;
     }, opts);
-    try {
-      await agentQueue.add({ runId: run.id, workspaceId, businessId });
-    } catch {
-      await withTenant(req.tenant, (tx) => tx.agentRun.updateMany({ where: { id: run.id, status: 'queued' },
-        data: { status: 'failed', errorKind: 'queue', error: 'The job queue is not available', finishedAt: new Date() } }), opts);
-      throw new AppError('unavailable', 'The job queue is not available. Check that Redis is running.');
-    }
     res.status(202).json({ data: num(run) });
   });
 
@@ -88,7 +80,7 @@ export function agentRoutes({ prisma, agentQueue }) {
 
   runs.get('/', requirePermission('agent.read'), async (req, res) => {
     const q = parse(paginationQuery, req.query);
-    const rows = await withTenant(req.tenant, (tx) => tx.agentRun.findMany({ where: { businessId: req.tenant.businessId }, select: runSummary, ...pageArgs(q) }), opts);
+    const rows = await withTenant(req.tenant, (tx) => tx.agentRun.findMany({ where: { businessId: req.tenant.businessId, workflowId: null }, select: runSummary, ...pageArgs(q) }), opts);
     res.json(toPage(rows.map(num), q.limit));
   });
 
@@ -106,10 +98,10 @@ export function agentRoutes({ prisma, agentQueue }) {
     await withTenant(req.tenant, async (tx) => {
       const { count } = await tx.agentRun.updateMany({ where: { id, businessId, status: { in: ['queued', 'running'] } },
         data: { status: 'cancelled', finishedAt: new Date() } });
-      if (!count) {
-        if (!await tx.agentRun.findFirst({ where: { id, businessId }, select: { id: true } })) throw notFound('Agent run');
-        throw conflict('This run has already finished');
-      }
+      const run = await tx.agentRun.findFirst({ where: { id, businessId } });
+      if (!run) throw notFound('Agent run');
+      if (!count) throw conflict('This run has already finished');
+      await wakeWorkflow(tx, run);
       await audit(tx, { ...meta(req), action: 'agent.run_cancelled', targetType: 'agent_run', targetId: id });
     }, opts);
     res.json({ data: { id, status: 'cancelled' } });
@@ -123,7 +115,7 @@ export function agentRoutes({ prisma, agentQueue }) {
     const plan = await withTenant(req.tenant, async (tx) => {
       const run = await tx.agentRun.findFirst({ where: { id, businessId } });
       if (!run) throw notFound('Agent run');
-      if (run.status !== 'completed') throw conflict('This run has no finished result');
+      if (run.status !== 'completed' || run.purpose === 'plan') throw conflict('This run has no finished result');
       const p = await tx.businessPlan.create({ data: { title, content: run.output.deliverable || run.output.summary, source: 'agent',
         isPrivate: run.isPrivate, workspaceId, businessId, createdById: userId } });
       await audit(tx, { ...meta(req), action: 'plan.created', targetType: 'plan', targetId: p.id, metadata: { source: 'agent', runId: id } });

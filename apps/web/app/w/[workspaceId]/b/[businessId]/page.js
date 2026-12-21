@@ -2,13 +2,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { Crown, Workflow, Gauge, Target, Plus } from 'lucide-react';
+import { Gauge, Target, Plus } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useWorkspace, PageHeader } from '@/components/app-shell';
 import { useSession } from '@/components/session';
 import { AUTONOMY } from '@/components/business-form';
 import { AiUsageCard } from '@/components/ai-usage';
 import { PlansCard } from '@/components/plans';
+import { GoalForm, WorkflowList } from '@/components/workflows';
 import { PendingApprovalsCard } from '@/components/approvals';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -24,6 +25,7 @@ export default function BusinessOverview() {
   const [objectives, setObjectives] = useState(null);
   const [error, setError] = useState(null);
   const base = `/workspaces/${workspaceId}/businesses/${businessId}`;
+  const href = `/w/${workspaceId}/b/${businessId}`;
 
   const load = useCallback(async () => {
     try {
@@ -55,13 +57,10 @@ export default function BusinessOverview() {
       <div className="grid gap-4 p-8 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader>
-            <div><CardTitle>AI CEO</CardTitle><CardDescription>Describe an objective; the CEO plans and delegates to specialist agents.</CardDescription></div>
-            <Badge>Phase 4</Badge>
+            <div><CardTitle>AI CEO</CardTitle><CardDescription>Describe a goal; the CEO plans it and hands tasks to the agents.</CardDescription></div>
           </CardHeader>
           <CardContent>
-            <EmptyState icon={Crown} title="The AI CEO is not built yet">
-              Objective intake, planning and agent delegation arrive with the orchestration engine. Nothing here is simulated.
-            </EmptyState>
+            {canWrite ? <GoalForm basePath={base} businessHref={href} /> : <p className="text-xs text-muted-foreground">Viewers can follow workflows but not start them.</p>}
           </CardContent>
         </Card>
 
@@ -85,10 +84,10 @@ export default function BusinessOverview() {
         <PlansCard basePath={base} canDelete={role === 'owner' || role === 'admin'} />
 
         <Card>
-          <CardHeader><div><CardTitle>Active workflows</CardTitle><CardDescription>Live execution status</CardDescription></div><Badge>Phase 4</Badge></CardHeader>
-          <CardContent><EmptyState icon={Workflow} title="No workflow engine yet" /></CardContent>
+          <CardHeader><div><CardTitle>Workflows</CardTitle><CardDescription>What the AI CEO is working on</CardDescription></div></CardHeader>
+          <CardContent><WorkflowList basePath={base} businessHref={href} limit={3} /></CardContent>
         </Card>
-        <PendingApprovalsCard basePath={base} href={`/w/${workspaceId}/b/${businessId}/approvals`} />
+        <PendingApprovalsCard basePath={base} href={`${href}/approvals`} />
         <AiUsageCard basePath={base} />
       </div>
     </>

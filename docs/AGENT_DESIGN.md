@@ -70,25 +70,23 @@ AgentMessage = {
 
 ## 4. CEO orchestration (Phase 4)
 
-LangGraph state graph:
+LangGraph graph, run once per change ("tick") on the current database rows:
 
 ```
-interpret → retrieve_context → plan ──> dispatch ──> await_tasks ──> review ──┐
-                                 ▲                                    │        │
-                                 └──────────── replan (bounded) ◄─────┘        ▼
-                                                                         consolidate → done
-   any node ──> approval_interrupt (waits) / budget_exceeded / cancelled / failed
+sync ──> plan ──> dispatch ──> end
+  ├────> dispatch ──> end        (tasks open)
+  └────> review ──> dispatch     (first review sends tasks back, once)
+             └────> end          (report written)
 ```
 
-* **interpret**: structured output `{ objective, required_capabilities[], missing_info[], clarifying_questions[] }`.
-  If blocking info is missing → run pauses with a clarification request.
-* **plan**: selects agents by matching `required_capabilities` to the registry,
-  emits tasks + dependency edges; the orchestrator rejects cycles and unknown agents.
-* **dispatch**: enqueues all tasks whose dependencies are complete (parallel).
-* **review**: CEO checks each output against the task's acceptance criteria plus the
-  agent's deterministic `evaluate`; may request one revision per task (bounded).
-* Limits: `maxPlanIterations=3`, `maxTasks=25`, `maxRevisionsPerTask=1`, run budget
-  and deadline from Budget/limits.
+* **sync**: takes over the outcome of finished runs; retries once where that can help; skips tasks behind a
+  failed one; stops the workflow on quota, budget or key problems so the user can retry later.
+* **plan** (CEO run): up to 3 questions, once; or up to 8 tasks. Code rejects cycles, unknown ids and agents
+  that are off, and the CEO corrects the plan.
+* **dispatch**: starts every task whose dependencies are complete, in parallel.
+* **review** (CEO run): checks all results against their acceptance criteria and writes the report. Revised
+  tasks and the tasks built on them run again without repeating their actions. Private workflows skip corrections.
+* Facts keep their original source through the whole chain; one agent's guess can't become another's fact.
 
 ## 5. Autonomy levels
 

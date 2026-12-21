@@ -69,9 +69,10 @@ Base path `/api/v1`. JSON only. All input validated with Zod; unknown keys strip
 
 ```
 /workspaces/:wid/businesses/:bid/
-  ceo/objectives            POST → creates Workflow + Run (202)
-  workflows                 GET list; /:id GET; /:id/runs/:rid/{pause,resume,cancel} POST
-  workflows/:id/runs/:rid/events   GET (SSE)
+  workflows                 POST {goal, isPrivate, budgetUsd} → 202 (Idempotency-Key supported); GET list
+  workflows/:id             GET with tasks and runs; /answer POST; /{pause,resume,retry,cancel} POST
+  tasks                     GET ?status=
+  events                    GET (SSE): "changed" events for the business, no data
   tasks, tasks/:id          GET; /:id/messages GET
   approvals                 GET (pending first); /:id/decision POST {decision, reason, payloadHash}
   agents                    GET registry + config; /:key PATCH {enabled}; /:key/runs POST {instruction, isPrivate}

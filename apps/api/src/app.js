@@ -19,6 +19,8 @@ import { createBusinessService } from './modules/businesses/service.js';
 import { businessRoutes } from './modules/businesses/routes.js';
 import { objectiveRoutes } from './modules/objectives/routes.js';
 import { planRoutes } from './modules/plans/routes.js';
+import { workflowRoutes } from './modules/workflows/routes.js';
+import { createEvents } from './lib/events.js';
 import { agentRoutes } from './modules/agents/routes.js';
 import { auditRoutes } from './modules/audit/routes.js';
 import { healthRoutes } from './modules/health/routes.js';
@@ -29,10 +31,10 @@ import { createGateway, createHealthTracker, redisHealthStore, createPrismaUsage
  * Build the Express app. Dependencies are injected so tests can use their own clients.
  * @param {{ prisma: import('@prisma/client').PrismaClient, redis: import('ioredis').Redis,
  *           config: import('./config.js').ApiConfig, logger?: import('pino').Logger,
- *           agentQueue: ReturnType<typeof import('./lib/agentQueue.js').createAgentQueue>,
+ *           events?: ReturnType<typeof createEvents>,
  *           llmProviders?: ReturnType<typeof providersFromEnv> }} deps
  */
-export function createApp({ prisma, redis, config, agentQueue, logger = createLogger('api'), llmProviders = providersFromEnv() }) {
+export function createApp({ prisma, redis, config, logger = createLogger('api'), events = createEvents({ redis, logger }), llmProviders = providersFromEnv() }) {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', config.TRUST_PROXY);
@@ -90,7 +92,18 @@ export function createApp({ prisma, redis, config, agentQueue, logger = createLo
   v1.use(`${wsPath}/businesses`, biz.list);
   v1.use(bizPath, requireBusiness(prisma));
   v1.use(`${bizPath}/objectives`, objectiveRoutes({ prisma }));
-  const agent = agentRoutes({ prisma, agentQueue });
+  // Every successful change in a business refreshes the pages that have it open.
+  v1.use(bizPath, (req, res, next) => {
+    if (req.method !== 'GET') res.on('finish', () => { if (res.statusCode < 400) events.publish(req.tenant.businessId); });
+    next();
+  });
+  /** The worker refreshes this key while it runs (apps/worker). */
+  const workerOnline = async () => { try { return (await redis.exists('worker:heartbeat')) === 1; } catch { return false; } };
+  const agent = agentRoutes({ prisma, workerOnline });
+  const flow = workflowRoutes({ prisma, events, idempotency: idem });
+  v1.use(`${bizPath}/workflows`, flow.workflows);
+  v1.use(`${bizPath}/tasks`, flow.tasks);
+  v1.use(`${bizPath}/events`, flow.stream);
   v1.use(`${bizPath}/agents`, agent.agents);
   v1.use(`${bizPath}/agent-runs`, agent.runs);
   v1.use(`${bizPath}/approvals`, agent.approvals);

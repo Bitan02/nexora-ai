@@ -1,13 +1,14 @@
-// NEXORA worker: runs agents from the "agent-runs" queue, plus a "system" queue with a ping
-// used for health checks, a liveness heartbeat, and graceful shutdown.
+// NEXORA worker. Moves jobs from the database outbox to BullMQ, runs agents ("agent-runs") and advances
+// workflows ("workflows"). Also a "system" queue with a ping for health checks, a heartbeat, and graceful shutdown.
 import '../../../scripts/load-env.js';
-import { Worker } from 'bullmq';
+import { Queue, Worker } from 'bullmq';
 import { Redis } from 'ioredis';
 import { z } from 'zod';
 import { createLogger, loadConfig } from '@nexora/shared';
 import { getPrisma, disconnectPrisma } from '@nexora/database';
 import { createGateway, createHealthTracker, createPrismaUsageStore, providersFromEnv, redisHealthStore } from '@nexora/llm-gateway';
-import { createRunner } from '@nexora/agents';
+import { createRunner, relayJobs } from '@nexora/agents';
+import { advanceWorkflow } from '@nexora/orchestration';
 
 const logger = createLogger('worker');
 const config = loadConfig({
@@ -40,9 +41,37 @@ const gateway = createGateway({
   health: createHealthTracker({ store: redisHealthStore(connection) }),
   usageStore: createPrismaUsageStore({ prisma, defaultMonthlyLimitUsd: config.LLM_DEFAULT_MONTHLY_BUDGET_USD }),
 });
-const runner = createRunner({ prisma, gateway, logger, audit: (tx, e) => tx.auditLog.createMany({ data: [e] }) });
-const agentWorker = new Worker('agent-runs', (job) => runner.run(job.data), { connection, concurrency: config.AGENT_CONCURRENCY });
+/** Tells the API which business changed, so open pages refresh. See apps/api/src/lib/events.js. */
+const notify = (businessId) => connection.publish('nexora:events', businessId).catch(() => {});
+const runner = createRunner({ prisma, gateway, logger, notify, audit: (tx, e) => tx.auditLog.createMany({ data: [e] }) });
+const agentWorker = new Worker('agent-runs', ({ data }) => runner.run({ ...data, runId: data.refId, recheck: data.kind === 'agent.recheck' }),
+  { connection, concurrency: config.AGENT_CONCURRENCY });
 agentWorker.on('failed', (job, err) => logger.error({ jobId: job?.id, err: err.message }, 'agent job failed'));
+
+// Separate from agent runs, so quick scheduling steps never wait behind slow AI calls.
+const flowWorker = new Worker('workflows', async ({ data }) => {
+  await advanceWorkflow({ prisma, workspaceId: data.workspaceId, businessId: data.businessId, workflowId: data.refId });
+  notify(data.businessId);
+}, { connection, concurrency: config.WORKER_CONCURRENCY });
+flowWorker.on('failed', (job, err) => logger.error({ jobId: job?.id, attempt: job?.attemptsMade, err: err.message }, 'workflow step failed'));
+
+const queues = { agent: new Queue('agent-runs', { connection }), workflow: new Queue('workflows', { connection }) };
+const deliver = (job) => {
+  const isAgent = job.kind.startsWith('agent.');
+  // Rechecks and workflow steps are safe to repeat; an agent run is attempted once per run row.
+  return queues[isAgent ? 'agent' : 'workflow'].add(job.kind, job, {
+    jobId: job.kind === 'agent.run' ? job.refId : `${job.kind}-${job.id}`,
+    attempts: isAgent ? 1 : 5, backoff: { type: 'exponential', delay: 1000 }, removeOnComplete: 1000, removeOnFail: 1000,
+  });
+};
+let relaying = Promise.resolve();
+let relayFailed = false;
+const relay = setInterval(() => {
+  relaying = relaying.then(() => relayJobs({ prisma, deliver })).then(() => { relayFailed = false; }, (err) => {
+    if (!relayFailed) logger.error({ err: err.message }, 'could not move jobs to the queue; retrying');
+    relayFailed = true;
+  });
+}, 1000);
 
 const beat = () => connection.set(HEARTBEAT_KEY, new Date().toISOString(), 'EX', 30).catch(() => {});
 beat();
@@ -54,8 +83,10 @@ async function shutdown(signal) {
   closing = true;
   logger.info({ signal }, 'draining worker');
   clearInterval(heartbeat);
+  clearInterval(relay);
+  await relaying;
   // close() waits for in-flight jobs to finish before resolving.
-  await Promise.all([systemWorker.close(), agentWorker.close()]);
+  await Promise.all([systemWorker.close(), agentWorker.close(), flowWorker.close(), queues.agent.close(), queues.workflow.close()]);
   await disconnectPrisma();
   await connection.del(HEARTBEAT_KEY).catch(() => {});
   await connection.quit();

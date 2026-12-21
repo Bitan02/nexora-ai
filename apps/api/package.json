@@ -12,9 +12,9 @@
   "dependencies": {
     "@nexora/agents": "*",
     "@nexora/database": "*",
+    "@nexora/orchestration": "*",
     "@nexora/security": "*",
     "@nexora/shared": "*",
-    "bullmq": "^6.9.0",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
     "express": "^5.3.0",

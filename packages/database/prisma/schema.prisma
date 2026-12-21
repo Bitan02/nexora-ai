@@ -125,6 +125,8 @@ model Business {
   agentMessages AgentMessage[]
   agentConfigs  AgentConfiguration[]
   approvals     Approval[]
+  workflows     Workflow[]
+  tasks         Task[]
 
   /// Target of composite FKs so child rows cannot reference another workspace's business.
   @@unique([id, workspaceId])
@@ -323,6 +325,10 @@ model AgentRun {
   status       AgentRunStatus @default(queued)
   instruction  String
   isPrivate    Boolean        @default(false) @map("is_private")
+  /// work | revise | plan | review. The last two are the CEO's steps in a workflow.
+  purpose      String         @default("work")
+  workflowId   String?        @map("workflow_id") @db.Uuid
+  taskId       String?        @map("task_id") @db.Uuid
   output       Json?
   errorKind    String?        @map("error_kind")
   error        String?
@@ -337,6 +343,8 @@ model AgentRun {
   finishedAt   DateTime?      @map("finished_at") @db.Timestamptz(6)
 
   business  Business       @relation(fields: [businessId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  workflow  Workflow?      @relation(fields: [workflowId, businessId], references: [id, businessId], onDelete: Cascade)
+  task      Task?          @relation(fields: [taskId, businessId], references: [id, businessId], onDelete: Cascade)
   messages  AgentMessage[]
   approvals Approval[]
 
@@ -344,6 +352,7 @@ model AgentRun {
   @@unique([id, businessId])
   @@index([businessId, createdAt(sort: Desc)])
   @@index([workspaceId])
+  @@index([workflowId])
   @@map("agent_runs")
 }
 
@@ -396,4 +405,98 @@ model Approval {
   @@index([businessId, status, createdAt(sort: Desc)])
   @@index([workspaceId])
   @@map("approvals")
+}
+
+enum WorkflowStatus {
+  running
+  needs_input
+  paused
+  completed
+  failed
+  cancelled
+}
+
+enum TaskStatus {
+  pending
+  running
+  completed
+  failed
+  skipped
+  cancelled
+}
+
+/// A goal the CEO works on. These rows are the only state: any worker can continue from them.
+model Workflow {
+  id          String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  workspaceId String         @map("workspace_id") @db.Uuid
+  businessId  String         @map("business_id") @db.Uuid
+  title       String
+  goal        String
+  isPrivate   Boolean        @default(false) @map("is_private")
+  status      WorkflowStatus @default(running)
+  budgetUsd   Decimal        @map("budget_usd") @db.Decimal(10, 4)
+  assumptions Json           @default("[]")
+  questions   Json           @default("[]")
+  answer      String?
+  reviews     Int            @default(0) /// CEO reviews applied so far
+  output      Json?
+  errorKind   String?        @map("error_kind")
+  error       String?
+  createdById String?        @map("created_by_id") @db.Uuid
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+  retriedAt   DateTime?      @map("retried_at") @db.Timestamptz(6)
+  finishedAt  DateTime?      @map("finished_at") @db.Timestamptz(6)
+
+  business Business   @relation(fields: [businessId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  tasks    Task[]
+  runs     AgentRun[]
+
+  @@unique([id, businessId])
+  @@index([businessId, createdAt(sort: Desc)])
+  @@index([workspaceId])
+  @@map("workflows")
+}
+
+model Task {
+  id          String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  workspaceId String     @map("workspace_id") @db.Uuid
+  businessId  String     @map("business_id") @db.Uuid
+  workflowId  String     @map("workflow_id") @db.Uuid
+  position    Int        /// 1, 2, 3… within the workflow
+  dependsOn   Int[]      @map("depends_on") /// positions of earlier tasks
+  title       String
+  agentKey    String     @map("agent_key")
+  instruction String
+  acceptance  String
+  status      TaskStatus @default(pending)
+  revision    Int        @default(0)
+  feedback    String?    /// what the CEO asked to change
+  error       String?
+  createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  finishedAt  DateTime?  @map("finished_at") @db.Timestamptz(6)
+
+  business Business   @relation(fields: [businessId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  workflow Workflow   @relation(fields: [workflowId, businessId], references: [id, businessId], onDelete: Cascade)
+  runs     AgentRun[]
+
+  @@unique([id, businessId])
+  @@unique([workflowId, position])
+  @@index([businessId, createdAt(sort: Desc)])
+  @@index([workspaceId])
+  @@map("tasks")
+}
+
+/// Jobs waiting to be handed to the queue, written in the same transaction as the change that needs them.
+/// Holds ids only, never content: the relay reads it across tenants, so it has no RLS.
+model JobOutbox {
+  id          BigInt   @id @default(autoincrement())
+  kind        String   /// agent.run | agent.recheck | workflow.tick
+  workspaceId String   @map("workspace_id") @db.Uuid
+  businessId  String   @map("business_id") @db.Uuid
+  refId       String   @map("ref_id") @db.Uuid
+  availableAt DateTime @default(now()) @map("available_at") @db.Timestamptz(6)
+
+  @@index([availableAt])
+  @@map("job_outbox")
 }

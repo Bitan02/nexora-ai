@@ -9,10 +9,10 @@ import {
  */
 export const NAV = [
   { key: 'overview', label: 'Overview', icon: LayoutDashboard, href: '' },
-  { key: 'ceo', label: 'AI CEO', icon: Crown, phase: 4 },
+  { key: 'ceo', label: 'AI CEO', icon: Crown, href: '/ceo' },
   { key: 'agents', label: 'Agents', icon: Bot, href: '/agents' },
-  { key: 'workflows', label: 'Workflows', icon: Workflow, phase: 4 },
-  { key: 'tasks', label: 'Tasks', icon: ListChecks, phase: 4 },
+  { key: 'workflows', label: 'Workflows', icon: Workflow, href: '/workflows' },
+  { key: 'tasks', label: 'Tasks', icon: ListChecks, href: '/tasks' },
   { key: 'projects', label: 'Projects', icon: FolderKanban, phase: 7 },
   { key: 'creator', label: 'Creator Studio', icon: Code2, phase: 7 },
   { key: 'marketing', label: 'Marketing', icon: Megaphone, phase: 8 },

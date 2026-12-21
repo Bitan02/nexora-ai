@@ -1,18 +1,17 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
-import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { Bot, Play } from 'lucide-react';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { useWorkspace, PageHeader } from '@/components/app-shell';
+import { WorkerNotice, useBusinessEvents } from '@/components/live';
+import { Report } from '@/components/report';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/input';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, Badge, EmptyState } from '@/components/ui/card';
 
 const RUN_TONE = { queued: 'default', running: 'primary', completed: 'success', failed: 'warning', cancelled: 'default' };
-const ITEM_TONE = { fact: 'success', estimate: 'warning', assumption: 'warning', recommendation: 'primary' };
-const ACTION_LABEL = { done: 'Done', waiting_for_approval: 'Waiting for approval', refused: 'Not carried out' };
 const TOOL_NOTE = { read: 'reads', draft: 'saves as a proposal', change: 'asks for your approval' };
 const isActive = (r) => r.status === 'queued' || r.status === 'running';
 
@@ -37,14 +36,7 @@ export default function AgentsPage() {
       setInfo(a.data); setRuns(r.data);
     } catch (e) { setError(e.message); }
   }, [base]);
-  useEffect(() => { load(); }, [load]);
-
-  const working = runs.some(isActive);
-  useEffect(() => {
-    if (!working) return undefined;
-    const t = setInterval(load, 2500);
-    return () => clearInterval(t);
-  }, [working, load]);
+  useBusinessEvents(base, load);
 
   const act = async (fn) => {
     setBusy(true); setError(null);
@@ -66,11 +58,7 @@ export default function AgentsPage() {
       <PageHeader title="Agents" description="Give one agent a job. It works in the background and reports back here." />
       <div className="space-y-4 p-8">
         {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
-        {info && !info.workerOnline ? (
-          <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs">
-            The background worker is not running, so agents will wait in the queue. Start it with <code>npm run dev:worker</code>.
-          </div>
-        ) : null}
+        <WorkerNotice basePath={base} />
 
         {info ? (
           <div className="grid gap-4 lg:grid-cols-3">
@@ -147,7 +135,6 @@ export default function AgentsPage() {
   );
 }
 
-/** Agent text is always rendered as plain text, so nothing a model writes can run in the page. */
 function RunDetail({ base, run, canSave, approvalsHref }) {
   const [full, setFull] = useState(null);
   const [saved, setSaved] = useState(false);
@@ -171,30 +158,7 @@ function RunDetail({ base, run, canSave, approvalsHref }) {
     <div className="mt-3 space-y-4 rounded-lg bg-muted/40 p-4 text-sm">
       {error ? <p role="alert" className="text-xs text-destructive">{error}</p> : null}
       {run.error ? <p className="text-xs">{run.error}</p> : null}
-      {out ? (
-        <>
-          <p className="break-words">{out.summary}</p>
-          <ul className="space-y-2">
-            {out.items.map((i, n) => (
-              <li key={n} className="flex items-start gap-2 text-xs"><Badge tone={ITEM_TONE[i.kind]}>{i.kind}</Badge>
-                <span className="min-w-0 break-words">{i.text}{i.source ? <span className="text-muted-foreground"> ({i.source.replaceAll('_', ' ')})</span> : null}</span></li>
-            ))}
-          </ul>
-          {out.checks.relabelledFacts ? <p className="text-xs text-muted-foreground">{out.checks.relabelledFacts} claim(s) were presented as facts without a valid source, so they are shown as assumptions.</p> : null}
-          {out.deliverable ? <div className="whitespace-pre-wrap break-words rounded-lg border border-border bg-background p-4 leading-relaxed">{out.deliverable}</div> : null}
-          {out.actions.length ? (
-            <div>
-              <p className="mb-1 text-xs font-medium">Actions</p>
-              <ul className="space-y-1 text-xs">
-                {out.actions.map((a, n) => (
-                  <li key={n} className="break-words">{ACTION_LABEL[a.status]}: {a.tool} {a.args?.title ?? a.args?.value ?? ''}{a.detail ? ` (${a.detail})` : ''}{' '}
-                    {a.status === 'waiting_for_approval' ? <Link href={approvalsHref} className="text-primary hover:underline">Review</Link> : null}</li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
-        </>
-      ) : null}
+      {out ? <Report output={out} approvalsHref={approvalsHref} /> : null}
       {full ? (
         <div className="flex items-center justify-between gap-3">
           <p className="text-xs text-muted-foreground">{full.model ? `${full.model} · ${full.inputTokens + full.outputTokens} tokens · est. $${full.costUsd.toFixed(4)} at list price` : 'No AI was used'}</p>

@@ -2,9 +2,10 @@ import { describe, it, expect, beforeAll, beforeEach, afterAll } from 'vitest';
 import { withTenant } from '@nexora/database';
 import { LLMError } from '@nexora/llm-gateway';
 import { createRunner } from '@nexora/agents';
-import { appDb, ownerDb, resetDb, closeAll, registerUser, createBusiness, agentQueue } from './helpers.js';
+import { appDb, ownerDb, resetDb, closeAll, registerUser, createBusiness } from './helpers.js';
 
 let alice, bob, biz, base;
+const jobOf = (runId) => ({ runId, workspaceId: alice.workspaceId, businessId: biz.id });
 const report = (over = {}) => ({ summary: 'Done', deliverable: '# Result', items: [{ kind: 'recommendation', text: 'Focus on brokers' }], ...over });
 
 /** Real runner and database; only the model's replies are scripted. */
@@ -24,7 +25,7 @@ async function run(agent, replies, body = {}) {
   const res = await alice.http.post(`${base}/agents/${agent}/runs`).send({ instruction: 'Help me', ...body });
   expect(res.status, JSON.stringify(res.body)).toBe(202);
   const { runner, requests } = runnerWith(replies);
-  await runner.run(agentQueue.jobs.at(-1));
+  await runner.run(jobOf(res.body.data.id));
   return { requests, run: (await alice.http.get(`${base}/agent-runs/${res.body.data.id}`)).body.data };
 }
 const addPlan = (businessId, title, isPrivate = false) => ownerDb.businessPlan.create({ data: { workspaceId: alice.workspaceId, businessId, title, content: `content of ${title}`, isPrivate } });
@@ -44,7 +45,6 @@ beforeAll(async () => {
 beforeEach(async () => {
   biz = await createBusiness(alice.http, alice.workspaceId, { name: `Biz ${Math.random()}` });
   base = `/workspaces/${alice.workspaceId}/businesses/${biz.id}`;
-  agentQueue.fail = false;
   await setLevel(2);
 });
 afterAll(closeAll);
@@ -87,7 +87,7 @@ describe('running agents', () => {
 
   it('does not repeat a run that was interrupted or already finished', async () => {
     const { run: r } = await run('analyzer', [{ lookups: [], output: report() }]);
-    const job = agentQueue.jobs.at(-1);
+    const job = jobOf(r.id);
     const again = runnerWith([]);
     await again.runner.run(job);
     await ownerDb.agentRun.update({ where: { id: r.id }, data: { status: 'running' } });
@@ -96,14 +96,11 @@ describe('running agents', () => {
     expect(await ownerDb.agentRun.findUnique({ where: { id: r.id } })).toMatchObject({ status: 'failed', errorKind: 'interrupted' });
   });
 
-  it('refuses disabled agents, too many runs, viewers and other tenants, and reports a dead queue', async () => {
+  it('refuses disabled agents, too many runs, viewers and other tenants', async () => {
     await alice.http.patch(`${base}/agents/sales`).send({ enabled: false }).expect(200);
     expect((await alice.http.post(`${base}/agents/sales/runs`).send({ instruction: 'x' })).status).toBe(409);
     expect((await alice.http.post(`${base}/agents/nobody/runs`).send({ instruction: 'x' })).status).toBe(404);
     expect((await bob.http.get(`${base}/agent-runs`)).status).toBe(404);
-    agentQueue.fail = true;
-    expect((await alice.http.post(`${base}/agents/planner/runs`).send({ instruction: 'x' })).status).toBe(503);
-    agentQueue.fail = false;
     for (let i = 0; i < 5; i++) await alice.http.post(`${base}/agents/planner/runs`).send({ instruction: 'x' }).expect(202);
     expect((await alice.http.post(`${base}/agents/planner/runs`).send({ instruction: 'x' })).status).toBe(409);
   });
