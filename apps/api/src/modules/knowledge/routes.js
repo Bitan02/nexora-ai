@@ -5,6 +5,7 @@ import { withTenant } from '@nexora/database';
 import { CATEGORIES, FileError, MAX_BYTES, addDocument, createMemory, detectType, reindexDocument, updateMemory } from '@nexora/knowledge';
 import { parse } from '../../lib/validate.js';
 import { text, paginationQuery, idParam } from '../../lib/schemas.js';
+import { fileName } from '../../lib/upload.js';
 import { audit, reqMeta } from '../../lib/audit.js';
 import { pageArgs, toPage } from '../../lib/pagination.js';
 import { requirePermission } from '../../middleware/tenant.js';
@@ -13,16 +14,6 @@ const memorySchema = z.strictObject({ category: z.enum(CATEGORIES), content: tex
 const memoryUpdate = memorySchema.extend({ isPrivate: z.boolean(), version: z.number().int().min(1) });
 const searchSchema = z.strictObject({ query: text(500), includePrivate: z.boolean().default(false) });
 const documentFields = { id: true, title: true, type: true, sizeBytes: true, isPrivate: true, status: true, error: true, note: true, createdAt: true };
-
-/** The name travels in a header, so it never appears in the request log. Only its last part is kept. */
-function fileName(req) {
-  let name = '';
-  try { name = decodeURIComponent(req.get('x-file-name') ?? ''); } catch { /* reported below */ }
-  // eslint-disable-next-line no-control-regex
-  name = name.split(/[\\/]/).at(-1).replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, '').trim();
-  if (!name || name.length > 200) throw new AppError('validation_error', 'The file needs a name of at most 200 characters');
-  return name;
-}
 
 /**
  * Documents and notes of one business, and searching them. "Private" limits which AI may read something, not which

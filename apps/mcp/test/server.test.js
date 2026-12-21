@@ -1,4 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { createServer } from '../src/server.js';
@@ -26,12 +29,12 @@ afterEach(() => client?.close());
 const call = (name, args = {}) => client.callTool({ name, arguments: args });
 
 describe('NEXORA MCP connector', () => {
-  it('offers only read and add tools', async () => {
+  it('offers no tool that deletes, sends or publishes', async () => {
     await connect();
     const { tools } = await client.listTools();
-    expect(tools.map((t) => t.name).sort()).toEqual(['add_objective', 'get_ai_spending', 'get_business', 'get_plan',
-      'list_businesses', 'list_objectives', 'list_plans', 'save_plan', 'search_knowledge']);
-    expect(tools.filter((t) => !t.annotations.readOnlyHint).map((t) => t.name).sort()).toEqual(['add_objective', 'save_plan']);
+    expect(tools.map((t) => t.name).sort()).toEqual(['add_objective', 'add_video_photo', 'create_video', 'get_ai_spending', 'get_business', 'get_plan', 'get_video',
+      'import_video', 'list_businesses', 'list_objectives', 'list_plans', 'list_videos', 'make_video', 'save_plan', 'search_knowledge', 'update_video_script']);
+    expect(tools.filter((t) => !t.annotations.readOnlyHint).map((t) => t.name).sort()).toEqual(['add_objective', 'add_video_photo', 'create_video', 'import_video', 'make_video', 'save_plan', 'update_video_script']);
   });
 
   it('saves a plan through the API as the signed-in user, marked as written by Claude', async () => {
@@ -49,6 +52,43 @@ describe('NEXORA MCP connector', () => {
     const r = await call('search_knowledge', { businessId: B, query: 'prices' });
     expect(JSON.parse(r.content[0].text)[0].title).toBe('Prices.pdf');
     expect(JSON.parse(fetch.mock.calls.at(-1)[1].body)).toEqual({ query: 'prices' });
+  });
+
+  it('writes a script as Claude, so that its claims are checked', async () => {
+    const V = '00000000-0000-4000-8000-000000000003';
+    const fetch = await connect((url, init) => reply(init.method === 'PUT' ? { id: V, stage: 'idle', version: 2, unverified: ['500'] } : { id: V, version: 1 }, 201));
+    const r = JSON.parse((await call('create_video', { businessId: B, title: 'Offer', scenes: [{ narration: '500 happy clients.' }] })).content[0].text);
+    expect(r).toMatchObject({ id: V, status: 'draft', checkWithUser: ['500'] });
+    const [url, init] = fetch.mock.calls.at(-1);
+    expect(url).toMatch(new RegExp(`/videos/${V}$`));
+    expect(JSON.parse(init.body)).toMatchObject({ source: 'claude', version: 1, format: '9:16', scenes: [{ headline: '', points: [], photoId: null }] });
+  });
+
+  it('neither shows nor changes private videos', async () => {
+    const V = '00000000-0000-4000-8000-000000000003';
+    const secret = { id: V, title: 'Dana', isPrivate: true, stage: 'idle', version: 1, scenes: [], photos: [] };
+    const fetch = await connect((url) => reply(url.includes('?limit') ? [secret] : secret));
+    expect((await call('list_videos', { businessId: B })).content[0].text).toBe('[]');
+    for (const [name, extra] of [['get_video'], ['make_video'], ['update_video_script', { scenes: [{ narration: 'x' }] }], ['add_video_photo', { filePath: import.meta.filename }]]) {
+      const r = await call(name, { businessId: B, videoId: V, ...extra });
+      expect(r.isError, name).toBe(true);
+      expect(r.content[0].text).not.toContain('Dana');
+    }
+    expect(fetch.mock.calls.every(([, init]) => init.method === 'GET')).toBe(true);
+  });
+
+  it('uploads only existing MP4 files with a full path', async () => {
+    const fetch = await connect(() => reply({ id: 'v', stage: 'idle', version: 1, renderedVersion: 1, durationMs: 9000, sizeBytes: 4 }, 201));
+    const go = (filePath) => call('import_video', { businessId: B, title: 'Grüße', filePath });
+    for (const bad of ['v.mp4', import.meta.filename, path.join(os.tmpdir(), 'missing-nexora.mp4')]) expect((await go(bad)).isError, bad).toBe(true);
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'mcp-test-'));
+    await writeFile(path.join(dir, 'v.mp4'), 'data');
+    expect(JSON.parse((await go(path.join(dir, 'v.mp4'))).content[0].text)).toMatchObject({ status: 'ready', seconds: 9 });
+    await rm(dir, { recursive: true });
+    const [url, init] = fetch.mock.calls.at(-1);
+    expect(url).toMatch(/videos\/import$/);
+    expect(decodeURIComponent(init.headers['X-File-Name'])).toBe('Grüße');
+    expect(Buffer.from(init.body).toString()).toBe('data');
   });
 
   it('gives clear errors without leaking the token', async () => {

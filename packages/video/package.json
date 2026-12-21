@@ -1,0 +1,17 @@
+{
+  "name": "@nexora/video",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.js" },
+  "scripts": { "test": "vitest run" },
+  "dependencies": {
+    "@huggingface/transformers": "^3.5.1",
+    "@nexora/database": "*",
+    "@nexora/shared": "*",
+    "kokoro-js": "1.2.1",
+    "sharp": "^0.35.6",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": { "vitest": "^4.1.12" }
+}

@@ -1,5 +1,5 @@
 import {
-  LayoutDashboard, Crown, Bot, Workflow, ListChecks, FolderKanban, Code2, Megaphone, Handshake,
+  LayoutDashboard, Crown, Bot, Workflow, ListChecks, FolderKanban, Clapperboard, Megaphone, Handshake,
   Wallet, LifeBuoy, BookOpen, Plug, BarChart3, ShieldCheck, Settings,
 } from 'lucide-react';
 
@@ -14,7 +14,7 @@ export const NAV = [
   { key: 'workflows', label: 'Workflows', icon: Workflow, href: '/workflows' },
   { key: 'tasks', label: 'Tasks', icon: ListChecks, href: '/tasks' },
   { key: 'projects', label: 'Projects', icon: FolderKanban, phase: 7 },
-  { key: 'creator', label: 'Creator Studio', icon: Code2, phase: 7 },
+  { key: 'creator', label: 'Creator Studio', icon: Clapperboard, href: '/creator' },
   { key: 'marketing', label: 'Marketing', icon: Megaphone, phase: 8 },
   { key: 'sales', label: 'Sales', icon: Handshake, phase: 8 },
   { key: 'finance', label: 'Finance', icon: Wallet, phase: 9 },

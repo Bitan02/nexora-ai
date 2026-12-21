@@ -6,16 +6,16 @@ import { checkApiUrl } from './session.js';
  * @param {{ getSession: () => ({ apiUrl: string, token: string } | null), fetch?: typeof fetch }} deps
  */
 export function createApi({ getSession, fetch = globalThis.fetch }) {
-  async function request(path, { method = 'GET', body } = {}) {
+  async function request(path, { method = 'GET', body, fileName } = {}) {
     const session = getSession(); // read on every call, so a new login needs no restart
     if (!session?.token) throw new Error('Not signed in to NEXORA. Ask the user to run "npm run mcp:login" in the project folder.');
     let res;
     try {
       res = await fetch(`${checkApiUrl(session.apiUrl)}/api/v1${path}`, {
         method,
-        headers: { Authorization: `Bearer ${session.token}`, 'X-Requested-With': 'nexora', 'Content-Type': 'application/json' },
-        body: body === undefined ? undefined : JSON.stringify(body),
-        signal: AbortSignal.timeout(20_000),
+        headers: { Authorization: `Bearer ${session.token}`, 'X-Requested-With': 'nexora', ...(fileName ? { 'Content-Type': 'application/octet-stream', 'X-File-Name': encodeURIComponent(fileName) } : { 'Content-Type': 'application/json' }) },
+        body: body === undefined || fileName ? body : JSON.stringify(body),
+        signal: AbortSignal.timeout(fileName ? 90_000 : 20_000),
         redirect: 'error',
       });
     } catch {
@@ -26,6 +26,8 @@ export function createApi({ getSession, fetch = globalThis.fetch }) {
     if (!res.ok) throw new Error(json?.error?.message ?? `NEXORA returned HTTP ${res.status}`);
     return json?.data;
   }
+
+  const upload = (path, fileName, body) => request(path, { method: 'POST', body, fileName });
 
   /** Every business the user can open, with its workspace and the user's role there. */
   async function listBusinesses() {
@@ -43,5 +45,5 @@ export function createApi({ getSession, fetch = globalThis.fetch }) {
     return `/workspaces/${b.workspaceId}/businesses/${b.id}`;
   }
 
-  return { request, listBusinesses, businessPath };
+  return { request, upload, listBusinesses, businessPath };
 }

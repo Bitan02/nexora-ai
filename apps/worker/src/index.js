@@ -10,6 +10,7 @@ import { createGateway, createHealthTracker, createPrismaUsageStore, providersFr
 import { createRunner, relayJobs } from '@nexora/agents';
 import { createWeb } from '@nexora/research';
 import { createIndexer, createSearch } from '@nexora/knowledge';
+import { createVideoMaker } from '@nexora/video';
 import { advanceWorkflow } from '@nexora/orchestration';
 
 const logger = createLogger('worker');
@@ -48,7 +49,8 @@ const notify = (businessId) => connection.publish('nexora:events', businessId).c
 const web = createWeb();
 if (!web.search) logger.warn('web search is off: TAVILY_API_KEY is empty');
 const embedder = embedderFromEnv();
-const runner = createRunner({ prisma, gateway, web, searchKnowledge: createSearch({ prisma, embedder, logger }), logger, notify, audit: (tx, e) => tx.auditLog.createMany({ data: [e] }) });
+const searchKnowledge = createSearch({ prisma, embedder, logger });
+const runner = createRunner({ prisma, gateway, web, searchKnowledge, logger, notify, audit: (tx, e) => tx.auditLog.createMany({ data: [e] }) });
 const agentWorker = new Worker('agent-runs', ({ data }) => runner.run({ ...data, runId: data.refId, recheck: data.kind === 'agent.recheck' }),
   { connection, concurrency: config.AGENT_CONCURRENCY });
 agentWorker.on('failed', (job, err) => logger.error({ jobId: job?.id, err: err.message }, 'agent job failed'));
@@ -65,11 +67,16 @@ const indexer = createIndexer({ prisma, embedder, notify, logger });
 const documentWorker = new Worker('documents', ({ data }) => indexer.run(data), { connection, concurrency: 1 });
 documentWorker.on('failed', (job, err) => logger.error({ jobId: job?.id, err: err.message }, 'document job failed'));
 
-const queues = { agent: new Queue('agent-runs', { connection }), workflow: new Queue('workflows', { connection }), document: new Queue('documents', { connection }) };
-const QUEUE_OF = { 'agent.run': 'agent', 'agent.recheck': 'agent', 'workflow.tick': 'workflow', 'document.index': 'document', 'memory.index': 'document' };
+// One video at a time: it keeps the processor busy.
+const videos = createVideoMaker({ prisma, gateway, searchKnowledge, notify, logger });
+const videoWorker = new Worker('videos', ({ data }) => videos.run(data), { connection, concurrency: 1 });
+videoWorker.on('failed', (job, err) => logger.error({ jobId: job?.id, err: err.message }, 'video job failed'));
+
+const queues = { agent: new Queue('agent-runs', { connection }), workflow: new Queue('workflows', { connection }), document: new Queue('documents', { connection }), video: new Queue('videos', { connection }) };
+const QUEUE_OF = { 'agent.run': 'agent', 'agent.recheck': 'agent', 'workflow.tick': 'workflow', 'document.index': 'document', 'memory.index': 'document', 'video.write': 'video', 'video.render': 'video' };
 const deliver = (job) => {
   const queue = QUEUE_OF[job.kind];
-  // Rechecks, workflow steps and document jobs are safe to repeat; an agent run is attempted once per run row.
+  // Rechecks, workflow steps, document and video jobs are safe to repeat; an agent run is attempted once per run row.
   return queues[queue].add(job.kind, job, {
     jobId: job.kind === 'agent.run' ? job.refId : `${job.kind}-${job.id}`,
     attempts: queue === 'agent' ? 1 : 5, backoff: { type: 'exponential', delay: 1000 }, removeOnComplete: 1000, removeOnFail: 1000,
@@ -97,7 +104,7 @@ async function shutdown(signal) {
   clearInterval(relay);
   await relaying;
   // close() waits for in-flight jobs to finish before resolving.
-  await Promise.all([systemWorker.close(), agentWorker.close(), flowWorker.close(), documentWorker.close(), ...Object.values(queues).map((q) => q.close())]);
+  await Promise.all([systemWorker.close(), agentWorker.close(), flowWorker.close(), documentWorker.close(), videoWorker.close(), ...Object.values(queues).map((q) => q.close())]);
   await disconnectPrisma();
   await connection.del(HEARTBEAT_KEY).catch(() => {});
   await connection.quit();

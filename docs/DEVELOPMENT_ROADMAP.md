@@ -64,7 +64,7 @@ budget stop.
 Projects/files, sandbox runner (Docker locally), build/test execution,
 artifact storage, preview, GitHub integration (branch + PR behind approval).
 
-### Video (owner requirement: cheapest way; build this slice first in Phase 7)
+### Video (owner requirement: cheapest way) — built, except the owner's own film clips
 Everything runs on the owner's PC at $0 per video. No generated footage of people or places.
 1. **Script**: gateway returns a Zod-validated scene list (narration, on-screen text, visual, duration).
 2. **Visuals**: the user's own photos/clips, plus text, charts and brand templates rendered to images.

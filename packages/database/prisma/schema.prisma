@@ -130,6 +130,7 @@ model Business {
   documents     KnowledgeDocument[]
   memories      BusinessMemory[]
   chunks        KnowledgeChunk[]
+  videos        Video[]
 
   /// Target of composite FKs so child rows cannot reference another workspace's business.
   @@unique([id, workspaceId])
@@ -494,7 +495,7 @@ model Task {
 /// Holds ids only, never content: the relay reads it across tenants, so it has no RLS.
 model JobOutbox {
   id          BigInt   @id @default(autoincrement())
-  kind        String   /// agent.run | agent.recheck | workflow.tick | document.index | memory.index
+  kind        String   /// agent.run | agent.recheck | workflow.tick | document.index | memory.index | video.write | video.render
   workspaceId String   @map("workspace_id") @db.Uuid
   businessId  String   @map("business_id") @db.Uuid
   refId       String   @map("ref_id") @db.Uuid
@@ -624,4 +625,83 @@ model KnowledgeChunk {
   @@index([workspaceId])
   @@index([words], type: Gin)
   @@map("knowledge_chunks")
+}
+
+enum VideoStage {
+  idle
+  writing
+  rendering
+}
+
+/// A short video made on this PC: a script (scenes) that is spoken, drawn and assembled locally.
+model Video {
+  id              String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  workspaceId     String     @map("workspace_id") @db.Uuid
+  businessId      String     @map("business_id") @db.Uuid
+  title           String
+  brief           String
+  /// Only the AI on this PC may write the script.
+  isPrivate       Boolean    @default(false) @map("is_private")
+  format          String     /// 9:16 | 1:1 | 16:9
+  voice           String
+  accent          String     @db.Char(7)
+  targetSeconds   Int        @map("target_seconds")
+  /// Validated by packages/video/src/script.js. Null until written.
+  scenes          Json?
+  /// Numbers in the script that appear nowhere in the given information.
+  unverified      Json       @default("[]")
+  /// Goes up with every change that would alter the video.
+  version         Int        @default(1)
+  stage           VideoStage @default(idle)
+  progress        Int        @default(0)
+  error           String?
+  /// The version the stored file shows. Null when there is no file.
+  renderedVersion Int?       @map("rendered_version")
+  durationMs      Int?       @map("duration_ms")
+  sizeBytes       Int?       @map("size_bytes")
+  createdById     String?    @map("created_by_id") @db.Uuid
+  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business Business     @relation(fields: [businessId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  photos   VideoPhoto[]
+  file     VideoFile?
+
+  @@unique([id, businessId])
+  @@index([businessId, createdAt(sort: Desc)])
+  @@index([workspaceId])
+  @@map("videos")
+}
+
+/// The owner's own pictures for one video, re-encoded without location or camera data.
+model VideoPhoto {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  videoId     String   @map("video_id") @db.Uuid
+  workspaceId String   @map("workspace_id") @db.Uuid
+  businessId  String   @map("business_id") @db.Uuid
+  name        String
+  width       Int
+  height      Int
+  content     Bytes
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  video Video @relation(fields: [videoId, businessId], references: [id, businessId], onDelete: Cascade)
+
+  @@index([videoId])
+  @@index([workspaceId])
+  @@map("video_photos")
+}
+
+/// The finished MP4, apart from the video so that lists never load it.
+model VideoFile {
+  videoId     String @id @map("video_id") @db.Uuid
+  workspaceId String @map("workspace_id") @db.Uuid
+  businessId  String @map("business_id") @db.Uuid
+  content     Bytes
+
+  video Video @relation(fields: [videoId, businessId], references: [id, businessId], onDelete: Cascade)
+
+  @@unique([videoId, businessId])
+  @@index([workspaceId])
+  @@map("video_files")
 }

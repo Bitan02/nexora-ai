@@ -32,6 +32,8 @@ packages/agents     agent registry, tools, approval policy, runner, evaluations
 packages/orchestration   AI CEO workflows
 packages/llm-gateway     AI providers, routing, budgets
 packages/research   web search and safe page reading
+packages/knowledge  documents, notes and search
+packages/video  scripts, voice, captions and rendering of short videos
 apps/mcp        Claude Code connector
 packages/security   argon2id, session tokens, RBAC, canonical payload hashing
 infrastructure/docker   Dockerfiles + Postgres init script
@@ -106,10 +108,20 @@ https://tavily.com (1,000 searches a month, no card), put it in `.env` as `TAVIL
 node scripts/web-smoke.js --search    # checks page reading and does one search
 ```
 
+## Videos
+
+Creator Studio makes short videos on this PC for free. It needs FFmpeg (`winget install Gyan.FFmpeg`, once) and the local voice:
+
+```powershell
+npm run video:setup    # downloads the English voice, about 92 MB, once
+```
+
+Keep the worker running with `npm run dev:worker`; the Docker worker can't make videos yet.
+
 ## Claude Code connector
 
-Lets your own Claude Code (on your Claude plan, no API key) read your businesses and save plans
-and objectives. It cannot send, publish, delete or pay for anything.
+Lets your own Claude Code (on your Claude plan, no API key) read your businesses, save plans
+and objectives, and make videos. It cannot send, publish, delete or pay for anything.
 
 1. Start NEXORA: `npm run dev:infra`, then `npm run dev:api`.
 2. Sign in once with your **NEXORA** account (lasts 14 days):
@@ -118,7 +130,11 @@ and objectives. It cannot send, publish, delete or pay for anything.
    npm run mcp:login
    ```
 3. Open Claude Code in this folder and approve the `nexora` server from `.mcp.json` when asked.
-4. Ask, for example: "List my NEXORA businesses", or "Write a 30-day plan for X and save it to NEXORA".
+4. Ask, for example: "List my NEXORA businesses", or "Write a 30-day plan for X and save it to NEXORA",
+   or "Make a 30-second video about our offer for X". For videos the worker must run too: `npm run dev:worker`.
+   With a video skill in Claude Code: "Make a launch video for X with that skill and import it into NEXORA".
+
+Video skills that work with this: HyperFrames (motion graphics) and ffmpeg-skill (editing your own clips). They run in your Claude Code, not in NEXORA.
 
 The session token is stored in `~/.nexora/mcp-session.json`, never in the repository.
 

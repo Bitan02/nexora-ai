@@ -72,6 +72,9 @@ USING (
 | KnowledgeDocument (`knowledge_documents`) | 6 ✅ | business | title, type, size, checksum (unique per business), is_private, status, error, note |
 | KnowledgeFile (`knowledge_files`) | 6 ✅ | business | the original bytes, apart so lists never load them |
 | KnowledgeChunk (`knowledge_chunks`) | 6 ✅ | business | document_id or memory_id (exactly one), ordinal, page, content, is_private, embedding vector(768), embedding_model, words (tsvector, generated) |
+| Video (`videos`) | 7 ✅ | business | title, brief, is_private, format, voice, accent, scenes (JSON, checked with Zod), unverified claims, version, stage, progress, error, rendered_version |
+| VideoPhoto (`video_photos`) | 7 ✅ | business | a photo of one video, re-encoded; rows can't be changed |
+| VideoFile (`video_files`) | 7 ✅ | business | the MP4, stored uncompressed so parts can be read quickly |
 | Project | 7 | business | Creator project: name, kind, repo link |
 | ProjectFile | 7 | business | path, content hash, storage key, size |
 | Artifact | 7 | business | type, storage key, produced_by_task, checksum |

@@ -47,6 +47,12 @@ permissions (Phase 10) can restrict a member to specific businesses.
 * **Uploaded files** (`packages/knowledge`): name and first bytes must agree; parsed in a child process without our environment,
   with read access only to our code, a memory and time limit, and a limit on unpacked size. Originals are only offered as downloads.
   Their text is data like any other: a planted instruction can influence wording, not permissions.
+* **Videos** (`packages/video`): photos are decoded and saved as new JPEGs, which removes location data; only JPEG, PNG and WebP. This happens in
+  the API process, so keep `sharp` up to date. FFmpeg and the voice run as separate processes without our keys, get no text on the command line that a
+  user controls, and are ended on stop or after 15 minutes. A private video's script is written only by the local AI. Nothing is published.
+* **Imported videos** are read by ffprobe as one local MP4 file in a separate process without our keys, so they can't make it open other files or addresses.
+* **The Claude connector** can add and change videos, but never delete, publish or open private ones. It reads only picture and MP4 files by full path.
+  Whoever controls the Claude session controls those paths, so approve its tool calls with care.
 * **Private documents** reach a model only in runs marked private, which use Ollama alone. Embeddings are always local.
   The web Researcher is never given documents, because its search words leave the PC. The Claude connector searches without private ones.
 * **The boundary is code**: tool permission checks, autonomy level, approvals and

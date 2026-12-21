@@ -4,9 +4,9 @@ _Last updated: 2026-12-21_
 
 ## Current phase
 
-**Phase 6 (Memory): done.** Agents find and cite the owner's documents and notes; private ones are read only by the AI on
-this PC. Web search is on: the Tavily key was added and a live search worked on 2026-12-21.
-Next: **Phase 7 (Creator; video slice first).**
+**Phase 7 (Creator): the video part is done; projects, the code sandbox and GitHub are not built yet.**
+Creator Studio turns a description, the owner's photos and numbers into a short video with voice and captions, on this PC, at $0.
+Nothing is published. Phases 1-6 are done.
 
 ## Environment (verified)
 
@@ -47,7 +47,12 @@ Chosen by the owner on 2026-12-21. No paid Claude API for now.
   estimated at paid prices, and the $5 monthly limit applies to that estimate.
 * The installed `qwen2.5:3b` has a research licence: don't use it for business work.
 * The earlier "xAI key" was a Groq key; it is now in `GROQ_API_KEY`.
-* Video creation the cheapest way is planned in DEVELOPMENT_ROADMAP Phase 7 (not built).
+* Live videos on 2026-12-21 (sample business, since deleted): a script from Groq in a few seconds, then a 15-second 9:16 video in about
+  17 s (0.8 MB), with stop, retry, seeking and download checked in the browser. The other two shapes were rendered and looked at.
+* Live connector test on 2026-12-21 (temporary account, since deleted): a script written through the connector became an 8-second 1:1 video in 16 s;
+  an invented "250 brokers" was marked; an MP4 made elsewhere was imported.
+* A private script on `qwen3:4b` took about 70 s and **invented a phone number, a website and "thousands of brokers"**. The check now marks
+  numbers, phone numbers, addresses and such words that are not in the owner's information, but it can't find every invented claim.
 * An agent run ticked as private uses only Ollama, takes no actions, and its saved plan stays private
   (hidden from cloud agents and the Claude connector). The user has to tick it; nothing detects private data.
 
@@ -61,17 +66,19 @@ AI budget ($5/business/month). Don't deploy before the MVP works locally.
 
 | Area | Status | Evidence |
 |---|---|---|
-| Monorepo (npm workspaces) | ✅ | `apps/{api,web,worker}`, `packages/{shared,database,security,llm-gateway,agents,orchestration,research,knowledge}` |
+| Monorepo (npm workspaces) | ✅ | `apps/{api,web,worker}`, `packages/{shared,database,security,llm-gateway,agents,orchestration,research,knowledge,video}` |
 | Docker Compose infra | ✅ | pgvector/pg16 + Redis 7 healthy; api/worker/web images build. Full `docker compose --profile app up` stack not yet run end to end |
 | Prisma schema + migrations | ✅ | Phase 1 tables + `ai_usage`, `ai_budgets` |
 | Row-Level Security | ✅ | Forced RLS on all tenant tables incl. AI tables; runtime role `nexora_app` (no BYPASSRLS) |
 | Auth, CSRF, RBAC, workspaces, businesses, objectives, audit, idempotency, health | ✅ | Phase 1 |
-| Worker | ✅ | Moves jobs from the `job_outbox` table to BullMQ; queues `agent-runs` (2 at once), `workflows`, `documents` (1 at a time), `system`; heartbeat, graceful drain |
+| Worker | ✅ | Moves jobs from the `job_outbox` table to BullMQ; queues `agent-runs` (2 at once), `workflows`, `documents` and `videos` (1 at a time), `system`; heartbeat, graceful drain |
 | **AI CEO workflows** | ✅ | `packages/orchestration` (LangGraph): plan checked in code (cycles, unknown agents), parallel tasks, one round of corrections, one question round, pause, resume, cancel, retry, budget per workflow. State is only in Postgres, so any worker can continue |
 | Live updates | ✅ | One SSE stream per page (`GET .../events`) that only says "changed"; data is re-read through the authorized API |
 | **Agents** | ✅ | `packages/agents`: Researcher, Analyzer, Strategist, Planner, Marketing, Sales; step, token and cost limits; validated message trail; "facts" without a real source are relabelled as assumptions |
 | **Web research** | ✅ live search and reading checked; no whole research goal run yet | `packages/research`: Tavily search; page reader that refuses private addresses at connection time, on every redirect; size, time and type limits. Only the Researcher has it, and it has no tool that saves or changes anything. It opens only addresses from search results or the user. Never used for private work |
 | **Knowledge Base** | ✅ | `packages/knowledge` + screen: PDF, Word, text, Markdown and CSV up to 10 MB; notes with every earlier wording; search by meaning and by words together, by words only while Ollama is off. Files are read in a separate process without keys or file access, with memory and time limits. Agents get fitting passages before their first AI call and can search for more; a fact may cite a document only if the agent was shown it. Agents can propose notes, a person approves them |
+| **Creator Studio: videos** | ✅ outside Docker | `packages/video` + screen: AI or hand-written script, editable scenes, own photos, lists and bar charts, 4 English voices (Kokoro, local), captions, 9:16, 1:1 and 16:9 MP4 with FFmpeg; progress, stop, 15-minute limit, download |
+| **Videos through Claude** | ✅ | `apps/mcp`: Claude writes the script itself (no other AI is used), adds photos, starts the video and follows it, or imports a finished MP4 made with a video skill. Claims that are in no profile or document are returned to it as "check with the user". Private videos are hidden from it |
 | **Agent evaluations** | ✅ | `packages/agents/evals`: 11 cases with the real prompts and checks; real replies are recorded and replayed in the tests |
 | **Approvals** | ✅ | Policy is plain code. Changes wait for an owner/admin, are bound to a hash of the exact action, run once in the same transaction as the decision, and expire after 7 days. The app's database role cannot edit a request's content |
 | AI CEO, Workflows, Tasks, Agents and Approvals screens | ✅ | Real data only, updated live |
@@ -81,20 +88,23 @@ AI budget ($5/business/month). Don't deploy before the MVP works locally.
 | Lint | ✅ | ESLint 10 flat config, clean |
 | Smoke check | ✅ (no keys yet) | `npm run llm:smoke` lists models per configured provider and flags registry ids that don't exist; `--call` sends one tiny prompt each |
 
-### Test results (actually run): 185 passed
+### Test results (actually run): 213 passed
 
 * `@nexora/security` 7, `@nexora/shared` 2
-* `@nexora/mcp` 5; `@nexora/llm-gateway` 43 (mocked HTTP; 17 cover Ollama, hybrid and private routing): error classification per class, adapter parsing,
+* `@nexora/mcp` 8; `@nexora/llm-gateway` 43 (mocked HTTP; 17 cover Ollama, hybrid and private routing): error classification per class, adapter parsing,
   fallback on quota, retry on rate limit, no fallback on invalid request / content filter,
   **acceptance 11** (bad keys tried once each, then no calls at all), circuit breaker,
   key redaction, **acceptance 12** (budget refuses before any HTTP call; workflow budget stops a run),
   schema repair then fallback.
-* `@nexora/api` 95 (real Postgres + Redis): Phase 1 suite + usage recording under RLS,
+* `@nexora/api` 106 (real Postgres + Redis): Phase 1 suite + usage recording under RLS,
   cross-tenant usage blocked, usage append-only, budgets (default, per business, hard),
   gateway refuses calls once the DB-recorded budget is spent, provider status hides keys.
 * `@nexora/agents` 18: policy at every autonomy level, unknown tools, message validation, fact check, 11 replayed evaluations.
 * `@nexora/research` 8: private and disguised addresses, redirects, limits, page text, Tavily errors without key leaks.
 * `@nexora/knowledge` 7: real PDF, Word and text files, damaged files, a zip bomb, time limit, blocked file and program access, splitting text.
+* `@nexora/video` 14: script checks, invented claims, captions, photos without location data, real MP4s with FFmpeg, stop and cleanup, the real voice.
+  The FFmpeg and voice tests are skipped on a PC without them.
+* 11 of the API tests cover videos with a scripted AI and renderer: isolation, roles, versions, stop, private scripts, repeated jobs, playing parts of a file.
 * 15 of the API tests cover documents and notes with the real database and a scripted embedding model: isolation, roles,
   duplicates, deletion, model off, private content, invented sources, approval of notes.
 * 8 of the API tests cover research: sources, invented addresses, limits, search quota, private work, use in workflows.
@@ -164,12 +174,30 @@ Terraform, CI/CD. The UI labels each with its phase.
 20. Word search uses English word forms; search by meaning also works across languages.
 21. The process that reads files gets no keys and can't open other files, but Node 24 can't block its network access (checked).
 
+22. Making videos works only with the worker started by `npm run dev:worker`, not in the Docker image: Alpine has no FFmpeg, fonts or
+    support for the voice engine. The voice is English only.
+23. Videos use photos, text and charts. The owner's own film clips, music and logos are not supported yet.
+24. The check for invented claims compares numbers, addresses and words like "thousands". Numbers written as words and other claims need the
+    owner's eye. Photos are chosen by file name; no AI looks at them.
+25. The voice engine's pronunciation part is believed to contain GPL code (espeak-ng). That matters only if this software is
+    given to others; check it before distributing.
+26. Two packages of the voice engine had known weaknesses; newer versions are forced in the root `package.json` (`overrides`).
+27. Videos are stored in Postgres (at most 50 per business, 60 MB each), so they make database backups larger.
+28. Videos imported by Claude are stored as they are: their claims are not checked, and they can't be edited in Creator Studio.
+
 ## Exact next steps
+
+Video skills in the owner's Claude Code (`~/.claude/skills`, installed 2026-12-21 with their OK; not part of this repository):
+HyperFrames 0.10.58 (heygen-com, Apache 2.0: `hyperframes`, `hyperframes-cli`, `hyperframes-registry`, `media-use`) and ffmpeg-skill 4.40.43 (kajisho5, MIT).
+* Tested: an 8-second film rendered in 44 s without an account, was reshaped to 1:1, and both files were imported through the connector.
+* HyperFrames' usage reporting is off, and its saved rule is: free local tools only, no sign-in or credits without asking. Its texts otherwise prefer paid quality.
+* Its paid skills `reverse-any-video` and `style-sampling` were removed. `hyperframes skills update` would bring them back and copy everything into other AI tools' folders.
 
 Still to try from Phase 5: one whole goal that needs web research, through the AI CEO.
 
-Phase 7 (Creator), video slice first, as described in docs/DEVELOPMENT_ROADMAP.md:
-1. Check that the tools for a $0 video on this PC (renderer, local voice, ffmpeg) install and run on Windows; ask before downloads.
-2. Script step: a scene list checked with Zod, using brand voice and documents.
-3. Render in the worker, store the file, show it in Creator Studio with download. Nothing is published.
-4. Then projects/files and the build sandbox.
+Rest of Phase 7 (Creator), as described in docs/DEVELOPMENT_ROADMAP.md:
+1. Projects and files: tables with RLS, a file list and viewer, the Projects menu entry.
+2. Sandbox for generated code: a separate Docker container without network, secrets or access to the PC, with limits (SECURITY_DESIGN §6).
+   It needs a base image: ask before downloading. Decide how package installs work without open network access.
+3. Creator agent that writes files only into a project; builds and tests run in the sandbox; a preview on a separate origin.
+4. GitHub: branch and pull request, only behind an approval. Needs the owner's GitHub sign-in.

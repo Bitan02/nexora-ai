@@ -13,6 +13,7 @@
     "dev:infra": "docker compose up -d postgres redis",
     "dev:api": "npm run dev -w @nexora/api",
     "dev:web": "npm run dev -w @nexora/web",
+    "video:setup": "node scripts/video-setup.js",
     "dev:worker": "npm run dev -w @nexora/worker",
     "db:generate": "npm run generate -w @nexora/database",
     "db:migrate": "npm run migrate:deploy -w @nexora/database",
@@ -37,5 +38,13 @@
     "@eslint/js": "^10.0.1",
     "eslint": "^10.17.0",
     "globals": "^17.15.0"
+  },
+  "overrides": {
+    "@huggingface/transformers": {
+      "sharp": "^0.35.6"
+    },
+    "onnxruntime-node": {
+      "tar": "^8.1.12"
+    }
   }
 }

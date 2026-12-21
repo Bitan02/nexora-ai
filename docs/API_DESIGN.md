@@ -80,6 +80,10 @@ Base path `/api/v1`. JSON only. All input validated with Zod; unknown keys strip
   knowledge/memories        GET, POST {category, content, isPrivate}; /:id PUT {…, version} (409 if changed), DELETE; /:id/versions GET
   knowledge/search          POST {query, includePrivate}: passages with source, title, page
   knowledge/documents       GET; POST raw bytes, name in X-File-Name, X-Private → 202; /:id GET (text), DELETE; /:id/file GET (download); /:id/reindex POST
+  videos                    GET (also voices), POST {brief, isPrivate, targetSeconds, format, voice, accent}; /:id GET, PUT {version, title, scenes, …} (409 if changed), DELETE
+  videos/import             POST raw MP4 (≤ 60 MB), title in X-File-Name: H.264/AAC, 9:16, 1:1 or 16:9, ≤ 10 minutes
+  videos/:id/write|render   POST → 202 (409 while busy); /:id/stop POST; /:id/file GET (Range; ?download)
+  videos/:id/photos         POST raw bytes, name in X-File-Name; /:photoId GET, DELETE (409 while used)
   projects (Creator)        CRUD; /:id/files; /:id/builds POST
   integrations              GET; /:key/connect (OAuth start); /:key DELETE (revoke)
   analytics/usage           GET aggregated AIUsage
