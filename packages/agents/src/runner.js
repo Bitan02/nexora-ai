@@ -1,15 +1,32 @@
 import { AppError } from '@nexora/shared';
 import { withTenant } from '@nexora/database';
+import { financeReport } from '@nexora/finance';
+import { workload } from '@nexora/operations';
 import { getAgent, listAgents } from './registry.js';
 import { TOOLS } from './tools.js';
 import { decide } from './policy.js';
 import { sendMessage } from './messages.js';
 import { agentEnabled, requestApproval } from './approvals.js';
 import { STALE_MS, enqueue, wakeWorkflow } from './jobs.js';
-import { RunError, converse, plannableTeam, planJob, reviewJob, taskJob } from './steps.js';
+import { FINANCE_PRIVATE, RunError, converse, plannableTeam, planJob, reviewJob, taskJob } from './steps.js';
 
 const PASSAGES = { standard: { limit: 6, chars: 1200 }, private: { limit: 3, chars: 800 } };
 const PRIVATE_OUTPUT_TOKENS = 2000; // the local model has a small context window
+/** Figures for the agents that work with them. Money stays on this PC unless the owner allows monthly totals to leave it. */
+const FIGURES = {
+  finance_report: async (tx, run, now) => {
+    const today = new Date(now);
+    const { shared, months, firstMonth, currentMonthIsIncomplete: _, ...report } = await financeReport(tx, run, { today, months: 6 });
+    if (!run.isPrivate && !shared) return null;
+    // Small models compare the running month with full ones and read months without records as "no income", so neither is in the list.
+    const daysLeft = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + 1, 0)).getUTCDate() - today.getUTCDate();
+    return {
+      ...report, completeMonths: months.slice(0, -1).filter((m) => firstMonth && m.month >= firstMonth),
+      currentMonthSoFar: { ...months.at(-1), note: `Not over, ${daysLeft} days are missing. Can not be compared with a complete month.` },
+    };
+  },
+  workload: (tx, run, now) => workload(tx, run, { now }),
+};
 const DEADLINE_MS = 10 * 60_000;
 
 /**
@@ -33,10 +50,16 @@ export function createRunner({ prisma, gateway, web, searchKnowledge, logger, au
     const hasKnowledge = searchKnowledge && await tx.knowledgeChunk.findFirst({ where: { businessId: run.businessId, isPrivate: false }, select: { id: true } });
     const p = business.profile;
     const wf = run.workflowId ? await loadWorkflow(tx, run) : null;
+    const kind = getAgent(run.agentKey)?.figures;
+    const figures = kind ? await FIGURES[kind](tx, run, now()) : null;
+    if (kind === 'finance_report' && !figures) throw new RunError('private', FINANCE_PRIVATE);
     return {
       wf,
       hasKnowledge: Boolean(hasKnowledge),
+      hasLeads: Boolean(await tx.lead.findFirst({ where: { businessId: run.businessId }, select: { id: true } })),
       autonomyLevel: p?.autonomyLevel ?? 1,
+      financeShared: p?.financeShared ?? false,
+      figures: figures ? kind : null,
       data: {
         business_profile: {
           name: business.name, industry: business.industry, description: business.description, targetMarket: p?.targetMarket,
@@ -44,6 +67,7 @@ export function createRunner({ prisma, gateway, web, searchKnowledge, logger, au
         },
         objectives: objectives.map((o) => ({ ...o, description: o.description.slice(0, 500) })),
         saved_plans: plans,
+        ...(figures ? { [kind]: figures } : {}),
         ...wf?.data,
       },
     };
@@ -129,7 +153,7 @@ export function createRunner({ prisma, gateway, web, searchKnowledge, logger, au
       if (found.length) ctx.data.knowledge = found;
     }
     const common = { run, agent, ctx, today: new Date(now()).toISOString().slice(0, 10) };
-    const job = run.purpose === 'plan' ? planJob({ ...common, team: plannableTeam(team, { web, isPrivate: run.isPrivate }) })
+    const job = run.purpose === 'plan' ? planJob({ ...common, team: plannableTeam(team, { web, isPrivate: run.isPrivate, financeShared: ctx.financeShared }) })
       : run.purpose === 'review' ? reviewJob(common) : taskJob({ ...common, web, readData: (tool, args) => readData(tool, args, { tenant, run }) });
     return loop(run, tenant, agent, job, totals);
   }

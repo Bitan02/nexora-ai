@@ -57,14 +57,19 @@ export async function composeEmails(tx, tenant, item, leadIds) {
   return { from: gmail.account, messages };
 }
 
+/** Emails to leads and answers to customers count together, because Gmail counts them together. */
+export async function checkEmailLimit(tx, tenant, more, now = Date.now()) {
+  const sent = await tx.outboundAction.count({ where: { businessId: tenant.businessId, kind: { in: ['email', 'reply'] }, status: { not: 'failed' }, createdAt: { gt: new Date(now - DAY) } } });
+  if (sent + more > OUTREACH.perDay) throw conflict(`At most ${OUTREACH.perDay} emails can be sent in 24 hours, and ${sent} were already sent or are waiting`);
+}
+
 /** Checked when the approval is requested and again when it is given. */
 export async function checkEmails(tx, tenant, { from, messages }, now = Date.now()) {
   const gmail = await requireIntegration(tx, tenant, 'google');
   if (gmail.account !== from) throw conflict('Gmail is now connected to a different address. Ask for approval again.');
   const leads = await chosen(tx, tenant, messages.map((m) => m.leadId));
   leads.forEach((lead, i) => { mayWrite(lead); if (lead.email !== messages[i].to) throw conflict(`The email address of ${lead.name} was changed. Ask for approval again.`); });
-  const sent = await tx.outboundAction.count({ where: { businessId: tenant.businessId, kind: 'email', status: { not: 'failed' }, createdAt: { gt: new Date(now - DAY) } } });
-  if (sent + messages.length > OUTREACH.perDay) throw conflict(`At most ${OUTREACH.perDay} emails can be sent in 24 hours, and ${sent} were already sent or are waiting`);
+  await checkEmailLimit(tx, tenant, messages.length, now);
 }
 
 export async function composeContacts(tx, tenant, leadIds) {
@@ -81,11 +86,11 @@ export async function checkContacts(tx, tenant, { account, contacts }) {
   await chosen(tx, tenant, contacts.map((c) => c.leadId));
 }
 
-/** Called in the transaction of the approval. The worker does the rest, one lead at a time. */
+/** Called in the transaction of the approval. The worker does the rest, one at a time. */
 export async function queueOutbound(tx, tenant, kind, items) {
   const ref = { workspaceId: tenant.workspaceId, businessId: tenant.businessId };
-  for (const { leadId, ...payload } of items) {
-    const a = await tx.outboundAction.create({ data: { ...ref, leadId, kind, payload } });
+  for (const { leadId = null, ticketId = null, ...payload } of items) {
+    const a = await tx.outboundAction.create({ data: { ...ref, leadId, ticketId, kind, payload } });
     await tx.jobOutbox.createMany({ data: [{ ...ref, kind: 'outbound.send', refId: a.id }] });
   }
   return { queued: items.length };

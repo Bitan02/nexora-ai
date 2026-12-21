@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { videoTools } from './videos.js';
 import { projectTools } from './projects.js';
 import { growthTools } from './growth.js';
+import { operationsTools } from './operations.js';
 
 const businessId = z.string().uuid().describe('Business id from list_businesses');
 const READ = { readOnlyHint: true, openWorldHint: false };
@@ -73,6 +74,7 @@ export function createServer(api) {
   videoTools({ tool, api, businessId, READ, ADD });
   projectTools({ tool, api, businessId, READ, ADD });
   growthTools({ tool, api, businessId, READ, ADD });
+  operationsTools({ tool, api, businessId, READ, ADD });
 
   return server;
 }

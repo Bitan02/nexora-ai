@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { AppError, notFound } from '@nexora/shared';
 import { CATEGORIES, createMemory } from '@nexora/knowledge';
 import { campaignFields, CHANNELS, checkContacts, checkEmails, contentFields, CONTENT_LIMITS, addContent, createCampaign, emailArgs, hubspotArgs, pipeline, queueOutbound } from '@nexora/crm';
+import { PROCEDURE_LIMITS, checkReply, createProcedure, procedureFields, replyArgs } from '@nexora/operations';
 import { FOLDER, KINDS, createProject, publishable, queuePublication, startJob } from '@nexora/projects';
 
 /**
@@ -99,6 +100,26 @@ export const TOOLS = {
     async execute(tx, ctx, a) {
       await checkEmails(tx, ctx, a);
       return queueOutbound(tx, ctx, 'email', a.messages.map((m) => ({ ...m, from: a.from })));
+    },
+  },
+  'support.reply': {
+    kind: 'external', risk: 'high', byPerson: true,
+    description: 'Send the answer to a customer from the connected Gmail address.',
+    args: replyArgs,
+    describe: (a) => `Answer ${a.to} from ${a.from}: "${a.subject}"`,
+    inspect: (tx, ctx, a) => checkReply(tx, ctx, a),
+    async execute(tx, ctx, a) {
+      await checkReply(tx, ctx, a);
+      return queueOutbound(tx, ctx, 'reply', [{ ticketId: a.ticketId, from: a.from, to: a.to, subject: a.subject, body: a.body }]);
+    },
+  },
+  'procedure.create': {
+    kind: 'draft', risk: 'low',
+    description: `Save how something is done, step by step, as a draft under Operations. At most ${PROCEDURE_LIMITS.text} characters in total. The owner decides whether it is put into use.`,
+    args: z.strictObject(procedureFields),
+    describe: (a) => `Save the procedure "${a.title}"`,
+    async execute(tx, ctx, a) {
+      return { procedureId: (await createProcedure(tx, ctx, a, 'ai')).id };
     },
   },
   'hubspot.save_contacts': {

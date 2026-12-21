@@ -32,9 +32,9 @@ describe('NEXORA MCP connector', () => {
   it('offers no tool that deletes, sends or publishes', async () => {
     await connect();
     const { tools } = await client.listTools();
-    expect(tools.map((t) => t.name).sort()).toEqual(['add_objective', 'add_text', 'add_video_photo', 'create_campaign', 'create_project', 'create_video', 'get_ai_spending', 'get_business', 'get_campaign', 'get_pipeline', 'get_plan', 'get_project', 'get_video',
-      'import_video', 'list_businesses', 'list_campaigns', 'list_objectives', 'list_plans', 'list_projects', 'list_videos', 'make_video', 'save_plan', 'search_knowledge', 'update_project', 'update_text', 'update_video_script']);
-    expect(tools.filter((t) => !t.annotations.readOnlyHint).map((t) => t.name).sort()).toEqual(['add_objective', 'add_text', 'add_video_photo', 'create_campaign', 'create_project', 'create_video', 'import_video', 'make_video', 'save_plan', 'update_project', 'update_text', 'update_video_script']);
+    expect(tools.map((t) => t.name).sort()).toEqual(['add_objective', 'add_text', 'add_video_photo', 'create_campaign', 'create_project', 'create_video', 'get_ai_spending', 'get_business', 'get_campaign', 'get_finance_report', 'get_pipeline', 'get_plan', 'get_project', 'get_video', 'get_workload',
+      'import_video', 'list_businesses', 'list_campaigns', 'list_objectives', 'list_plans', 'list_procedures', 'list_projects', 'list_videos', 'make_video', 'save_plan', 'save_procedure', 'search_knowledge', 'update_project', 'update_text', 'update_video_script']);
+    expect(tools.filter((t) => !t.annotations.readOnlyHint).map((t) => t.name).sort()).toEqual(['add_objective', 'add_text', 'add_video_photo', 'create_campaign', 'create_project', 'create_video', 'import_video', 'make_video', 'save_plan', 'save_procedure', 'update_project', 'update_text', 'update_video_script']);
   });
 
   it('changes single files of a project and leaves private projects alone', async () => {
@@ -59,6 +59,23 @@ describe('NEXORA MCP connector', () => {
     const post = fetch.mock.calls.find(([, o]) => o.method === 'POST');
     expect(post[0]).toMatch(/\/campaigns$/);
     expect(JSON.parse(post[1].body)).toMatchObject({ source: 'claude', items: [{ plannedFor: null }] });
+  });
+
+  it('shows money figures only when the owner allows it, and saves procedures as drafts', async () => {
+    let shared = false;
+    const P = '44444444-4444-4444-8444-444444444444';
+    const fetch = await connect((url) => reply(url.endsWith('/finance/report') ? { shared, entries: 3, months: [{ month: '2026-12', income: 777 }] } : { id: P, version: 3, status: 'draft', title: 'Refunds', purpose: '', steps: ['Check'] }));
+    const hidden = await call('get_finance_report', { businessId: B });
+    expect(hidden.isError).toBe(true);
+    expect(hidden.content[0].text).not.toContain('777');
+    shared = true;
+    expect((await call('get_finance_report', { businessId: B })).content[0].text).toContain('777');
+    const args = { businessId: B, title: 'Refunds', steps: ['Check'] };
+    await call('save_procedure', args);
+    await call('save_procedure', { ...args, procedureId: P, version: 2 });
+    const sent = fetch.mock.calls.filter(([, o]) => o.method !== 'GET').map(([url, o]) => [o.method, url.replace(/.*operations/, ''), JSON.parse(o.body)]);
+    const body = { title: 'Refunds', purpose: '', steps: ['Check'], source: 'claude' };
+    expect(sent).toEqual([['POST', '/procedures', body], ['PATCH', `/procedures/${P}`, { ...body, version: 2 }]]);
   });
 
   it('saves a plan through the API as the signed-in user, marked as written by Claude', async () => {

@@ -9,6 +9,7 @@
  * @property {string[]} allowedTools  enforced in code by policy.js, not by the prompt
  * @property {'reasoning'|'summarize'|'fast'} model  gateway capability
  * @property {boolean} [needsWeb]     only useful with web access
+ * @property {'finance_report'|'workload'} [figures]  calculated by code and given to the agent, see runner.js
  * @property {{ maxSteps: number, maxOutputTokens: number, maxCostUsd: number }} limits
  */
 const READ = ['plan.read', 'knowledge.search'];
@@ -65,6 +66,26 @@ const definitions = [
     capabilities: ['website', 'landing_page', 'web_design', 'small_program', 'automation_script'],
     instructions: 'Turn a request for a website, page or small program into one clear project. Write a complete brief: purpose, audience, pages or functions, the exact content and facts to use, and the style. Then start it once with project.create. Do not write code in the deliverable: give the brief there, say that the project is being built under Projects, and list what the owner still has to provide.',
     allowedTools: [...READ, 'project.create', 'github.pull_request'], model: 'reasoning', limits,
+  },
+  {
+    // Has no tool that touches money, and none exists. Its figures leave this PC only when the owner allows it.
+    key: 'finance', version: '1.0.0', name: 'Finance', role: 'Financial analyst', figures: 'finance_report',
+    capabilities: ['profit_and_loss', 'budgets', 'costs', 'cash_outlook'],
+    instructions: 'Explain the money of the business using only finance_report. Its figures were calculated by code: repeat them exactly and never work out new totals yourself. currentMonthSoFar is not over: never call it a drop or a rise, and compare only completeMonths with each other. Name the largest changes, budgets that are exceeded and what the owner should look at. When the report has no figures, say so and stop. Do not give tax, legal or investment advice; name the question for an accountant instead. You can not pay, transfer or book anything.',
+    allowedTools: [...READ, 'objective.propose'], model: 'reasoning', limits,
+  },
+  {
+    // Never sees tickets: customer messages are read only by the drafting job, on the AI of this PC (packages/operations/src/answer.js).
+    key: 'support', version: '1.0.0', name: 'Support', role: 'Customer support specialist', figures: 'workload',
+    capabilities: ['faq', 'reply_templates', 'support_quality'],
+    instructions: 'Write help for customers: answers to frequent questions, reply templates and rules for good support, based on the documents and notes of the business. You see how many tickets there are, never what customers wrote. Never invent policies, prices or promises: list what the owner has to decide. When a repeatable procedure is asked for, save it once with procedure.create.',
+    allowedTools: [...READ, 'procedure.create', 'support.reply', 'memory.save'], model: 'summarize', limits,
+  },
+  {
+    key: 'operations', version: '1.0.0', name: 'Operations', role: 'Operations manager', figures: 'workload',
+    capabilities: ['procedures', 'checklists', 'bottlenecks', 'process_improvement'],
+    instructions: 'Make the daily work simpler: describe how things are done as short procedures, find what is stuck, and suggest the smallest useful change first. Use the numbers in workload exactly as they are. When a procedure is asked for, save it once with procedure.create, with one action per step; ask in the deliverable about steps you had to assume.',
+    allowedTools: [...READ, 'procedure.create', 'objective.propose', 'memory.save'], model: 'reasoning', limits,
   },
 ];
 

@@ -137,6 +137,10 @@ model Business {
   campaigns     Campaign[]
   content       ContentItem[]
   outbound      OutboundAction[]
+  finance       FinanceEntry[]
+  financeLimits FinanceBudget[]
+  tickets       Ticket[]
+  procedures    Procedure[]
 
   /// Target of composite FKs so child rows cannot reference another workspace's business.
   @@unique([id, workspaceId])
@@ -159,6 +163,9 @@ model BusinessProfile {
   autonomyLevel    Int      @default(2) @map("autonomy_level") @db.SmallInt
   createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  /// The owner allows monthly totals (never single entries) to reach AI services outside this PC.
+  financeShared Boolean @default(false) @map("finance_shared")
 
   business Business @relation(fields: [businessId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
 
@@ -803,22 +810,22 @@ model ProjectPublication {
 
 /// A connected outside service. One per service and business. The key itself is in IntegrationCredential.
 model Integration {
-  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  workspaceId String   @map("workspace_id") @db.Uuid
-  businessId  String   @map("business_id") @db.Uuid
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  workspaceId   String   @map("workspace_id") @db.Uuid
+  businessId    String   @map("business_id") @db.Uuid
   provider      String /// google | hubspot | github
-  status        String  @default("connected") /// connected | problem
+  status        String   @default("connected") /// connected | problem
   /// Which account it is, for example the email address.
   account       String
-  scopes        Json    @default("[]")
+  scopes        Json     @default("[]")
   /// google: { signature }, github: { repos }
-  settings      Json    @default("{}")
+  settings      Json     @default("{}")
   error         String?
-  connectedById String? @map("connected_by_id") @db.Uuid
-  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  connectedById String?  @map("connected_by_id") @db.Uuid
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  business Business @relation(fields: [businessId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  business   Business               @relation(fields: [businessId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
   credential IntegrationCredential?
 
   @@unique([businessId, provider])
@@ -844,9 +851,9 @@ model IntegrationCredential {
 
 /// A person or company that may become a customer. Personal data: never given to an AI outside this PC.
 model Lead {
-  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  workspaceId String   @map("workspace_id") @db.Uuid
-  businessId  String   @map("business_id") @db.Uuid
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  workspaceId  String   @map("workspace_id") @db.Uuid
+  businessId   String   @map("business_id") @db.Uuid
   name         String
   company      String   @default("")
   /// Lower case.
@@ -860,10 +867,10 @@ model Lead {
   doNotContact Boolean  @default(false) @map("do_not_contact")
   hubspotId    String?  @map("hubspot_id")
   createdById  String?  @map("created_by_id") @db.Uuid
-  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  business Business @relation(fields: [businessId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  business   Business         @relation(fields: [businessId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
   activities LeadActivity[]
   outbound   OutboundAction[]
 
@@ -904,8 +911,8 @@ model Campaign {
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  business Business @relation(fields: [businessId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
-  content ContentItem[]
+  business Business      @relation(fields: [businessId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  content  ContentItem[]
 
   @@unique([id, businessId])
   @@index([businessId, createdAt(sort: Desc)])
@@ -915,9 +922,9 @@ model Campaign {
 
 /// A post, article, ad or email text. NEXORA does not publish posts; it only sends emails, after approval.
 model ContentItem {
-  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  workspaceId String   @map("workspace_id") @db.Uuid
-  businessId  String   @map("business_id") @db.Uuid
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  workspaceId String    @map("workspace_id") @db.Uuid
+  businessId  String    @map("business_id") @db.Uuid
   campaignId  String?   @map("campaign_id") @db.Uuid
   channel     String
   /// The subject of an email.
@@ -929,10 +936,10 @@ model ContentItem {
   unverified  Json      @default("[]")
   origin      String /// ai | claude | person
   version     Int       @default(1)
-  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  business Business @relation(fields: [businessId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  business Business  @relation(fields: [businessId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
   campaign Campaign? @relation(fields: [campaignId, businessId], references: [id, businessId], onDelete: Cascade)
 
   @@index([businessId, channel, createdAt(sort: Desc)])
@@ -946,8 +953,10 @@ model OutboundAction {
   id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   workspaceId String   @map("workspace_id") @db.Uuid
   businessId  String   @map("business_id") @db.Uuid
-  leadId      String   @map("lead_id") @db.Uuid
-  kind        String /// email | hubspot
+  /// Exactly one of the two is set.
+  leadId      String?  @map("lead_id") @db.Uuid
+  ticketId    String?  @map("ticket_id") @db.Uuid
+  kind        String /// email | hubspot | reply
   /// A copy of exactly what was approved.
   payload     Json
   status      String   @default("waiting") /// waiting | sending | done | failed | unknown
@@ -957,10 +966,130 @@ model OutboundAction {
   updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   business Business @relation(fields: [businessId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
-  lead Lead @relation(fields: [leadId, businessId], references: [id, businessId], onDelete: Cascade)
+  lead     Lead?    @relation(fields: [leadId, businessId], references: [id, businessId], onDelete: Cascade)
+  ticket   Ticket?  @relation(fields: [ticketId, businessId], references: [id, businessId], onDelete: Cascade)
 
   @@index([businessId, kind, createdAt(sort: Desc)])
   @@index([leadId])
+  @@index([ticketId])
   @@index([workspaceId])
   @@map("outbound_actions")
+}
+
+/// Money that came in or went out, as recorded by the owner. NEXORA never moves money.
+model FinanceEntry {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  workspaceId String   @map("workspace_id") @db.Uuid
+  businessId  String   @map("business_id") @db.Uuid
+  date        DateTime @db.Date
+  kind        String /// income | expense
+  category    String
+  description String   @default("")
+  /// Always positive, in the currency of the business.
+  amount      Decimal  @db.Decimal(14, 2)
+  /// Recognises rows of a file that was imported before. Null when typed by hand.
+  importKey   String?  @map("import_key")
+  createdById String?  @map("created_by_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business Business @relation(fields: [businessId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+
+  @@unique([businessId, importKey])
+  @@index([businessId, date(sort: Desc)])
+  @@index([workspaceId])
+  @@map("finance_entries")
+}
+
+/// The most the owner wants to spend on a category in a month.
+model FinanceBudget {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  workspaceId  String   @map("workspace_id") @db.Uuid
+  businessId   String   @map("business_id") @db.Uuid
+  category     String
+  monthlyLimit Decimal  @map("monthly_limit") @db.Decimal(14, 2)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business Business @relation(fields: [businessId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+
+  @@unique([businessId, category])
+  @@index([workspaceId])
+  @@map("finance_budgets")
+}
+
+/// A question or complaint of a customer. Personal data: only the AI on this PC reads it.
+model Ticket {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  workspaceId     String    @map("workspace_id") @db.Uuid
+  businessId      String    @map("business_id") @db.Uuid
+  subject         String
+  customerName    String    @default("") @map("customer_name")
+  /// Lower case.
+  email           String?
+  status          String    @default("open") /// open | answered | closed
+  category        String? /// question | problem | billing | refund | complaint | other
+  priority        String    @default("normal") /// low | normal | high | urgent
+  summary         String    @default("")
+  /// The next answer, not sent yet.
+  draft           String    @default("")
+  /// Claims the AI wrote in the draft that appear nowhere in the given information.
+  unverified      Json      @default("[]")
+  stage           String    @default("idle") /// idle | answering
+  error           String?
+  version         Int       @default(1)
+  firstAnsweredAt DateTime? @map("first_answered_at") @db.Timestamptz(6)
+  createdById     String?   @map("created_by_id") @db.Uuid
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business Business         @relation(fields: [businessId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  messages TicketMessage[]
+  outbound OutboundAction[]
+
+  @@unique([id, businessId])
+  @@index([businessId, status, createdAt(sort: Desc)])
+  @@index([workspaceId])
+  @@map("tickets")
+}
+
+/// What was said in a ticket. Rows are never changed.
+model TicketMessage {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  workspaceId String   @map("workspace_id") @db.Uuid
+  businessId  String   @map("business_id") @db.Uuid
+  ticketId    String   @map("ticket_id") @db.Uuid
+  kind        String /// in | out | note
+  text        String
+  actorId     String?  @map("actor_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  ticket Ticket @relation(fields: [ticketId, businessId], references: [id, businessId], onDelete: Cascade)
+
+  @@index([ticketId, createdAt])
+  @@index([workspaceId])
+  @@map("ticket_messages")
+}
+
+/// How something is done, step by step. Approved ones are copied into a knowledge note, where every agent finds them.
+model Procedure {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  workspaceId String   @map("workspace_id") @db.Uuid
+  businessId  String   @map("business_id") @db.Uuid
+  title       String
+  purpose     String   @default("")
+  steps       Json
+  status      String   @default("draft") /// draft | active. A draft with a memoryId is a change of a procedure in use
+  /// The knowledge note with the approved wording.
+  memoryId    String?  @map("memory_id") @db.Uuid
+  origin      String /// ai | claude | person
+  version     Int      @default(1)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business Business @relation(fields: [businessId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+
+  @@index([businessId, createdAt(sort: Desc)])
+  @@index([workspaceId])
+  @@map("procedures")
 }

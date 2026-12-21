@@ -205,3 +205,6 @@ and is checked against business/workflow budgets **before** the call.
 | D47 | An approval contains every finished email, not the template | The owner approves what people will really read; later edits can't change it. |
 | D48 | An email is attempted once when its fate is unclear | Gmail can't recognise a repeat. Writing to someone twice is worse than asking the owner to look in "Sent". |
 | D49 | Gmail gets only the permission to send | Reading mail is a restricted permission at Google and would bring strangers' text and private data into NEXORA. |
+| D50 | Money figures are calculated by code; the AI only explains them, and they stay on the PC unless the owner allows totals out | Language models miscalculate, and finances are private data. Fixed categories keep customer names out of the totals. |
+| D51 | Customer messages are read by one job on the local AI that has no tools; the Support agent gets only numbers | Strangers write these texts. Without tools and without cloud AI, neither a trick nor a leak has anywhere to go. |
+| D52 | A procedure is a draft until a person puts it into use; then its text becomes a knowledge note | All agents already read notes, so nothing new is needed, and an AI can't change how the business works by itself. |

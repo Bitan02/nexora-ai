@@ -38,9 +38,9 @@ from the registry, so the CEO and orchestrator are not edited.
 | Strategist | phase 5 | strategy, positioning, pricing, revenue models | knowledge.search | reasoning | none |
 | Marketing | phase 8 | SEO, calendars, copy, campaigns | knowledge.search, web.search, integrations (drafts) | fast/summarize | publish, send email, spend ads (approval) |
 | Sales | phase 8 | leads, qualification, scripts, CRM | crm.read, crm.write(approval), email.draft | fast | contact leads, CRM writes (approval) |
-| Finance | phase 9 | budgets, projections, P&L analysis | accounting.read | reasoning | **no payment execution** — never |
-| Support | phase 9 | classify, draft replies, FAQ | kb.read, ticket.read | classify | auto-reply only if business enables it |
-| Operations | phase 9 | SOPs, bottlenecks, workflow optimisation | task.read, knowledge.search | reasoning | none |
+| Finance | built | profit and loss, budgets, costs, outlook | the report calculated by code (`finance_report`), knowledge.search, objective.propose | reasoning; private unless the owner shares totals | **no payment execution** — never |
+| Support | built | FAQ, reply templates, support quality | `workload` (numbers only, never tickets), knowledge.search, procedure.create, memory.save | summarize; ticket drafts are a separate job on local AI | every answer to a customer (approval, asked for by a person) |
+| Operations | built | procedures, checklists, bottlenecks | `workload`, knowledge.search, procedure.create, objective.propose, memory.save | reasoning | putting a procedure into use is up to a person |
 
 `memory.save` (Strategist, Marketing, Sales) only creates an approval request. Passages are added to every other task before its first AI call.
 

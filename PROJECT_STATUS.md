@@ -4,9 +4,10 @@ _Last updated: 2026-12-21_
 
 ## Current phase
 
-**Phase 8 (Marketing, Sales and integrations) is built. No real Gmail, HubSpot or GitHub account is connected yet, so these three are tested only against stand-ins.**
+**Phase 9 (Finance, Support, Operations) is built. No real Gmail, HubSpot or GitHub account is connected yet, so sending (also answers to customers) is tested only against stand-ins.**
+Finance records and explains money but can't move it. Customer messages are read only by the AI on this PC. Procedures reach the agents once a person puts them into use.
 Leads, campaigns and emails work on this PC. An email or a HubSpot contact leaves only after an approval that shows exactly what goes out.
-Phases 1-7 are done. Next: Phase 9.
+Phases 1-8 are done. Next: Phase 10.
 
 ## Environment (verified)
 
@@ -58,6 +59,10 @@ Chosen by the owner on 2026-12-21. No paid Claude API for now.
   In a browser, a hostile page in the preview could not reach the sign-in, NEXORA, the internet or the surrounding page.
 * Live Phase 8 check on 2026-12-21 (sample business, since deleted): the Marketing agent saved a campaign with 3 texts and the Sales agent an email within seconds.
   The AI **invented "60% of buyers" and "30% more views"**; both were marked. Preview and approval were clicked through with a placeholder connection; nothing could be sent.
+* Live Phase 9 check on 2026-12-21 (sample business, since deleted): 12 rows imported from a CSV file and an unreadable one reported. The Operations agent (Groq) saved a procedure in about 4 s.
+  A private Finance run on `qwen3:4b` took 67 s with correct figures, but it called the unfinished month a "drop". After the running month was given to it separately, a repeat compared only full months. It still misread one detail (days passed), so check what it writes.
+  A ticket with a planted instruction got a draft from `qwen3:4b` that confirmed nothing. It **invented "by tomorrow"**, which was not marked; promised times are marked now. A second draft followed the procedure that had been put into use. The approval screen was checked with a placeholder connection; nothing could be sent.
+  With both local jobs at once the draft took about 2 minutes, and its document search fell back to words only, because the embedding model did not answer in time.
 * An agent run ticked as private uses only Ollama, takes no actions, and its saved plan stays private
   (hidden from cloud agents and the Claude connector). The user has to tick it; nothing detects private data.
 
@@ -101,15 +106,15 @@ AI budget ($5/business/month). Don't deploy before the MVP works locally.
 | Lint | ✅ | ESLint 10 flat config, clean |
 | Smoke check | ✅ (no keys yet) | `npm run llm:smoke` lists models per configured provider and flags registry ids that don't exist; `--call` sends one tiny prompt each |
 
-### Test results (actually run): 288 passed
+### Test results (actually run): 312 passed
 
 * `@nexora/security` 9 (with encryption of keys), `@nexora/shared` 2
-* `@nexora/mcp` 10; `@nexora/llm-gateway` 43 (mocked HTTP; 17 cover Ollama, hybrid and private routing): error classification per class, adapter parsing,
+* `@nexora/mcp` 11; `@nexora/llm-gateway` 43 (mocked HTTP; 17 cover Ollama, hybrid and private routing): error classification per class, adapter parsing,
   fallback on quota, retry on rate limit, no fallback on invalid request / content filter,
   **acceptance 11** (bad keys tried once each, then no calls at all), circuit breaker,
   key redaction, **acceptance 12** (budget refuses before any HTTP call; workflow budget stops a run),
   schema repair then fallback.
-* `@nexora/api` 141 (real Postgres + Redis): Phase 1 suite + usage recording under RLS,
+* `@nexora/api` 155 (real Postgres + Redis): Phase 1 suite + usage recording under RLS,
   cross-tenant usage blocked, usage append-only, budgets (default, per business, hard),
   gateway refuses calls once the DB-recorded budget is spent, provider status hides keys.
 * `@nexora/agents` 18: policy at every autonomy level, unknown tools, message validation, fact check, 11 replayed evaluations.
@@ -124,6 +129,9 @@ AI budget ($5/business/month). Don't deploy before the MVP works locally.
 * `@nexora/crm` 7: CSV files, lead fields, filling in emails.
 * 19 of the API tests cover Phase 8: encrypted keys, sign-in state used once, roles, isolation, exact emails after approval, no repeats after a crash or lost answer,
   "do not contact" up to the last moment, daily limit, invented claims.
+* `@nexora/finance` 7: sums, outlook, bank files, unclear dates. `@nexora/operations` 2: marked claims, ticket fields.
+* 14 of the API tests cover Phase 9: figures stay on this PC unless allowed, single entries never leave, roles, isolation, drafts only on local AI, exact answer after approval,
+  no repeats, changed tickets and addresses, procedures in use, numbers without names.
 * 11 of the API tests cover videos with a scripted AI and renderer: isolation, roles, versions, stop, private scripts, repeated jobs, playing parts of a file.
 * 15 of the API tests cover documents and notes with the real database and a scripted embedding model: isolation, roles,
   duplicates, deletion, model off, private content, invented sources, approval of notes.
@@ -156,7 +164,7 @@ Observed: xAI reports a bad key as HTTP 400 `invalid-argument` (not 401); the cl
 
 ## Not built yet (nothing is simulated)
 
-Phases 9–12: finance, support, analytics, billing,
+Phases 10–12: analytics, billing,
 Terraform, CI/CD. The UI labels each with its phase.
 
 ## Known issues / decisions to revisit
@@ -217,6 +225,11 @@ Terraform, CI/CD. The UI labels each with its phase.
 38. The placeholders protect leads only if nobody types real names into a request to an agent. Text typed there goes to the AI like any other request.
 39. Leads and notes are stored unencrypted on this PC. Rules for cold emails differ by country; the owner has to know the ones that apply.
 40. Not built: publishing to social networks, spending on ads, calendar, Google Drive, Shopify, Stripe and Salesforce.
+41. Tickets are typed or pasted by hand: NEXORA can't read a mailbox, and there is no automatic answer.
+42. Every member of a workspace, also a viewer, can see its finances and tickets. Permissions per business come in Phase 10.
+43. The privacy of tickets covers the ticket itself. Text pasted from one into a request to an agent goes to the AI like any other request.
+44. Finance has one currency per business, no taxes, invoices, bank connection or bookkeeping rules. The outlook is a plain average, not a forecast. It is no replacement for an accountant.
+45. Marked promises ("tomorrow", "guaranteed") are recognised in English only.
 
 ## Exact next steps
 
@@ -230,4 +243,4 @@ Still to try from Phase 5: one whole goal that needs web research, through the A
 
 Still to try with real accounts (each needs the owner, steps in the README): Gmail with one email to the owner's own address, HubSpot, and one GitHub pull request.
 
-Phase 9 (finance, support, operations), as described in docs/DEVELOPMENT_ROADMAP.md.
+Phase 10, as described in docs/DEVELOPMENT_ROADMAP.md.

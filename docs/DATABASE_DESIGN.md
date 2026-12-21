@@ -82,10 +82,12 @@ USING (
 | IntegrationCredential (`integration_credentials`) | 8 ✅ | business | the encrypted key, separate so that normal reads never touch it |
 | Lead (`leads`), LeadActivity (`lead_activities`) | 8 ✅ | business | contact, stage, value, do_not_contact; the history can only be added to |
 | Campaign (`campaigns`), ContentItem (`content_items`) | 8 ✅ | business | texts with channel, date, status, unverified claims, version |
-| OutboundAction (`outbound_actions`) | 8 ✅ | business | one approved email or HubSpot contact and what became of it; the app can't change its content |
+| OutboundAction (`outbound_actions`) | 8 ✅ | business | one approved email, answer to a customer or HubSpot contact and what became of it; the app can't change its content |
 | Notification | 11 | workspace | user_id, type, payload, read_at |
 | Subscription | 12 | workspace | plan, status, provider ids |
-| Customer, SupportTicket | 9 | business | domain records |
+| FinanceEntry (`finance_entries`), FinanceBudget (`finance_budgets`) | 9 ✅ | business | date, kind, category from a fixed list, amount; a limit per category and month. `business_profiles.finance_shared` allows totals to leave the PC |
+| Ticket (`tickets`), TicketMessage (`ticket_messages`) | 9 ✅ | business | customer, status, draft, unverified claims, version; messages can only be added |
+| Procedure (`procedures`) | 9 ✅ | business | steps, draft or active, link to the knowledge note that agents read |
 
 Embeddings have 768 numbers (`embeddinggemma`). Each row records its `embedding_model`; search compares only rows of
 the current model, and "Read again" embeds a document anew after a change of model.

@@ -117,7 +117,7 @@ export function salesRoutes({ prisma, vault, fetch }) {
 
   r.get('/outbound', requirePermission('lead.read'), async (req, res) => {
     const q = parse(paginationQuery, req.query);
-    const rows = await db(req, (tx) => tx.outboundAction.findMany({ where: { businessId: req.tenant.businessId }, select: { id: true, kind: true, status: true, error: true, createdAt: true, payload: true, lead: { select: { id: true, name: true } } }, ...pageArgs(q) }));
+    const rows = await db(req, (tx) => tx.outboundAction.findMany({ where: { businessId: req.tenant.businessId, leadId: { not: null } }, select: { id: true, kind: true, status: true, error: true, createdAt: true, payload: true, lead: { select: { id: true, name: true } } }, ...pageArgs(q) }));
     const page = toPage(rows, q.limit);
     res.json({ ...page, data: page.data.map(({ payload, ...a }) => ({ ...a, subject: payload.subject ?? null })) });
   });

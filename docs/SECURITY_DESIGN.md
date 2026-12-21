@@ -60,7 +60,10 @@ permissions (Phase 10) can restrict a member to specific businesses.
 * **Approvals** are bound to `sha256(canonicalJSON(action))`. Execution re-checks:
   approval status = approved, not expired, hash matches the payload about to run,
   approver still has permission, action not already executed (idempotency key).
-* **Finance**: there is no payment-execution tool in the registry at all.
+* **Finance**: there is no payment-execution tool in the registry at all. Figures reach only local AI unless an owner or admin allows monthly totals to leave
+  the PC; this is checked again when a run starts. Single entries and descriptions reach no AI and not the connector.
+* **Tickets**: customer text goes only to the local AI, without tools, so a trick in a message can at worst spoil a draft. What a customer claims stays marked as unverified.
+  Agents and the Claude connector get no tickets. An answer is sent only after approval of the exact text; a changed ticket or address stops it.
 * Model output is validated against Zod schemas; failures never fall through to
   execution.
 

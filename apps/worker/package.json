@@ -15,6 +15,7 @@
     "@nexora/integrations": "*",
     "@nexora/knowledge": "*",
     "@nexora/llm-gateway": "*",
+    "@nexora/operations": "*",
     "@nexora/orchestration": "*",
     "@nexora/projects": "*",
     "@nexora/research": "*",

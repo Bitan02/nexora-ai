@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, Crown, Bot, Workflow, ListChecks, FolderKanban, Clapperboard, Megaphone, Handshake,
-  Wallet, LifeBuoy, BookOpen, Plug, BarChart3, ShieldCheck, Settings,
+  Wallet, LifeBuoy, ClipboardList, BookOpen, Plug, BarChart3, ShieldCheck, Settings,
 } from 'lucide-react';
 
 /**
@@ -17,8 +17,9 @@ export const NAV = [
   { key: 'creator', label: 'Creator Studio', icon: Clapperboard, href: '/creator' },
   { key: 'marketing', label: 'Marketing', icon: Megaphone, href: '/marketing' },
   { key: 'sales', label: 'Sales', icon: Handshake, href: '/sales' },
-  { key: 'finance', label: 'Finance', icon: Wallet, phase: 9 },
-  { key: 'support', label: 'Customer Support', icon: LifeBuoy, phase: 9 },
+  { key: 'finance', label: 'Finance', icon: Wallet, href: '/finance' },
+  { key: 'support', label: 'Customer Support', icon: LifeBuoy, href: '/support' },
+  { key: 'operations', label: 'Operations', icon: ClipboardList, href: '/operations' },
   { key: 'knowledge', label: 'Knowledge Base', icon: BookOpen, href: '/knowledge' },
   { key: 'integrations', label: 'Integrations', icon: Plug, href: '/integrations' },
   { key: 'analytics', label: 'Analytics', icon: BarChart3, phase: 11 },

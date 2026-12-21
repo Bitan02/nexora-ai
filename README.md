@@ -37,6 +37,8 @@ packages/video  scripts, voice, captions and rendering of short videos
 packages/projects  small websites and programs: files, checks, sandbox, preview, GitHub
 packages/integrations  Gmail, HubSpot and saved connections
 packages/crm       leads, campaigns, emails to leads
+packages/finance   income, expenses, budgets and reports
+packages/operations  customer tickets, procedures and workload
 apps/mcp        Claude Code connector
 packages/security   argon2id, session tokens, RBAC, canonical payload hashing
 infrastructure/docker   Dockerfiles + Postgres init script
@@ -139,6 +141,13 @@ Then restart the API and the worker, and open **Integrations** in the business.
 To write to leads: add or import them under Sales, let the Sales agent write a text, choose leads, look at the finished emails and ask for approval. Sending needs autonomy level 3.
 Try it with your own address first.
 
+## Finance, support and operations
+
+* **Finance**: type entries in or import a CSV file from your bank (first line like `date, description, amount`). NEXORA can't pay or move money.
+  Figures stay on this PC; under Finance an owner or admin can allow monthly totals for cloud AI and Claude. No replacement for an accountant.
+* **Customer Support**: paste what a customer wrote. The AI on this PC (Ollama) drafts an answer. Check it, copy it, or send it through a connected Gmail after an approval (autonomy level 3).
+* **Operations**: shows what is stuck and holds your procedures. Press "Put into use" so that all agents know one.
+
 ## Videos
 
 Creator Studio makes short videos on this PC for free. It needs FFmpeg (`winget install Gyan.FFmpeg`, once) and the local voice:
@@ -152,7 +161,7 @@ Keep the worker running with `npm run dev:worker`; the Docker worker can't make 
 ## Claude Code connector
 
 Lets your own Claude Code (on your Claude plan, no API key) read your businesses, save plans
-and objectives, make videos, write small websites and programs, and save marketing texts. It cannot send, publish, delete or pay for anything.
+and objectives, make videos, write small websites and programs, and save marketing texts and procedures. It cannot send, publish, delete or pay for anything.
 
 1. Start NEXORA: `npm run dev:infra`, then `npm run dev:api`.
 2. Sign in once with your **NEXORA** account (lasts 14 days):

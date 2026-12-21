@@ -67,8 +67,9 @@ function cited(output, documents) {
 }
 const titles = (list = []) => new Map(list.map((d) => [d.source, d.title]));
 
-/** The team the CEO can plan with. Research needs search, and private goals never go to the web. */
-export const plannableTeam = (agents, { web, isPrivate }) => agents.filter((a) => !a.needsWeb || (Boolean(web?.search) && !isPrivate));
+export const FINANCE_PRIVATE = 'The figures under Finance stay on this PC. Start this as private, or allow monthly totals for cloud AI under Finance.';
+/** The team the CEO can plan with. Research needs search, private goals never go to the web, and money figures leave this PC only when the owner allows it. */
+export const plannableTeam = (agents, { web, isPrivate, financeShared = false }) => agents.filter((a) => (!a.needsWeb || (Boolean(web?.search) && !isPrivate)) && (a.figures !== 'finance_report' || isPrivate || financeShared));
 
 /** The CEO splits a goal into tasks. */
 export function planJob({ run, agent, ctx, team, today }) {
@@ -147,10 +148,10 @@ function webSession(web, known, sources) {
 export function taskJob({ run, agent, ctx, today, web, readData }) {
   const revising = run.purpose === 'revise';
   const documents = titles([...(ctx.wf?.documents ?? []), ...(ctx.data.knowledge ?? [])]);
-  const sources = new Set(['request', 'business_profile', 'objectives', ...(ctx.wf?.sources ?? []), ...(ctx.data.knowledge ?? []).map((k) => k.source)]);
+  const sources = new Set(['request', 'business_profile', 'objectives', ...(ctx.figures ? [ctx.figures] : []), ...(ctx.wf?.sources ?? []), ...(ctx.data.knowledge ?? []).map((k) => k.source)]);
   const given = givenLinks(run, ctx);
   const session = webSession(web, [...given, ...[...sources].flatMap(urlsIn)], sources);
-  const useful = { 'plan.read': ctx.data.saved_plans?.length > 0, 'knowledge.search': Boolean(ctx.hasKnowledge), 'web.search': Boolean(web?.search), 'web.fetch': Boolean(web && (web.search || session.urls.size)) };
+  const useful = { 'plan.read': ctx.data.saved_plans?.length > 0, 'knowledge.search': Boolean(ctx.hasKnowledge), 'pipeline.read': Boolean(ctx.hasLeads), 'web.search': Boolean(web?.search), 'web.fetch': Boolean(web && (web.search || session.urls.size)) };
   const verdict = (tool) => decide({ agent, enabled: true, tool, autonomyLevel: ctx.autonomyLevel, isPrivate: run.isPrivate });
   const usable = agent.allowedTools.filter((t) => verdict(t).decision !== 'deny'
     // Offering a lookup that can't return anything costs a wasted AI call.
@@ -176,7 +177,7 @@ export function taskJob({ run, agent, ctx, today, web, readData }) {
     }
   }
 
-  const ids = ['request, business_profile, objectives', ...(useful['plan.read'] ? ['plan:<id> after reading a plan'] : []), ...(ctx.data.knowledge?.length || useful['knowledge.search'] ? ['the source of a passage in knowledge, exactly as given (doc:… or memory:…)'] : []), ...(lookups.some((t) => TOOLS[t].network) ? ['the exact address of a search result or page you were shown'] : [])];
+  const ids = ['request, business_profile, objectives', ...(ctx.figures ? [ctx.figures] : []), ...(useful['plan.read'] ? ['plan:<id> after reading a plan'] : []), ...(ctx.data.knowledge?.length || useful['knowledge.search'] ? ['the source of a passage in knowledge, exactly as given (doc:… or memory:…)'] : []), ...(lookups.some((t) => TOOLS[t].network) ? ['the exact address of a search result or page you were shown'] : [])];
   return {
     system: systemPrompt(agent, usable, today),
     first: `Information about the business. Source ids: ${ids.join('; ')}.\n${asData(ctx.data)}\n\n${ctx.wf ? 'Your task' : 'Request from the user'}:\n${run.instruction}`,

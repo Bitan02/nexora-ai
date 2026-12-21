@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { conflict, notFound } from '@nexora/shared';
 import { withTenant } from '@nexora/database';
-import { TOOLS, agentEnabled, decideApproval, createRun, listAgents, wakeWorkflow } from '@nexora/agents';
+import { FINANCE_PRIVATE, TOOLS, agentEnabled, decideApproval, createRun, listAgents, wakeWorkflow } from '@nexora/agents';
 import { parse } from '../../lib/validate.js';
 import { text, paginationQuery, idParam } from '../../lib/schemas.js';
 import { audit, reqMeta } from '../../lib/audit.js';
@@ -69,6 +69,7 @@ export function agentRoutes({ prisma, workerOnline, webSearch }) {
     const { workspaceId, businessId, userId } = req.tenant;
     const run = await withTenant(req.tenant, async (tx) => {
       if (!await agentEnabled(tx, businessId, agent.key)) throw conflict('This agent is turned off');
+      if (agent.figures === 'finance_report' && !body.isPrivate && !(await tx.businessProfile.findUnique({ where: { businessId }, select: { financeShared: true } }))?.financeShared) throw conflict(FINANCE_PRIVATE);
       const active = await tx.agentRun.count({ where: { businessId, workflowId: null, status: { in: ['queued', 'running'] } } });
       if (active >= MAX_ACTIVE_RUNS) throw conflict(`This business already has ${active} agent runs in progress. Wait for one to finish or cancel it.`);
       const r = await createRun(tx, { ...body, workspaceId, businessId, agentKey: agent.key, createdById: userId });

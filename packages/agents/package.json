@@ -13,8 +13,10 @@
   "dependencies": {
     "@nexora/crm": "*",
     "@nexora/database": "*",
+    "@nexora/finance": "*",
     "@nexora/knowledge": "*",
     "@nexora/llm-gateway": "*",
+    "@nexora/operations": "*",
     "@nexora/projects": "*",
     "@nexora/research": "*",
     "@nexora/security": "*",

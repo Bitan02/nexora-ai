@@ -81,7 +81,8 @@ Agents + first integrations (Gmail send with approval, HubSpot, GitHub), leads,
 campaigns. Built; still to be tried with real accounts.
 
 ## Phase 9 — Finance, Support, Operations
-Read-only finance analysis, support ticket flow, ops SOPs.
+Read-only finance analysis, support ticket flow, ops SOPs. Built; sending
+answers still to be tried with a real Gmail account.
 
 ## Phase 10 — Approval & governance
 Full approval center, autonomy levels per business, business-level member

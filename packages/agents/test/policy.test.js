@@ -23,10 +23,10 @@ describe('policy', () => {
   it('has only known tools in every agent, none that pays, and none that lets an agent reach outside', () => {
     for (const a of listAgents()) for (const t of a.allowedTools) expect(TOOLS[t], `${a.key}: ${t}`).toBeDefined();
     const external = Object.keys(TOOLS).filter((t) => TOOLS[t].kind === 'external');
-    expect(external).toEqual(['email.send', 'hubspot.save_contacts', 'github.pull_request']); // adding one needs a decision here
+    expect(external).toEqual(['email.send', 'support.reply', 'hubspot.save_contacts', 'github.pull_request']); // adding one needs a decision here
     for (const agent of listAgents()) for (const tool of external) for (const autonomyLevel of [1, 2, 3, 4]) expect(ask({ agent, tool, autonomyLevel }).decision).toBe('deny');
     // A person may ask, but it still waits for approval and needs level 3.
-    for (const [key, tool] of [['sales', 'email.send'], ['sales', 'hubspot.save_contacts'], ['creator', 'github.pull_request']])
+    for (const [key, tool] of [['sales', 'email.send'], ['support', 'support.reply'], ['sales', 'hubspot.save_contacts'], ['creator', 'github.pull_request']])
       expect([2, 3, 4].map((autonomyLevel) => ask({ agent: getAgent(key), tool, byPerson: true, autonomyLevel }).decision)).toEqual(['deny', 'approval', 'approval']);
   });
 });

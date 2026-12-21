@@ -77,7 +77,7 @@ export function Remove({ what, busy, onConfirm }) {
 }
 
 /** Gives a specialist agent some work, and shows whether it is still busy. The result appears by itself on the page. */
-export function AskAgent({ base, agentKey, label, hint, placeholder, prefix = '', runsHref }) {
+export function AskAgent({ base, agentKey, label, hint, placeholder, prefix = '', runsHref, button = 'Write it', isPrivate = false, saves = true }) {
   const [text, setText] = useState('');
   const [run, setRun] = useState(null);
   const [error, setError] = useState(null);
@@ -86,17 +86,17 @@ export function AskAgent({ base, agentKey, label, hint, placeholder, prefix = ''
   useBusinessEvents(base, () => { if (run) api(`${base}/agent-runs/${run.id}`).then((r) => setRun(r.data), () => {}); });
   const submit = async (e) => {
     e.preventDefault(); setBusy(true); setError(null);
-    try { setRun((await api(`${base}/agents/${agentKey}/runs`, { method: 'POST', body: { instruction: `${prefix}${text}` } })).data); setText(''); } catch (err) { setError(err.message); } finally { setBusy(false); }
+    try { setRun((await api(`${base}/agents/${agentKey}/runs`, { method: 'POST', body: { instruction: `${prefix}${text}`, isPrivate } })).data); setText(''); } catch (err) { setError(err.message); } finally { setBusy(false); }
   };
   const refused = run?.output?.actions?.filter((a) => a.status === 'refused') ?? [];
   const saved = run?.output?.actions?.some((a) => a.status === 'done');
   return (
     <form onSubmit={submit} className="space-y-3">
       <Field label={label} htmlFor={`ask-${agentKey}`} hint={hint}><Textarea id={`ask-${agentKey}`} rows={3} maxLength={7000} value={text} onChange={(e) => setText(e.target.value)} placeholder={placeholder} /></Field>
-      <Button type="submit" size="sm" disabled={busy || active || !text.trim()}>{active ? 'Being written…' : 'Write it'}</Button>
+      <Button type="submit" size="sm" disabled={busy || active || !text.trim()}>{active ? 'Working…' : button}</Button>
       {error ? <p role="alert" className="text-xs text-destructive">{error}</p> : null}
       {run?.status === 'failed' ? <p role="alert" className="text-xs text-destructive">{run.error}</p> : null}
-      {run?.status === 'completed' ? <p role="status" className="text-xs text-muted-foreground">{saved ? 'Done. It is saved below.' : 'Nothing was saved.'} {refused.map((a) => a.detail).join(' ')} <Link className="text-primary hover:underline" href={runsHref}>See the agent&apos;s answer</Link></p> : null}
+      {run?.status === 'completed' ? <p role="status" className="text-xs text-muted-foreground">{!saves ? 'Done.' : saved ? 'Done. It is saved below.' : 'Nothing was saved.'} {refused.map((a) => a.detail).join(' ')} <Link className="text-primary hover:underline" href={runsHref}>See the agent&apos;s answer</Link></p> : null}
     </form>
   );
 }

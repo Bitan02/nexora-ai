@@ -96,6 +96,9 @@ Base path `/api/v1`. JSON only. All input validated with Zod; unknown keys strip
   sales/emails              POST {contentId, version, leadIds} → approval request; /preview POST → the finished emails
   sales/hubspot             POST {leadIds} → approval request
   campaigns, content        GET, POST; campaigns/:id GET, PATCH, DELETE; content/:id PATCH {version, …}, DELETE; /:id/confirm-claims POST
+  finance/report|entries     GET; entries POST, /:id PATCH, DELETE; import POST {csv, dateOrder}; budgets PUT; sharing PUT {shared} (admin)
+  tickets                    GET, POST; /:id GET, PATCH, DELETE; /:id/messages POST; /:id/answer POST, DELETE; /:id/confirm-claims POST; /:id/reply POST {version} → approval request
+  operations/workload        GET; operations/procedures GET, POST; /:id GET, PATCH, DELETE; /:id/activate POST {version}
   (/oauth/google/callback   GET, outside the business path: where Google sends the browser back)
   analytics/usage           GET aggregated AIUsage
 /admin/providers            platform-admin provider/model configuration

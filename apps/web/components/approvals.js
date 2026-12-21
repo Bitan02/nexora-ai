@@ -19,6 +19,7 @@ function Readable({ approval: { tool, args } }) {
       <li key={m.leadId} className="rounded-lg border border-border p-3 text-xs"><p className="break-words"><span className="text-muted-foreground">To: </span>{m.to}</p><p className="break-words font-medium">{m.subject}</p><p className="mt-2 whitespace-pre-wrap break-words">{m.body}</p></li>
     ))}</ul>
   );
+  if (tool === 'support.reply') return <div className="max-h-96 overflow-y-auto rounded-lg border border-border p-3 text-xs"><p className="break-words"><span className="text-muted-foreground">To: </span>{args.to}</p><p className="break-words font-medium">{args.subject}</p><p className="mt-2 whitespace-pre-wrap break-words">{args.body}</p></div>;
   if (tool === 'hubspot.save_contacts') return <ul className="space-y-1 text-xs">{args.contacts.map((c) => <li key={c.leadId} className="break-words">{[`${c.firstname} ${c.lastname}`.trim(), c.email, c.company, c.phone].filter(Boolean).join(' · ')}</li>)}</ul>;
   return null;
 }
