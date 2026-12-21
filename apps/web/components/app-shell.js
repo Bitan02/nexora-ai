@@ -2,7 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, usePathname, useRouter } from 'next/navigation';
-import { ChevronsUpDown, LogOut, Moon, Plus, Sun, Users } from 'lucide-react';
+import { ChevronsUpDown, Inbox, LogOut, Moon, Plus, ScrollText, Sun, Users } from 'lucide-react';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { useSession } from './session';
@@ -39,6 +39,10 @@ export function AppShell({ children }) {
   }
 
   const current = businesses?.find((b) => b.id === businessId);
+  // Inside a business, the role there counts. The server decides anyway; this only avoids offering what it would refuse.
+  const role = businessId ? current?.access.role ?? 'viewer' : membership.role;
+  const areas = current?.access.areas ?? [];
+  const isAdmin = membership.role === 'owner' || membership.role === 'admin';
 
   async function logout() {
     await api('/auth/logout', { method: 'POST' }).catch(() => {});
@@ -46,7 +50,7 @@ export function AppShell({ children }) {
   }
 
   return (
-    <WorkspaceContext.Provider value={{ workspaceId, role: membership.role, workspace: membership.workspace, businesses, reloadBusinesses }}>
+    <WorkspaceContext.Provider value={{ workspaceId, role, areas, workspace: membership.workspace, businesses, reloadBusinesses }}>
       <div className="flex min-h-screen">
         <aside className="sticky top-0 flex h-screen w-64 shrink-0 flex-col border-r border-border bg-card/40">
           <div className="p-4"><Logo /></div>
@@ -62,15 +66,15 @@ export function AppShell({ children }) {
               value={current?.name ?? (businesses?.length ? 'Select a business' : 'No businesses yet')}
               options={(businesses ?? []).map((b) => ({ id: b.id, label: b.name, hint: b.industry }))}
               onSelect={(id) => router.push(`/w/${workspaceId}/b/${id}`)}
-              footer={<Link href={`/w/${workspaceId}/businesses/new`} className="flex items-center gap-2 px-2 py-1.5 text-xs text-primary hover:underline"><Plus className="size-3.5" />New business</Link>}
+              footer={isAdmin ? <Link href={`/w/${workspaceId}/businesses/new`} className="flex items-center gap-2 px-2 py-1.5 text-xs text-primary hover:underline"><Plus className="size-3.5" />New business</Link> : null}
             />
           </div>
-          <Nav workspaceId={workspaceId} businessId={businessId} />
+          <Nav workspaceId={workspaceId} businessId={businessId} areas={areas} />
           <div className="border-t border-border p-3">
-            <Link href={`/w/${workspaceId}/settings`} className="mb-1 flex items-center gap-2 rounded-md px-2 py-1.5 text-xs text-muted-foreground hover:bg-muted hover:text-foreground">
-              <Users className="size-3.5" /> Workspace & members
-            </Link>
-            <div className="flex items-center justify-between gap-2 px-2">
+            {[['approvals', Inbox, 'All approvals'], ...(isAdmin ? [['audit', ScrollText, 'Audit log']] : []), ['settings', Users, 'Workspace & members']].map(([path, Icon, label]) => (
+              <Link key={path} href={`/w/${workspaceId}/${path}`} className="flex items-center gap-2 rounded-md px-2 py-1.5 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"><Icon className="size-3.5" /> {label}</Link>
+            ))}
+            <div className="mt-1 flex items-center justify-between gap-2 px-2">
               <div className="min-w-0">
                 <p className="truncate text-xs font-medium">{user.name}</p>
                 <p className="truncate text-[11px] text-muted-foreground">{user.email}</p>
@@ -82,18 +86,20 @@ export function AppShell({ children }) {
             </div>
           </div>
         </aside>
-        <main className="min-w-0 flex-1">{children}</main>
+        <main className="min-w-0 flex-1">
+          {!businessId || current ? children : <p className="p-10 text-sm text-muted-foreground">{businesses ? 'This business does not exist, or you have no access to it.' : 'Loading…'}</p>}
+        </main>
       </div>
     </WorkspaceContext.Provider>
   );
 }
 
-function Nav({ workspaceId, businessId }) {
+function Nav({ workspaceId, businessId, areas }) {
   const pathname = usePathname();
   const base = businessId ? `/w/${workspaceId}/b/${businessId}` : null;
   return (
     <nav className="mt-4 flex-1 space-y-0.5 overflow-y-auto px-3 pb-4">
-      {NAV.map((item) => {
+      {NAV.filter((item) => !item.area || !businessId || areas.includes(item.area)).map((item) => {
         const Icon = item.icon;
         const href = base && item.href !== undefined ? `${base}${item.href}` : null;
         const active = href && (pathname === href || (item.href && pathname.startsWith(`${href}/`)));

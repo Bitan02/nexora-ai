@@ -41,7 +41,7 @@ export function Report({ output: out, approvalsHref }) {
           <p className="mb-1 text-xs font-medium">Actions</p>
           <ul className="space-y-1 text-xs">
             {out.actions.map((a, n) => (
-              <li key={n} className="break-words">{ACTION_LABEL[a.status]}: {a.tool} {a.args?.title ?? a.args?.value ?? a.args?.content ?? ''}{a.detail ? ` (${a.detail})` : ''}{' '}
+              <li key={n} className="break-words">{a.automatic ? 'Done by a rule, without asking' : ACTION_LABEL[a.status]}: {a.tool} {a.args?.title ?? a.args?.value ?? a.args?.content ?? ''}{a.detail ? ` (${a.detail})` : ''}{' '}
                 {a.status === 'waiting_for_approval' ? <Link href={approvalsHref} className="text-primary hover:underline">Open approvals</Link> : null}</li>
             ))}
           </ul>

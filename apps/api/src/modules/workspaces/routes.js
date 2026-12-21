@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { ROLES, can } from '@nexora/security';
+import { AREAS, ROLES, can } from '@nexora/security';
 import { forbidden } from '@nexora/shared';
 import { parse } from '../../lib/validate.js';
 import { text, idParam } from '../../lib/schemas.js';
@@ -9,7 +9,11 @@ import { requirePermission } from '../../middleware/tenant.js';
 
 const nameSchema = z.object({ name: text(100) });
 const role = z.enum(ROLES);
-const addMemberSchema = z.object({ email: z.string().trim().email().max(254), role: role.default('member') });
+const addMemberSchema = z.object({ email: z.string().trim().email().max(254), role: role.default('member'), allBusinesses: z.boolean().default(true) });
+const accessSchema = z.strictObject({
+  allBusinesses: z.boolean(),
+  businesses: z.array(z.strictObject({ businessId: z.uuid(), role: z.enum(['none', 'viewer', 'member', 'admin']), areas: z.array(z.enum(AREAS)).max(AREAS.length).default([]) })).max(200),
+});
 
 /**
  * Routes under /workspaces. `scoped` is the router mounted at /workspaces/:workspaceId
@@ -44,6 +48,11 @@ export function workspaceRoutes({ workspaceService, idempotency }) {
     const { userId } = parse(idParam('userId'), { userId: req.params.userId });
     const body = parse(z.object({ role }), req.body);
     res.json({ data: await workspaceService.changeRole(req.tenant, userId, body.role, reqMeta(req)) });
+  });
+  /** What a viewer or member may see and do in each business. Replaces all their entries. */
+  scoped.put('/members/:userId/access', requirePermission('member.set_access'), async (req, res) => {
+    const { userId } = parse(idParam('userId'), { userId: req.params.userId });
+    res.json({ data: await workspaceService.setAccess(req.tenant, userId, parse(accessSchema, req.body), reqMeta(req)) });
   });
   // Any member may remove themself (leave); removing others needs member.remove.
   scoped.delete('/members/:userId', async (req, res) => {

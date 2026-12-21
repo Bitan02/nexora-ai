@@ -43,6 +43,7 @@ Base path `/api/v1`. JSON only. All input validated with Zod; unknown keys strip
 | POST | /workspaces/:wid/members | admin | add an existing user by email |
 | PATCH | /workspaces/:wid/members/:uid | owner | change role |
 | DELETE | /workspaces/:wid/members/:uid | admin | remove |
+| PUT | /workspaces/:wid/members/:uid/access | admin | `{ allBusinesses, businesses: [{ businessId, role, areas }] }`, replaces all entries, audited |
 | GET | /workspaces/:wid/businesses | member | list |
 | POST | /workspaces/:wid/businesses | admin | create (with profile) |
 | GET | /workspaces/:wid/businesses/:bid | member | details + profile |
@@ -51,7 +52,7 @@ Base path `/api/v1`. JSON only. All input validated with Zod; unknown keys strip
 | GET | /workspaces/:wid/businesses/:bid/objectives | member | list |
 | POST | /workspaces/:wid/businesses/:bid/objectives | member | create |
 | PATCH | /workspaces/:wid/businesses/:bid/objectives/:oid | member | update |
-| GET | /workspaces/:wid/audit-logs | admin | list |
+| GET | /workspaces/:wid/audit-logs | admin | list; filters `businessId, actorType, actorId, group, from, to`. Also under a business, for its admins |
 
 ## Phase 2 endpoints
 
@@ -74,7 +75,8 @@ Base path `/api/v1`. JSON only. All input validated with Zod; unknown keys strip
   tasks                     GET ?status=
   events                    GET (SSE): "changed" events for the business, no data
   tasks, tasks/:id          GET; /:id/messages GET
-  approvals                 GET (pending first); /:id/decision POST {decision, reason, payloadHash}
+  approvals                 GET ?status, view=past, agentKey, automatic; /:id/decision POST {decision, reason, payloadHash}. GET /workspaces/:wid/approvals: all businesses the person can open
+  autonomy                  GET level, rules, choices, limits; /rules POST {agentKey, tool, perDay, days}; /rules/:id DELETE ends it (admin)
   agents                    GET registry + config + webSearch (on/off); /:key PATCH {enabled}; /:key/runs POST {instruction, isPrivate}
   agent-runs                GET list; /:id GET; /:id/cancel POST; /:id/save-plan POST {title}
   knowledge/memories        GET, POST {category, content, isPrivate}; /:id PUT {…, version} (409 if changed), DELETE; /:id/versions GET

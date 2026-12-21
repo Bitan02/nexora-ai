@@ -7,6 +7,7 @@ import { parse } from '../../lib/validate.js';
 import { text, paginationQuery, idParam } from '../../lib/schemas.js';
 import { audit, reqMeta } from '../../lib/audit.js';
 import { pageArgs, toPage } from '../../lib/pagination.js';
+import { visibleTasks, visibleWorkflows } from '../../lib/visibility.js';
 import { requirePermission } from '../../middleware/tenant.js';
 
 const startSchema = z.strictObject({
@@ -30,10 +31,12 @@ export function workflowRoutes({ prisma, events, idempotency }) {
   const meta = (req, id) => ({ ...reqMeta(req), workspaceId: req.tenant.workspaceId, businessId: req.tenant.businessId, targetType: 'workflow', targetId: id });
   const workflowId = (req) => parse(idParam('workflowId'), { workflowId: req.params.workflowId }).workflowId;
 
+  const visible = async (tx, req, id) => { if (!await tx.workflow.findFirst({ where: { id, businessId: req.tenant.businessId, ...visibleWorkflows(req.tenant) }, select: { id: true } })) throw notFound('Workflow'); };
+
   workflows.get('/', requirePermission('workflow.read'), async (req, res) => {
     const q = parse(listQuery, req.query);
     const rows = await withTenant(req.tenant, (tx) => tx.workflow.findMany({
-      where: { businessId: req.tenant.businessId, ...(q.status ? { status: q.status } : {}) }, omit: { output: true },
+      where: { businessId: req.tenant.businessId, ...(q.status ? { status: q.status } : {}), ...visibleWorkflows(req.tenant) }, omit: { output: true },
       include: { tasks: { select: { position: true, status: true }, orderBy: { position: 'asc' } } }, ...pageArgs(q) }), opts);
     res.json(toPage(rows.map(num), q.limit));
   });
@@ -51,7 +54,7 @@ export function workflowRoutes({ prisma, events, idempotency }) {
   workflows.get('/:workflowId', requirePermission('workflow.read'), async (req, res) => {
     const id = workflowId(req);
     const data = await withTenant(req.tenant, async (tx) => {
-      const wf = await tx.workflow.findFirst({ where: { id, businessId: req.tenant.businessId }, include: {
+      const wf = await tx.workflow.findFirst({ where: { id, businessId: req.tenant.businessId, ...visibleWorkflows(req.tenant) }, include: {
         tasks: { orderBy: { position: 'asc' } },
         runs: { orderBy: { createdAt: 'asc' }, select: { id: true, taskId: true, agentKey: true, purpose: true, status: true, errorKind: true, model: true, createdAt: true, startedAt: true, finishedAt: true } },
       } });
@@ -67,6 +70,7 @@ export function workflowRoutes({ prisma, events, idempotency }) {
     const id = workflowId(req);
     const { answer } = parse(answerSchema, req.body);
     await withTenant(req.tenant, async (tx) => {
+      await visible(tx, req, id);
       await answerWorkflow(tx, { id, businessId: req.tenant.businessId, answer });
       await audit(tx, { ...meta(req, id), action: 'workflow.answered' });
     }, opts);
@@ -76,6 +80,7 @@ export function workflowRoutes({ prisma, events, idempotency }) {
   workflows.post('/:workflowId/:command', requirePermission('workflow.run'), async (req, res) => {
     const { workflowId: id, command } = parse(commandSchema, req.params);
     const row = await withTenant(req.tenant, async (tx) => {
+      await visible(tx, req, id);
       await controlWorkflow(tx, { id, businessId: req.tenant.businessId, command });
       await audit(tx, { ...meta(req, id), action: `workflow.${command}` });
       return tx.workflow.findFirst({ where: { id }, select: { id: true, status: true } });
@@ -86,7 +91,7 @@ export function workflowRoutes({ prisma, events, idempotency }) {
   tasks.get('/', requirePermission('workflow.read'), async (req, res) => {
     const q = parse(taskQuery, req.query);
     const rows = await withTenant(req.tenant, (tx) => tx.task.findMany({
-      where: { businessId: req.tenant.businessId, ...(q.status ? { status: q.status } : {}) },
+      where: { businessId: req.tenant.businessId, ...(q.status ? { status: q.status } : {}), ...visibleTasks(req.tenant) },
       include: { workflow: { select: { title: true, status: true } } }, ...pageArgs(q) }), opts);
     res.json(toPage(rows, q.limit));
   });

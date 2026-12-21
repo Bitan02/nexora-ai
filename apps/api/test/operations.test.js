@@ -24,6 +24,8 @@ function fakeGateway(reply) {
   } };
 }
 
+const open = (areas) => alice.http.put(`/workspaces/${alice.workspaceId}/members/${bob.user.id}/access`).send({ allBusinesses: true, businesses: [{ businessId: root.split('/').at(-1), role: 'viewer', areas }] }).expect(200);
+
 beforeAll(async () => {
   await resetDb();
   alice = await registerUser(); bob = await registerUser(); mallory = await registerUser();
@@ -73,6 +75,8 @@ describe('finance', () => {
 
   it('respects roles, workspaces and businesses', async () => {
     const e = await entry();
+    await bob.http.get(`${root}/finance/report`).expect(403); // closed until an admin opens it
+    await open(['finance']);
     await bob.http.get(`${root}/finance/report`).expect(200);
     await bob.http.post(`${root}/finance/entries`).send({}).expect(403);
     await bob.http.put(`${root}/finance/sharing`).send({ shared: true }).expect(403);
@@ -211,6 +215,8 @@ describe('support', () => {
 
   it('is closed to viewers for writing, to strangers, and its history can not be rewritten', async () => {
     const t = await ticket();
+    await bob.http.get(`${root}/tickets/${t.id}`).expect(403); // closed until an admin opens it
+    await open(['support']);
     await bob.http.get(`${root}/tickets/${t.id}`).expect(200);
     await bob.http.post(`${root}/tickets/${t.id}/answer`).expect(403);
     await mallory.http.get(`${root}/tickets/${t.id}`).expect(404);

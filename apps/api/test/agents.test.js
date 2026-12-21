@@ -160,6 +160,33 @@ describe('approvals', () => {
     expect((await ownerDb.approval.findUnique({ where: { id: a.id } })).status).toBe('pending');
   });
 
+  it('keeps valid actions that a later reply leaves out, and shows invalid ones as not done', async () => {
+    const { run: r, requests } = await run('strategist', [
+      { lookups: [], output: report(), actions: [change, { tool: 'memory.save', args: { category: 'pricing', content: 'x' }, reason: '' }] },
+      { lookups: [], output: report({ summary: 'Both are saved' }), actions: [] }]);
+    expect(requests[1].messages.at(-1).content).toContain('need no repeating');
+    expect(r.output.actions.map((a) => [a.tool, a.status])).toEqual([['business.update_profile', 'waiting_for_approval'], ['memory.save', 'refused']]);
+    expect(await ownerDb.approval.count({ where: { businessId: biz.id } })).toBe(1);
+  });
+
+  it('asks a person about a change that the agent dropped after looking something up, and drops the rest', async () => {
+    const plan = await addPlan(biz.id, 'Spring plan');
+    const { run: r, requests } = await run('strategist', [
+      { lookups: [{ tool: 'plan.read', args: { planId: plan.id } }], output: null, actions: [change, { tool: 'objective.propose', args: { title: 'Win 5 brokers' }, reason: '' }] },
+      { lookups: [], output: report(), actions: [] }]);
+    expect(requests[1].messages[2].content).toContain('they are not done');
+    expect(r.output.actions.map((a) => [a.tool, a.status])).toEqual([['business.update_profile', 'waiting_for_approval'], ['objective.propose', 'refused']]);
+    expect((await ownerDb.approval.findFirst({ where: { businessId: biz.id } })).reason).toContain('left it out of its final answer');
+  });
+
+  it('keeps a valid action when only the corrected one with the same tool comes back', async () => {
+    const save = (category, content) => ({ tool: 'memory.save', args: { category, content }, reason: '' });
+    const { run: r } = await run('strategist', [
+      { lookups: [], output: report(), actions: [save('process', 'one'), save('pricing', 'two')] },
+      { lookups: [], output: report(), actions: [save('prices', 'two')] }]);
+    expect(r.output.actions.map((a) => [a.args.content, a.status])).toEqual([['one', 'waiting_for_approval'], ['two', 'waiting_for_approval']]);
+  });
+
   it('refuses tools the agent was not given and sends invalid arguments back once', async () => {
     // The analyzer has no action tools: the reply format drops the field entirely.
     const analyzer = await run('analyzer', [{ lookups: [], output: report(), actions: [change] }]);
@@ -168,7 +195,8 @@ describe('approvals', () => {
       { lookups: [], output: report(), actions: [{ ...change, args: { field: 'autonomyLevel', value: '4' } }] },
       { lookups: [], output: report(), actions: [{ tool: 'objective.propose', args: { title: 'Win 5 brokers' }, reason: '' }] }]);
     expect(requests[1].messages.at(-1).content).toContain('Invalid arguments');
-    expect(r.output.actions).toEqual([expect.objectContaining({ tool: 'objective.propose', status: 'done' })]);
+    // The user sees the invalid attempt too, as not done.
+    expect(r.output.actions.map((a) => [a.tool, a.status])).toEqual([['business.update_profile', 'refused'], ['objective.propose', 'done']]);
     expect((await profile()).autonomyLevel).toBe(2);
     expect(await ownerDb.auditLog.count({ where: { action: 'agent.objective.propose', actorType: 'agent', targetId: r.id } })).toBe(1);
   });

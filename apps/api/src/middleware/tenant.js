@@ -1,6 +1,6 @@
 import { notFound, forbidden } from '@nexora/shared';
 import { withUser, withTenant } from '@nexora/database';
-import { can } from '@nexora/security';
+import { allowed, loadAccess } from '@nexora/security';
 import { uuid } from '../lib/schemas.js';
 
 /**
@@ -25,17 +25,19 @@ export function requireWorkspace(prisma) {
 
 /**
  * Resolves :businessId within the already-resolved workspace. Deleted or foreign
- * businesses are 404. Narrows req.tenant with businessId, which also narrows RLS.
+ * businesses are 404, and so are those this person may not open. Narrows req.tenant with
+ * businessId, which also narrows RLS, and with the role and areas that count in this business.
  */
 export function requireBusiness(prisma) {
   return async (req, _res, next) => {
     const { businessId } = req.params;
     if (!uuid.safeParse(businessId).success) return next(notFound('Business'));
-    const business = await withTenant(req.tenant, (tx) =>
-      tx.business.findFirst({ where: { id: businessId, deletedAt: null }, select: { id: true } }),
+    const tenant = { ...req.tenant, businessId };
+    const access = await withTenant(tenant, async (tx) =>
+      await tx.business.findFirst({ where: { id: businessId, deletedAt: null }, select: { id: true } }) && loadAccess(tx, tenant),
       { prisma });
-    if (!business) return next(notFound('Business'));
-    req.tenant = { ...req.tenant, businessId };
+    if (!access) return next(notFound('Business'));
+    req.tenant = { ...tenant, role: access.role, areas: access.areas };
     next();
   };
 }
@@ -43,7 +45,7 @@ export function requireBusiness(prisma) {
 /** @param {import('@nexora/security').Action} action */
 export function requirePermission(action) {
   return (req, _res, next) => {
-    if (!req.tenant || !can(req.tenant.role, action)) return next(forbidden());
+    if (!allowed(req.tenant, action)) return next(forbidden());
     next();
   };
 }

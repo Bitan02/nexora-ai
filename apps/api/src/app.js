@@ -31,6 +31,8 @@ import { supportRoutes } from './modules/support/routes.js';
 import { operationsRoutes } from './modules/operations/routes.js';
 import { marketingRoutes } from './modules/marketing/routes.js';
 import { agentRoutes } from './modules/agents/routes.js';
+import { approvalRoutes } from './modules/approvals/routes.js';
+import { autonomyRoutes } from './modules/autonomy/routes.js';
 import { auditRoutes } from './modules/audit/routes.js';
 import { healthRoutes } from './modules/health/routes.js';
 import { aiProviderRoutes, aiBusinessRoutes } from './modules/ai/routes.js';
@@ -125,7 +127,10 @@ export function createApp({ prisma, redis, config, logger = createLogger('api'),
   v1.use(`${bizPath}/events`, flow.stream);
   v1.use(`${bizPath}/agents`, agent.agents);
   v1.use(`${bizPath}/agent-runs`, agent.runs);
-  v1.use(`${bizPath}/approvals`, agent.approvals);
+  const approvals = approvalRoutes({ prisma });
+  v1.use(`${bizPath}/approvals`, approvals.business);
+  v1.use(`${bizPath}/autonomy`, autonomyRoutes({ prisma }));
+  v1.use(`${bizPath}/audit-logs`, auditRoutes({ prisma }));
   v1.use(`${bizPath}/knowledge`, knowledgeRoutes({ prisma, embedder, search: createSearch({ prisma, embedder, logger }) }));
   v1.use(`${bizPath}/videos`, videoRoutes({ prisma }));
   v1.use(`${bizPath}/projects`, projectRoutes({ prisma }));
@@ -140,6 +145,7 @@ export function createApp({ prisma, redis, config, logger = createLogger('api'),
   v1.use(`${bizPath}/plans`, planRoutes({ prisma }));
   v1.use(`${bizPath}/ai`, aiBusinessRoutes({ prisma, config }));
   v1.use(bizPath, biz.scoped);
+  v1.use(`${wsPath}/approvals`, approvals.workspace);
   v1.use(`${wsPath}/audit-logs`, auditRoutes({ prisma }));
   v1.use(`${wsPath}/ai`, aiProviderRoutes({ gateway }));
   v1.use(wsPath, ws.scoped);

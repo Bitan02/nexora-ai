@@ -1,24 +1,19 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { conflict, notFound } from '@nexora/shared';
+import { conflict, forbidden, notFound } from '@nexora/shared';
 import { withTenant } from '@nexora/database';
-import { FINANCE_PRIVATE, TOOLS, agentEnabled, decideApproval, createRun, listAgents, wakeWorkflow } from '@nexora/agents';
+import { FINANCE_PRIVATE, TOOLS, agentEnabled, createRun, listAgents, wakeWorkflow } from '@nexora/agents';
 import { parse } from '../../lib/validate.js';
 import { text, paginationQuery, idParam } from '../../lib/schemas.js';
 import { audit, reqMeta } from '../../lib/audit.js';
 import { pageArgs, toPage } from '../../lib/pagination.js';
+import { isMoneyAgent, usesMoney, visibleRuns } from '../../lib/visibility.js';
 import { requirePermission } from '../../middleware/tenant.js';
 
 const MAX_ACTIVE_RUNS = 5;
 const runSchema = z.strictObject({ instruction: text(8000), isPrivate: z.boolean().default(false) });
 const configSchema = z.strictObject({ enabled: z.boolean() });
 const planSchema = z.strictObject({ title: text(200) });
-const decisionSchema = z.strictObject({
-  decision: z.enum(['approve', 'reject']),
-  reason: z.string().trim().max(1000).default(''),
-  payloadHash: z.string().regex(/^[0-9a-f]{64}$/),
-});
-const approvalQuery = paginationQuery.extend({ status: z.enum(['pending', 'executed', 'rejected', 'expired']).optional() });
 const runSummary = {
   id: true, agentKey: true, status: true, instruction: true, isPrivate: true, errorKind: true, error: true, model: true,
   costUsd: true, createdAt: true, startedAt: true, finishedAt: true,
@@ -27,14 +22,13 @@ const num = (run) => ({ ...run, costUsd: Number(run.costUsd) });
 const agentOr404 = (key) => { const a = listAgents().find((x) => x.key === key); if (!a) throw notFound('Agent'); return a; };
 
 /**
- * Agents, their runs and their approval requests, all within one business.
+ * Agents and their runs, all within one business.
  * @param {{ prisma: any, workerOnline: () => Promise<boolean>, webSearch: boolean }} deps
  */
 export function agentRoutes({ prisma, workerOnline, webSearch }) {
   const opts = { prisma };
   const agents = Router({ mergeParams: true });
   const runs = Router({ mergeParams: true });
-  const approvals = Router({ mergeParams: true });
   const meta = (req) => ({ ...reqMeta(req), workspaceId: req.tenant.workspaceId, businessId: req.tenant.businessId });
 
   agents.get('/', requirePermission('agent.read'), async (req, res) => {
@@ -65,6 +59,7 @@ export function agentRoutes({ prisma, workerOnline, webSearch }) {
   agents.post('/:agentKey/runs', requirePermission('agent.run'), async (req, res) => {
     const agent = agentOr404(req.params.agentKey);
     const body = parse(runSchema, req.body);
+    if (isMoneyAgent(agent.key) && !req.tenant.areas.includes('finance')) throw forbidden('You have no access to Finance in this business');
     if (agent.needsWeb && body.isPrivate) throw conflict('Private information never goes to the web, so this agent cannot do private work');
     const { workspaceId, businessId, userId } = req.tenant;
     const run = await withTenant(req.tenant, async (tx) => {
@@ -83,13 +78,13 @@ export function agentRoutes({ prisma, workerOnline, webSearch }) {
 
   runs.get('/', requirePermission('agent.read'), async (req, res) => {
     const q = parse(paginationQuery, req.query);
-    const rows = await withTenant(req.tenant, (tx) => tx.agentRun.findMany({ where: { businessId: req.tenant.businessId, workflowId: null }, select: runSummary, ...pageArgs(q) }), opts);
+    const rows = await withTenant(req.tenant, (tx) => tx.agentRun.findMany({ where: { AND: [{ businessId: req.tenant.businessId, workflowId: null }, visibleRuns(req.tenant)] }, select: runSummary, ...pageArgs(q) }), opts);
     res.json(toPage(rows.map(num), q.limit));
   });
 
   runs.get('/:runId', requirePermission('agent.read'), async (req, res) => {
     const id = runId(req);
-    const row = await withTenant(req.tenant, (tx) => tx.agentRun.findFirst({ where: { id, businessId: req.tenant.businessId },
+    const row = await withTenant(req.tenant, (tx) => tx.agentRun.findFirst({ where: { id, businessId: req.tenant.businessId, ...visibleRuns(req.tenant) },
       include: { messages: { orderBy: { seq: 'asc' }, select: { sender: true, recipient: true, messageType: true, payload: true, createdAt: true } } } }), opts);
     if (!row) throw notFound('Agent run');
     res.json({ data: num(row) });
@@ -99,10 +94,10 @@ export function agentRoutes({ prisma, workerOnline, webSearch }) {
     const id = runId(req);
     const { businessId } = req.tenant;
     await withTenant(req.tenant, async (tx) => {
+      if (!await tx.agentRun.findFirst({ where: { id, businessId, ...visibleRuns(req.tenant) }, select: { id: true } })) throw notFound('Agent run');
       const { count } = await tx.agentRun.updateMany({ where: { id, businessId, status: { in: ['queued', 'running'] } },
         data: { status: 'cancelled', finishedAt: new Date() } });
       const run = await tx.agentRun.findFirst({ where: { id, businessId } });
-      if (!run) throw notFound('Agent run');
       if (!count) throw conflict('This run has already finished');
       await wakeWorkflow(tx, run);
       await audit(tx, { ...meta(req), action: 'agent.run_cancelled', targetType: 'agent_run', targetId: id });
@@ -116,31 +111,16 @@ export function agentRoutes({ prisma, workerOnline, webSearch }) {
     const { title } = parse(planSchema, req.body);
     const { workspaceId, businessId, userId } = req.tenant;
     const plan = await withTenant(req.tenant, async (tx) => {
-      const run = await tx.agentRun.findFirst({ where: { id, businessId } });
+      const run = await tx.agentRun.findFirst({ where: { id, businessId, ...visibleRuns(req.tenant) } });
       if (!run) throw notFound('Agent run');
       if (run.status !== 'completed' || run.purpose === 'plan') throw conflict('This run has no finished result');
       const p = await tx.businessPlan.create({ data: { title, content: run.output.deliverable || run.output.summary, source: 'agent',
-        isPrivate: run.isPrivate, workspaceId, businessId, createdById: userId } });
+        isPrivate: run.isPrivate, area: await usesMoney(tx, run) ? 'finance' : null, workspaceId, businessId, createdById: userId } });
       await audit(tx, { ...meta(req), action: 'plan.created', targetType: 'plan', targetId: p.id, metadata: { source: 'agent', runId: id } });
       return p;
     }, opts);
     res.status(201).json({ data: plan });
   });
 
-  approvals.get('/', requirePermission('approval.read'), async (req, res) => {
-    const q = parse(approvalQuery, req.query);
-    const rows = await withTenant(req.tenant, (tx) => tx.approval.findMany({
-      where: { businessId: req.tenant.businessId, ...(q.status ? { status: q.status } : {}) }, ...pageArgs(q) }), opts);
-    res.json(toPage(rows, q.limit));
-  });
-
-  approvals.post('/:approvalId/decision', requirePermission('approval.decide'), async (req, res) => {
-    const { approvalId } = parse(idParam('approvalId'), { approvalId: req.params.approvalId });
-    const body = parse(decisionSchema, req.body);
-    const row = await decideApproval({ prisma, tenant: req.tenant, approvalId, decision: body.decision, reason: body.reason, seenHash: body.payloadHash,
-      audit: (tx, e) => audit(tx, { ...meta(req), ...e }) });
-    res.json({ data: row });
-  });
-
-  return { agents, runs, approvals };
+  return { agents, runs };
 }

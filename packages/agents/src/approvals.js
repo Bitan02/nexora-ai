@@ -1,5 +1,5 @@
-import { AppError, conflict, notFound } from '@nexora/shared';
-import { payloadHash } from '@nexora/security';
+import { AppError, conflict, forbidden, notFound } from '@nexora/shared';
+import { allowed, loadAccess, payloadHash } from '@nexora/security';
 import { withTenant } from '@nexora/database';
 import { getAgent } from './registry.js';
 import { TOOLS } from './tools.js';
@@ -29,6 +29,19 @@ export async function requestApproval(tx, { run, tool, args, reason, now = Date.
   return approval;
 }
 
+/** At autonomy level 4 a rule can stand in for the decision. The record is the same as for an approval, with the rule in place of a person. */
+export async function runByRule(tx, { run, rule, tool, args, reason, now = Date.now() }) {
+  const def = TOOLS[tool];
+  const seen = await def.inspect?.(tx, run, args);
+  const executionResult = await def.execute(tx, run, args);
+  const base = { workspaceId: run.workspaceId, businessId: run.businessId, agentKey: run.agentKey, tool, args };
+  const at = new Date(now);
+  const approval = await tx.approval.create({ data: {
+    ...base, runId: run.id, risk: def.risk, summary: def.describe(args, seen), reason: reason.slice(0, 1000), payloadHash: actionHash(base),
+    status: 'executed', ruleId: rule.id, decidedAt: at, createdAt: at, expiresAt: at, executionResult } });
+  return { approval, result: executionResult };
+}
+
 /** A person asks for something that needs approval. The same rules apply as for an agent. */
 export async function requestByPerson(tx, tenant, { agentKey, tool, args: input, now = Date.now() }) {
   const def = TOOLS[tool];
@@ -55,6 +68,8 @@ export async function decideApproval({ prisma, tenant, approvalId, decision, rea
   const result = await withTenant(tenant, async (tx) => {
     const a = await tx.approval.findFirst({ where: { id: approvalId, businessId: tenant.businessId } });
     if (!a) throw notFound('Approval');
+    // Checked with the decision, not only when the request came in.
+    if (!allowed(await loadAccess(tx, tenant), 'approval.decide')) throw forbidden();
     if (a.status !== 'pending') throw conflict(`This request is already ${a.status}`);
     const settle = async (status, extra = {}) => {
       // Conditional on "pending": of two simultaneous decisions, only one can win.

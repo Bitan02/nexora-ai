@@ -41,7 +41,7 @@ export default function BusinessSettings() {
             <BusinessForm key={business.updatedAt} initial={business} onSubmit={save} submitLabel="Save changes" />
             {saved ? <p className="text-xs text-emerald-500">Saved.</p> : null}
           </>
-        ) : <p className="text-sm text-muted-foreground">Only workspace admins can edit business settings.</p>}
+        ) : <p className="text-sm text-muted-foreground">Only admins can edit business settings.</p>}
         <AiSettings basePath={path} workspaceId={workspaceId} canEdit={canEdit} />
         {role === 'owner' ? (
           <section className="max-w-2xl rounded-xl border border-destructive/40 p-5">

@@ -89,9 +89,11 @@ export async function checkContacts(tx, tenant, { account, contacts }) {
 /** Called in the transaction of the approval. The worker does the rest, one at a time. */
 export async function queueOutbound(tx, tenant, kind, items) {
   const ref = { workspaceId: tenant.workspaceId, businessId: tenant.businessId };
+  const outboundIds = [];
   for (const { leadId = null, ticketId = null, ...payload } of items) {
     const a = await tx.outboundAction.create({ data: { ...ref, leadId, ticketId, kind, payload } });
     await tx.jobOutbox.createMany({ data: [{ ...ref, kind: 'outbound.send', refId: a.id }] });
+    outboundIds.push(a.id);
   }
-  return { queued: items.length };
+  return { queued: items.length, outboundIds };
 }

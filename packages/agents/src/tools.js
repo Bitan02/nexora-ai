@@ -13,6 +13,10 @@ import { FOLDER, KINDS, createProject, publishable, queuePublication, startJob }
  *  external: reaches outside NEXORA (email, publishing…) → approval too. With `byPerson: true` only a person can ask for it.
  * No payment tool exists, by design.
  *
+ * For the person who decides, every tool that needs approval also says:
+ *  target(args): where it goes · effect: what happens and whether it can be undone · area: who may see it (packages/security/src/access.js)
+ *  automatable: an admin may let it run without asking at autonomy level 4. Only for what stays inside NEXORA, is harmless and can be undone there.
+ *
  * @typedef {{ workspaceId: string, businessId: string }} ToolCtx
  */
 const text = (max) => z.string().trim().min(1).max(max);
@@ -25,7 +29,7 @@ export const TOOLS = {
     args: z.strictObject({ planId: z.uuid() }),
     async execute(tx, ctx, a) {
       const p = await tx.businessPlan.findFirst({
-        where: { id: a.planId, businessId: ctx.businessId, isPrivate: false }, select: { id: true, title: true, content: true } });
+        where: { id: a.planId, businessId: ctx.businessId, isPrivate: false, area: null }, select: { id: true, title: true, content: true } });
       if (!p) throw notFound('Plan');
       return { ...p, content: p.content.slice(0, 12_000) };
     },
@@ -94,7 +98,9 @@ export const TOOLS = {
   'email.send': {
     kind: 'external', risk: 'high', byPerson: true,
     description: 'Send emails to leads from the connected Gmail address.',
-    args: emailArgs,
+    args: emailArgs, area: 'sales',
+    target: (a) => `${a.messages.length} ${a.messages.length === 1 ? 'person' : 'people'} outside your business, by email from ${a.from}`,
+    effect: 'The emails are sent within moments and can not be called back.',
     describe: (a) => `Send ${a.messages.length === 1 ? `an email to ${a.messages[0].to}` : `${a.messages.length} emails`} from ${a.from}: "${a.messages[0].subject}"`,
     inspect: (tx, ctx, a) => checkEmails(tx, ctx, a),
     async execute(tx, ctx, a) {
@@ -105,7 +111,9 @@ export const TOOLS = {
   'support.reply': {
     kind: 'external', risk: 'high', byPerson: true,
     description: 'Send the answer to a customer from the connected Gmail address.',
-    args: replyArgs,
+    args: replyArgs, area: 'support',
+    target: (a) => `${a.to}, by email from ${a.from}`,
+    effect: 'The answer is sent within moments and can not be called back.',
     describe: (a) => `Answer ${a.to} from ${a.from}: "${a.subject}"`,
     inspect: (tx, ctx, a) => checkReply(tx, ctx, a),
     async execute(tx, ctx, a) {
@@ -125,7 +133,9 @@ export const TOOLS = {
   'hubspot.save_contacts': {
     kind: 'external', risk: 'medium', byPerson: true,
     description: 'Add leads to HubSpot as contacts, or update the contacts with the same email address.',
-    args: hubspotArgs,
+    args: hubspotArgs, area: 'sales',
+    target: (a) => `HubSpot, account ${a.account}`,
+    effect: 'Names, email addresses, companies and phone numbers are copied to HubSpot. Contacts with the same email address are overwritten there. Undo it in HubSpot.',
     describe: (a) => `Save ${a.contacts.length} ${a.contacts.length === 1 ? 'lead' : 'leads'} as contacts in HubSpot (${a.account})`,
     inspect: (tx, ctx, a) => checkContacts(tx, ctx, a),
     async execute(tx, ctx, a) {
@@ -137,6 +147,8 @@ export const TOOLS = {
     kind: 'external', risk: 'medium', byPerson: true,
     description: 'Send one checked version of a project to GitHub as a pull request.',
     args: z.strictObject({ projectId: z.uuid(), version: z.number().int().min(1), contentHash: z.string().regex(/^[0-9a-f]{64}$/), repo: text(150), folder: z.string().regex(FOLDER), title: text(100) }),
+    target: (a) => `GitHub, repository ${a.repo}`,
+    effect: 'A new branch and a pull request are created. Everyone who can see the repository can read the files. Nothing is merged: you do that on GitHub, or close it there.',
     describe: (a, seen) => `Send version ${a.version} of "${seen.name}" (${seen.files} files) to GitHub as a pull request in ${a.repo}${a.folder ? `, folder ${a.folder}` : ''}`,
     async inspect(tx, ctx, a) {
       const { project, version } = await publishable(tx, ctx, a);
@@ -145,8 +157,10 @@ export const TOOLS = {
     execute: (tx, ctx, a) => queuePublication(tx, ctx, a),
   },
   'objective.activate': {
-    kind: 'change', risk: 'medium',
+    kind: 'change', risk: 'low', automatable: true,
     description: 'Make a proposed objective active.',
+    target: () => 'The objectives of this business',
+    effect: 'All agents work toward this objective from now on. You can change its status again on the overview.',
     args: z.strictObject({ objectiveId: z.uuid() }),
     describe: (a, seen) => `Activate objective: "${seen?.title ?? a.objectiveId}"`,
     /** Runs when the approval is requested, so a request about nothing never reaches the user. */
@@ -163,7 +177,9 @@ export const TOOLS = {
     },
   },
   'memory.save': {
-    kind: 'change', risk: 'low',
+    kind: 'change', risk: 'low', automatable: true,
+    target: () => 'The notes in the Knowledge Base',
+    effect: 'All agents read this note from now on. You can edit or delete it in the Knowledge Base.',
     description: 'Remember a lasting fact or decision for all agents. Only when the user asks to remember something.',
     args: z.strictObject({ category: z.enum(CATEGORIES), content: text(2000) }),
     describe: (a) => `Remember (${a.category}): "${a.content}"`,
@@ -174,6 +190,8 @@ export const TOOLS = {
   'business.update_profile': {
     kind: 'change', risk: 'medium',
     description: 'Change one field of the business profile that every agent relies on.',
+    target: (a) => `The business profile: ${PROFILE_FIELDS[a.field]}`,
+    effect: 'The old text is replaced and not kept. All agents use the new text from now on.',
     args: z.strictObject({ field: z.enum(Object.keys(PROFILE_FIELDS)), value: text(2000) }),
     describe: (a) => `Change the ${PROFILE_FIELDS[a.field]} to: "${a.value}"`,
     async execute(tx, ctx, a) {

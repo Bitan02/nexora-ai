@@ -86,7 +86,7 @@ answers still to be tried with a real Gmail account.
 
 ## Phase 10 — Approval & governance
 Full approval center, autonomy levels per business, business-level member
-permissions, Level-4 allow rules, audit review.
+permissions, Level-4 allow rules, audit review. Built.
 
 ## Phase 11 — Product experience
 Dashboard, agent control centre, workflow graph, Creator Studio, integrations

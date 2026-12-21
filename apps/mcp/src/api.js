@@ -34,7 +34,7 @@ export function createApi({ getSession, fetch = globalThis.fetch }) {
     const { memberships } = await request('/auth/me');
     const lists = await Promise.all(memberships.map(async ({ role, workspace }) => {
       const rows = await request(`/workspaces/${workspace.id}/businesses?limit=100`);
-      return rows.map((b) => ({ id: b.id, name: b.name, industry: b.industry, description: b.description, workspace: workspace.name, workspaceId: workspace.id, yourRole: role }));
+      return rows.map((b) => ({ id: b.id, name: b.name, industry: b.industry, description: b.description, workspace: workspace.name, workspaceId: workspace.id, yourRole: b.access?.role ?? role }));
     }));
     return lists.flat();
   }

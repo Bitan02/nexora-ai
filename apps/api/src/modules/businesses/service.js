@@ -1,5 +1,6 @@
 import { notFound } from '@nexora/shared';
 import { withTenant, isUniqueViolation } from '@nexora/database';
+import { loadAccessMap } from '@nexora/security';
 import { audit } from '../../lib/audit.js';
 import { slugify, randomSuffix } from '../../lib/slug.js';
 import { pageArgs, toPage } from '../../lib/pagination.js';
@@ -13,8 +14,11 @@ export function createBusinessService({ prisma }) {
   return {
     /** @param {import('@nexora/database').TenantContext} t @param {{limit:number, cursor?:string}} q */
     async list(t, q) {
-      const rows = await withTenant(t, (tx) =>
-        tx.business.findMany({ where: { workspaceId: t.workspaceId, deletedAt: null }, include, ...pageArgs(q) }), opts);
+      const rows = await withTenant(t, async (tx) => {
+        const access = await loadAccessMap(tx, t);
+        const list = await tx.business.findMany({ where: { workspaceId: t.workspaceId, deletedAt: null, ...access.where }, include, ...pageArgs(q) });
+        return list.map((b) => ({ ...b, access: access.of(b.id) }));
+      }, opts);
       return toPage(rows, q.limit);
     },
 
@@ -52,6 +56,7 @@ export function createBusinessService({ prisma }) {
     update(t, input, meta) {
       return withTenant(t, async (tx) => {
         const { profile, ...fields } = input;
+        const before = profile?.autonomyLevel && await tx.businessProfile.findUnique({ where: { businessId: t.businessId }, select: { autonomyLevel: true } });
         const b = await tx.business.update({
           where: { id: t.businessId, workspaceId: t.workspaceId },
           data: {
@@ -62,6 +67,10 @@ export function createBusinessService({ prisma }) {
         });
         await audit(tx, { ...meta, workspaceId: t.workspaceId, businessId: b.id, action: 'business.updated',
           targetType: 'business', targetId: b.id, metadata: { fields: Object.keys(fields), profile: Object.keys(profile ?? {}) } });
+        if (before && before.autonomyLevel !== profile.autonomyLevel) {
+          await audit(tx, { ...meta, workspaceId: t.workspaceId, businessId: b.id, action: 'autonomy.level_changed',
+            targetType: 'business', targetId: b.id, metadata: { from: before.autonomyLevel, to: profile.autonomyLevel } });
+        }
         return b;
       }, opts);
     },

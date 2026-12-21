@@ -4,8 +4,8 @@ A multi-tenant, agentic AI business operating system: one AI CEO plans and
 coordinates specialist agents for each of your businesses, with human approval
 for anything sensitive.
 
-> **Status:** runs on your own PC. Phases 1–6 are built: businesses, AI gateway, agents with approvals, AI CEO
-> workflows, web research and a knowledge base for your documents. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for what is missing.
+> **Status:** runs on your own PC. Phases 1–10 are built: businesses, AI gateway, agents with approvals, AI CEO
+> workflows, web research, knowledge base, videos, projects, marketing, sales, finance, support, operations and access per person. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for what is missing.
 
 ## Documentation
 
@@ -147,6 +147,15 @@ Try it with your own address first.
   Figures stay on this PC; under Finance an owner or admin can allow monthly totals for cloud AI and Claude. No replacement for an accountant.
 * **Customer Support**: paste what a customer wrote. The AI on this PC (Ollama) drafts an answer. Check it, copy it, or send it through a connected Gmail after an approval (autonomy level 3).
 * **Operations**: shows what is stuck and holds your procedures. Press "Put into use" so that all agents know one.
+
+## Who may do what
+
+* **People**: under *Workspace & members*, press "Access" next to a person. Choose which businesses they can open, their role there, and whether they see finance, customer tickets and leads.
+  These three are closed for members and viewers until you open them. Owners and admins see everything.
+* **Agents**: the autonomy level is in the settings of each business. 1 = advice only, 2 = drafts, and changes inside NEXORA after your approval, 3 = also emails, HubSpot and GitHub after your approval,
+  4 = like 3, but your rules can let an agent do small internal things without asking.
+* **Rules** for level 4 are under *Approvals → Autonomy*. They end by themselves, and you can end them at any time. Emails and other actions outside NEXORA always need a person.
+* **All approvals** collects the requests of all your businesses. The **Audit log** shows admins who did what, and when.
 
 ## Videos
 

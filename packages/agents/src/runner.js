@@ -1,12 +1,14 @@
 import { AppError } from '@nexora/shared';
 import { withTenant } from '@nexora/database';
+import { loadAccess } from '@nexora/security';
 import { financeReport } from '@nexora/finance';
 import { workload } from '@nexora/operations';
 import { getAgent, listAgents } from './registry.js';
 import { TOOLS } from './tools.js';
 import { decide } from './policy.js';
 import { sendMessage } from './messages.js';
-import { agentEnabled, requestApproval } from './approvals.js';
+import { agentEnabled, requestApproval, runByRule } from './approvals.js';
+import { ruleFor } from './rules.js';
 import { STALE_MS, enqueue, wakeWorkflow } from './jobs.js';
 import { FINANCE_PRIVATE, RunError, converse, plannableTeam, planJob, reviewJob, taskJob } from './steps.js';
 
@@ -44,13 +46,16 @@ export function createRunner({ prisma, gateway, web, searchKnowledge, logger, au
       select: { id: true, title: true, description: true, status: true, priority: true, targetDate: true },
     });
     const plans = await tx.businessPlan.findMany({
-      where: { businessId: run.businessId, ...(run.isPrivate ? {} : { isPrivate: false }) },
+      where: { businessId: run.businessId, ...(run.isPrivate ? {} : { isPrivate: false }), area: null },
       orderBy: { createdAt: 'desc' }, take: 10, select: { id: true, title: true },
     });
     const hasKnowledge = searchKnowledge && await tx.knowledgeChunk.findFirst({ where: { businessId: run.businessId, isPrivate: false }, select: { id: true } });
     const p = business.profile;
     const wf = run.workflowId ? await loadWorkflow(tx, run) : null;
     const kind = getAgent(run.agentKey)?.figures;
+    // Work never shows a person more than they may see themselves, also when their access changed after they started it.
+    const mayFinance = Boolean((await loadAccess(tx, { ...run, userId: run.createdById }))?.areas.includes('finance'));
+    if (kind === 'finance_report' && !mayFinance) throw new RunError('access', 'The person who started this has no access to Finance');
     const figures = kind ? await FIGURES[kind](tx, run, now()) : null;
     if (kind === 'finance_report' && !figures) throw new RunError('private', FINANCE_PRIVATE);
     return {
@@ -59,6 +64,7 @@ export function createRunner({ prisma, gateway, web, searchKnowledge, logger, au
       hasLeads: Boolean(await tx.lead.findFirst({ where: { businessId: run.businessId }, select: { id: true } })),
       autonomyLevel: p?.autonomyLevel ?? 1,
       financeShared: p?.financeShared ?? false,
+      mayFinance,
       figures: figures ? kind : null,
       data: {
         business_profile: {
@@ -153,7 +159,7 @@ export function createRunner({ prisma, gateway, web, searchKnowledge, logger, au
       if (found.length) ctx.data.knowledge = found;
     }
     const common = { run, agent, ctx, today: new Date(now()).toISOString().slice(0, 10) };
-    const job = run.purpose === 'plan' ? planJob({ ...common, team: plannableTeam(team, { web, isPrivate: run.isPrivate, financeShared: ctx.financeShared }) })
+    const job = run.purpose === 'plan' ? planJob({ ...common, team: plannableTeam(team, { web, isPrivate: run.isPrivate, financeShared: ctx.financeShared, mayFinance: ctx.mayFinance }) })
       : run.purpose === 'review' ? reviewJob(common) : taskJob({ ...common, web, readData: (tool, args) => readData(tool, args, { tenant, run }) });
     return loop(run, tenant, agent, job, totals);
   }
@@ -192,12 +198,22 @@ export function createRunner({ prisma, gateway, web, searchKnowledge, logger, au
       const done = [];
       for (const a of planned) {
         const entry = { tool: a.tool, args: a.args };
-        const v = decide({ agent: getAgent(run.agentKey), enabled, tool: a.tool, autonomyLevel: profile?.autonomyLevel ?? 1, isPrivate: run.isPrivate });
-        if (a.rejected || v.decision === 'deny') { done.push({ ...entry, status: 'refused', detail: a.rejected ?? v.reason }); continue; }
+        const autonomyLevel = profile?.autonomyLevel ?? 1;
+        // An action the agent named before a lookup and did not repeat: never by rule. A person may still want an internal change, so that becomes a request.
+        const rule = !a.rejected && !a.dropped && autonomyLevel >= 4 ? await ruleFor(tx, run, a.tool, now()) : null;
+        const v = decide({ agent: getAgent(run.agentKey), enabled, tool: a.tool, autonomyLevel, isPrivate: run.isPrivate, hasRule: Boolean(rule) });
+        const refused = a.rejected ?? (v.decision === 'deny' ? v.reason : a.dropped && TOOLS[a.tool].kind !== 'change' ? 'The agent left this out of its final answer' : null);
+        if (refused) { done.push({ ...entry, status: 'refused', detail: refused }); continue; }
         try {
           if (v.decision === 'approval') {
-            const approval = await requestApproval(tx, { run, tool: a.tool, args: a.args, reason: a.reason, now: now() });
+            const approval = await requestApproval(tx, { run, tool: a.tool, args: a.args, now: now(),
+              reason: a.dropped ? `The agent named this early on and left it out of its final answer. Check that it is still right. ${a.reason ?? ''}`.trim().slice(0, 1000) : a.reason });
             done.push({ ...entry, status: 'waiting_for_approval', approvalId: approval.id });
+          } else if (v.decision === 'automatic') {
+            const { approval, result } = await runByRule(tx, { run, rule, tool: a.tool, args: a.args, reason: a.reason, now: now() });
+            await audit(tx, { workspaceId: run.workspaceId, businessId: run.businessId, actorType: 'agent', actorId: run.agentKey,
+              action: 'approval.automatic', targetType: 'approval', targetId: approval.id, metadata: { tool: a.tool, ruleId: rule.id, payloadHash: approval.payloadHash } });
+            done.push({ ...entry, status: 'done', automatic: true, approvalId: approval.id, result });
           } else {
             const result = await TOOLS[a.tool].execute(tx, run, a.args);
             await audit(tx, { workspaceId: run.workspaceId, businessId: run.businessId, actorType: 'agent', actorId: run.agentKey,

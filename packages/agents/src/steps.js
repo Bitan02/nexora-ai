@@ -69,7 +69,19 @@ const titles = (list = []) => new Map(list.map((d) => [d.source, d.title]));
 
 export const FINANCE_PRIVATE = 'The figures under Finance stay on this PC. Start this as private, or allow monthly totals for cloud AI under Finance.';
 /** The team the CEO can plan with. Research needs search, private goals never go to the web, and money figures leave this PC only when the owner allows it. */
-export const plannableTeam = (agents, { web, isPrivate, financeShared = false }) => agents.filter((a) => (!a.needsWeb || (Boolean(web?.search) && !isPrivate)) && (a.figures !== 'finance_report' || isPrivate || financeShared));
+export const plannableTeam = (agents, { web, isPrivate, financeShared = false, mayFinance = true }) => agents.filter((a) => (!a.needsWeb || (Boolean(web?.search) && !isPrivate)) && (a.figures !== 'finance_report' || (mayFinance && (isPrivate || financeShared))));
+
+/**
+ * Earlier actions that a later reply left out. Models drop actions while correcting one, and still report them as done.
+ * When the later reply gives as many actions with the same tool, those replace the earlier ones.
+ */
+function leftOut(asked, now) {
+  return asked.filter((a) => {
+    const again = now.filter((b) => b.tool === a.tool);
+    if (again.length >= asked.filter((b) => b.tool === a.tool).length) return false;
+    return a.rejected ? !again.length : !again.some((b) => JSON.stringify(b.args) === JSON.stringify(a.args));
+  });
+}
 
 /** The CEO splits a goal into tasks. */
 export function planJob({ run, agent, ctx, team, today }) {
@@ -159,6 +171,8 @@ export function taskJob({ run, agent, ctx, today, web, readData }) {
   const lookups = usable.filter((t) => TOOLS[t].kind === 'read');
   const actions = usable.filter((t) => TOOLS[t].kind !== 'read');
 
+  let asked = []; // actions of replies that were sent back
+
   async function lookup(l) {
     const args = TOOLS[l.tool]?.args.safeParse(l.args);
     if (!lookups.includes(l.tool) || !args?.success) return { tool: l.tool, error: 'Not allowed or invalid arguments' };
@@ -185,16 +199,23 @@ export function taskJob({ run, agent, ctx, today, web, readData }) {
     async handle(reply, last) {
       const feedback = await Promise.all((reply.lookups ?? []).map(lookup));
       // Nothing is carried out until the whole reply is valid.
-      const planned = (reply.actions ?? []).map((a) => {
+      const now = (reply.actions ?? []).map((a) => {
         const v = verdict(a.tool);
         if (v.decision === 'deny') return { ...a, rejected: v.reason };
         const args = TOOLS[a.tool].args.safeParse(a.args);
         if (args.success) return { ...a, args: args.data };
         return { ...a, rejected: `Invalid arguments: ${args.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')}`.slice(0, 500) };
       });
-      const rejected = planned.filter((a) => a.rejected);
+      const rejected = now.filter((a) => a.rejected);
+      const planned = [...leftOut(asked, now), ...now];
       if (!last && (feedback.length || !reply.output || rejected.length)) {
-        return { feedback: [...feedback, ...rejected.map((a) => ({ tool: a.tool, error: a.rejected }))] };
+        // Valid actions of a complete reply count. Those given before a lookup are only marked: what the agent then read may have changed its mind.
+        const complete = Boolean(reply.output) && !reply.lookups?.length;
+        asked = complete ? planned : planned.map((a) => (now.includes(a) && !a.rejected ? { ...a, dropped: true } : a));
+        const open = asked.filter((a) => a.dropped).map(({ dropped: _, ...a }) => a);
+        return { feedback: [...feedback, ...rejected.map((a) => ({ tool: a.tool, error: a.rejected })),
+          ...(complete && now.length ? [{ note: 'Actions without an error are noted and need no repeating. Give the corrected ones again.' }] : []),
+          ...(open.length ? [{ note: 'You proposed these actions and they are not done. They only happen if your final reply gives them again under actions. Leave one out if it should no longer happen, and never report it as done.', actions: open }] : [])] };
       }
       const { used } = session;
       const checked = checkFacts(reply.output, sources, given);

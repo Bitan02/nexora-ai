@@ -86,7 +86,7 @@ export function BusinessForm({ initial, onSubmit, submitLabel }) {
           <Field label="Currency" htmlFor="currency" error={e.currency?.message}><Input id="currency" maxLength={3} {...register('profile.currency')} /></Field>
           <Field label="Website" htmlFor="website" error={e.website?.message}><Input id="website" placeholder="https://" {...register('profile.website')} /></Field>
         </div>
-        <Field label="Autonomy level" htmlFor="autonomy" hint="Enforced server-side once agents can act (Phase 3+). Sensitive actions always need approval.">
+        <Field label="Autonomy level" htmlFor="autonomy" hint="Checked on the server for every action. Emails, HubSpot and GitHub always need your approval, also at level 4. The rules for level 4 are under Approvals.">
           <Select id="autonomy" {...register('profile.autonomyLevel')}>
             {Object.entries(AUTONOMY).map(([k, v]) => <option key={k} value={k}>Level {k}: {v}</option>)}
           </Select>

@@ -45,7 +45,8 @@ USING (
 | User | 1 | global | email (citext unique), password_hash (argon2id), name, status |
 | Session | 1 | global | token_hash (sha256, unique), user_id, expires_at, revoked_at, ip, user_agent |
 | Workspace | 1 | tenant root | name, slug (unique), plan |
-| WorkspaceMember | 1 | workspace | (workspace_id, user_id) unique, role: owner/admin/member/viewer |
+| WorkspaceMember | 1 | workspace | (workspace_id, user_id) unique, role: owner/admin/member/viewer; all_businesses |
+| BusinessAccess (`business_access`) | 10 ✅ | business | member, role: none/viewer/member/admin, areas: finance/support/sales. Deleted with the membership |
 | Business | 1 | workspace | name, slug unique per workspace, industry, description, status, soft delete |
 | BusinessProfile | 1 | business | 1:1; target market, products/services, brand voice, region, currency, autonomy_level (1–4) |
 | BusinessObjective | 1 | business | title, description, status, priority, target_date |
@@ -66,7 +67,8 @@ USING (
 | Task (`tasks`) | 4 ✅ | business | workflow, position, depends_on, agent, instruction, acceptance, status, revision, feedback. Attempts are `agent_runs` rows |
 | TaskDependency | 4 | business | (task_id, depends_on_task_id) unique, acyclic enforced in code |
 | TaskExecution | 4 | business | attempt, started/ended, status, error, tokens, cost |
-| Approval (`approvals`) | 3 ✅ | business | tool, args, payload_hash, summary, risk, status, expires_at, decision and result. The app may update only the decision columns |
+| Approval (`approvals`) | 3 ✅ | business | tool, args, payload_hash, summary, risk, status, expires_at, decision and result. The app may update only the decision columns. rule_id when a rule stood in for a person |
+| AutonomyRule (`autonomy_rules`) | 10 ✅ | business | agent, tool, per_day (1–20), expires_at (≤ 90 days), created_by_id, ended_at. One in force per agent and tool; only ending it can be written |
 | BusinessMemory (`business_memories`) | 6 ✅ | business | category (8), content, origin (user / agent), is_private, version |
 | BusinessMemoryVersion | 6 ✅ | business | every wording; append-only, deleted with the memory |
 | KnowledgeDocument (`knowledge_documents`) | 6 ✅ | business | title, type, size, checksum (unique per business), is_private, status, error, note |

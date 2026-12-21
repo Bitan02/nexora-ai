@@ -33,8 +33,14 @@ business boundaries via the API **and** directly through the `nexora_app` role.
 ## 4. Authorization (RBAC)
 
 Workspace roles: `owner > admin > member > viewer`. A single permission matrix in
-`packages/security/rbac.js` is the only place roles map to actions. Business-level
-permissions (Phase 10) can restrict a member to specific businesses.
+`packages/security/src/rbac.js` is the only place roles map to actions.
+
+Access per business (`packages/security/src/access.js`):
+
+* An entry for a person in a business (none, viewer, member, admin) counts more than their workspace role. Workspace owners and admins always have everything.
+* Finance, tickets and leads are areas. They are closed for members and viewers until an admin opens them. Results that contain money figures follow the Finance area.
+* No access to a business answers 404, as if it did not exist. Only owners can make, change or remove the admin of a business.
+* Work started by a person gets figures only while that person has the Finance area. This is checked again when the run starts.
 
 ## 5. AI-specific controls
 
@@ -60,6 +66,7 @@ permissions (Phase 10) can restrict a member to specific businesses.
 * **Approvals** are bound to `sha256(canonicalJSON(action))`. Execution re-checks:
   approval status = approved, not expired, hash matches the payload about to run,
   approver still has permission, action not already executed (idempotency key).
+* **Rules at level 4** replace the decision only for two internal actions that can be undone (AGENT_DESIGN §5). The rule row is locked while its daily use is counted.
 * **Finance**: there is no payment-execution tool in the registry at all. Figures reach only local AI unless an owner or admin allows monthly totals to leave
   the PC; this is checked again when a run starts. Single entries and descriptions reach no AI and not the connector.
 * **Tickets**: customer text goes only to the local AI, without tools, so a trick in a message can at worst spoil a draft. What a customer claims stays marked as unverified.
@@ -112,7 +119,8 @@ permissions (Phase 10) can restrict a member to specific businesses.
 
 `audit_logs` is append-only for the app role (INSERT/SELECT only). Records auth
 events, membership/role changes, business changes, approvals, executions,
-integration connects/disconnects.
+integration connects/disconnects, access changes, autonomy levels and rules, and every action done by a rule.
+Workspace admins read all entries; the admin of one business reads only that business, also at database level.
 
 ## 10. Supply chain / CI
 

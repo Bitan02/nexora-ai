@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { createVault,
   hashPassword, verifyPassword, generateToken, hashToken, safeEqual,
-  can, canManageRole, canonicalJson, payloadHash,
+  can, canManageRole, allowed, resolveAccess, canonicalJson, payloadHash,
 } from '../src/index.js';
 
 describe('password hashing', () => {
@@ -49,6 +49,25 @@ describe('rbac', () => {
     expect(canManageRole('admin', 'admin')).toBe(false);
     expect(canManageRole('admin', 'owner')).toBe(false);
     expect(canManageRole('owner', 'owner')).toBe(true);
+  });
+});
+
+describe('access per business', () => {
+  const member = { role: 'member', allBusinesses: true };
+  it('lets the entry of a business count more than the role in the workspace', () => {
+    expect(resolveAccess(null, { role: 'admin', areas: [] })).toBeNull();
+    expect(resolveAccess(member, null)).toEqual({ role: 'member', areas: [] });
+    expect(resolveAccess({ ...member, allBusinesses: false }, null)).toBeNull();
+    expect(resolveAccess({ ...member, allBusinesses: false }, { role: 'viewer', areas: ['sales'] })).toEqual({ role: 'viewer', areas: ['sales'] });
+    expect(resolveAccess(member, { role: 'none', areas: ['sales'] })).toBeNull();
+    expect(resolveAccess({ role: 'owner', allBusinesses: false }, { role: 'none', areas: [] })).toEqual({ role: 'owner', areas: ['finance', 'support', 'sales'] });
+  });
+  it('needs the role and the area', () => {
+    expect(allowed({ role: 'member', areas: [] }, 'finance.read')).toBe(false);
+    expect(allowed({ role: 'viewer', areas: ['finance'] }, 'finance.read')).toBe(true);
+    expect(allowed({ role: 'viewer', areas: ['finance'] }, 'finance.write')).toBe(false);
+    expect(allowed({ role: 'viewer', areas: ['finance'] }, 'ticket.read')).toBe(false);
+    expect(allowed(null, 'business.read')).toBe(false);
   });
 });
 

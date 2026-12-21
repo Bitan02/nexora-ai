@@ -1,8 +1,8 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { AppError, conflict, notFound } from '@nexora/shared';
-import { withTenant, withUser } from '@nexora/database';
-import { can, generateToken, hashToken } from '@nexora/security';
+import { withTenant } from '@nexora/database';
+import { allowed, generateToken, hashToken, loadAccess } from '@nexora/security';
 import { PROVIDERS, ServiceError, createGoogle, createHubSpot, openIntegration, removeIntegration, saveIntegration, updateSettings } from '@nexora/integrations';
 import { createGitHub, isRepo } from '@nexora/projects';
 import { parse } from '../../lib/validate.js';
@@ -101,9 +101,8 @@ export function integrationRoutes({ prisma, redis, vault, google, webOrigin, fet
     const back = (result) => res.redirect(303, `${webOrigin}/w/${s.workspaceId}/b/${s.businessId}/integrations?google=${result}`);
     if (!q.data.code || !google) return back('cancelled');
     // The role may have changed since the sign-in was started.
-    const member = await withUser(s.userId, (tx) => tx.workspaceMember.findUnique({ where: { workspaceId_userId: { workspaceId: s.workspaceId, userId: s.userId } }, select: { role: true } }), opts);
-    const exists = member && await withTenant(s, (tx) => tx.business.findFirst({ where: { id: s.businessId, deletedAt: null }, select: { id: true } }), opts);
-    if (!exists || !can(member.role, 'integration.manage')) return back('failed');
+    const access = await withTenant(s, async (tx) => await tx.business.findFirst({ where: { id: s.businessId, deletedAt: null }, select: { id: true } }) && loadAccess(tx, s), opts);
+    if (!allowed(access, 'integration.manage')) return back('failed');
     try {
       await store(s, reqMeta(req), 'google', await createGoogle(google, { fetch }).connect({ code: q.data.code, redirectUri }));
       return back('connected');

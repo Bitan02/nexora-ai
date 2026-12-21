@@ -89,14 +89,17 @@ model Workspace {
 }
 
 model WorkspaceMember {
-  id          String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  workspaceId String        @map("workspace_id") @db.Uuid
-  userId      String        @map("user_id") @db.Uuid
-  role        WorkspaceRole
-  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  id            String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  workspaceId   String        @map("workspace_id") @db.Uuid
+  userId        String        @map("user_id") @db.Uuid
+  role          WorkspaceRole
+  /// false: sees only the businesses that business_access opens
+  allBusinesses Boolean       @default(true) @map("all_businesses")
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
 
-  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  access    BusinessAccess[]
+  workspace Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([workspaceId, userId])
   @@index([userId])
@@ -141,6 +144,8 @@ model Business {
   financeLimits FinanceBudget[]
   tickets       Ticket[]
   procedures    Procedure[]
+  access        BusinessAccess[]
+  autonomyRules AutonomyRule[]
 
   /// Target of composite FKs so child rows cannot reference another workspace's business.
   @@unique([id, workspaceId])
@@ -212,6 +217,7 @@ model AuditLog {
   workspace Workspace? @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
   @@index([workspaceId, createdAt(sort: Desc)])
+  @@index([businessId, createdAt(sort: Desc)])
   @@map("audit_logs")
 }
 
@@ -289,6 +295,8 @@ model BusinessPlan {
   source      String   @default("user") /// user | claude | agent
   /// Made from private data: never sent to a cloud model or to the Claude connector.
   isPrivate   Boolean  @default(false) @map("is_private")
+  /// "finance" when made from money figures: only people with that area see it.
+  area        String?
   createdById String?  @map("created_by_id") @db.Uuid
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
@@ -416,14 +424,59 @@ model Approval {
   decidedAt       DateTime?      @map("decided_at") @db.Timestamptz(6)
   decisionReason  String?        @map("decision_reason")
   executionResult Json?          @map("execution_result")
+  /// Set when an autonomy rule allowed it instead of a person.
+  ruleId          String?        @map("rule_id") @db.Uuid
   createdAt       DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
 
-  business Business  @relation(fields: [businessId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
-  run      AgentRun? @relation(fields: [runId, businessId], references: [id, businessId], onDelete: Cascade)
+  business Business      @relation(fields: [businessId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  run      AgentRun?     @relation(fields: [runId, businessId], references: [id, businessId], onDelete: Cascade)
+  rule     AutonomyRule? @relation(fields: [ruleId, businessId], references: [id, businessId], onDelete: NoAction)
 
   @@index([businessId, status, createdAt(sort: Desc)])
+  @@index([ruleId, createdAt])
   @@index([workspaceId])
   @@map("approvals")
+}
+
+/// What a member may do in one business. Counts more than the workspace role; owners and admins of the workspace don't need it.
+model BusinessAccess {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  workspaceId String   @map("workspace_id") @db.Uuid
+  businessId  String   @map("business_id") @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  role        String /// none | viewer | member | admin
+  areas       String[] /// finance, support, sales
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  business Business        @relation(fields: [businessId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  member   WorkspaceMember @relation(fields: [workspaceId, userId], references: [workspaceId, userId], onDelete: Cascade)
+
+  @@unique([businessId, userId])
+  @@index([workspaceId, userId])
+  @@map("business_access")
+}
+
+/// Lets one agent do one harmless action without asking, at autonomy level 4. Can only be ended, not edited.
+model AutonomyRule {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  workspaceId String    @map("workspace_id") @db.Uuid
+  businessId  String    @map("business_id") @db.Uuid
+  agentKey    String    @map("agent_key")
+  tool        String
+  perDay      Int       @map("per_day")
+  expiresAt   DateTime  @map("expires_at") @db.Timestamptz(6)
+  createdById String    @map("created_by_id") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  endedAt     DateTime? @map("ended_at") @db.Timestamptz(6)
+  endedById   String?   @map("ended_by_id") @db.Uuid
+
+  business  Business   @relation(fields: [businessId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  approvals Approval[]
+
+  @@unique([id, businessId])
+  @@index([businessId, agentKey, tool])
+  @@index([workspaceId])
+  @@map("autonomy_rules")
 }
 
 enum WorkflowStatus {

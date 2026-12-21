@@ -5,6 +5,20 @@ const strategist = getAgent('strategist');
 const ask = (over) => decide({ agent: strategist, enabled: true, tool: 'business.update_profile', autonomyLevel: 3, ...over });
 
 describe('policy', () => {
+  it('skips the approval only with a rule, at level 4, for tools marked as harmless', () => {
+    const save = (over) => ask({ tool: 'memory.save', hasRule: true, ...over }).decision;
+    expect([1, 2, 3, 4].map((autonomyLevel) => save({ autonomyLevel }))).toEqual(['deny', 'approval', 'approval', 'automatic']);
+    expect(save({ autonomyLevel: 4, hasRule: false })).toBe('approval');
+    expect(save({ autonomyLevel: 4, isPrivate: true })).toBe('deny');
+    expect(save({ autonomyLevel: 4, enabled: false })).toBe('deny');
+    expect(ask({ autonomyLevel: 4, hasRule: true }).decision).toBe('approval'); // the business profile
+    const harmless = Object.keys(TOOLS).filter((t) => TOOLS[t].automatable);
+    expect(harmless).toEqual(['objective.activate', 'memory.save']); // adding one needs a decision here
+    for (const t of harmless) expect(TOOLS[t]).toMatchObject({ kind: 'change', risk: 'low' });
+  });
+  it('explains every action that needs approval', () => {
+    for (const [key, t] of Object.entries(TOOLS)) if (['change', 'external'].includes(t.kind)) { expect(t.effect, key).toMatch(/\.$/); expect(typeof t.target, key).toBe('function'); }
+  });
   it('requires approval for changes at every level that allows them, including level 4', () => {
     expect([1, 2, 3, 4].map((autonomyLevel) => ask({ autonomyLevel }).decision)).toEqual(['deny', 'approval', 'approval', 'approval']);
   });

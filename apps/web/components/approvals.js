@@ -4,13 +4,23 @@ import Link from 'next/link';
 import { ShieldCheck } from 'lucide-react';
 import { api } from '@/lib/api';
 import { Button } from './ui/button';
-import { Input } from './ui/input';
+import { Input, Select } from './ui/input';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, Badge, EmptyState } from './ui/card';
 
 const TONE = { pending: 'warning', executed: 'success', rejected: 'default', expired: 'default' };
 const LABEL = { pending: 'Waiting for you', executed: 'Approved and done', rejected: 'Rejected', expired: 'Expired' };
 /** The server only marks a request expired when someone acts on it, so check the date here too. */
-export const approvalStatus = (a) => (a.status === 'pending' && new Date(a.expiresAt) <= new Date() ? 'expired' : a.status);
+const approvalStatus = (a) => (a.status === 'pending' && new Date(a.expiresAt) <= new Date() ? 'expired' : a.status);
+
+/** What became of an approved action that the worker carries out afterwards. */
+function Outcome({ outcome: o }) {
+  const parts = [[o.done, 'done'], [o.waiting, 'on the way'], [o.failed, 'not done'], [o.unclear, 'unclear'], [o.deleted, 'deleted since']].filter(([n]) => n).map(([n, t]) => (o.total === 1 ? t : `${n} ${t}`));
+  return (
+    <div className="text-xs"><span className="text-muted-foreground">Result: </span>{parts.join(', ')}
+      {o.url?.startsWith('https://') ? <> · <a href={o.url} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Open</a></> : null}
+      {o.errors.map((e) => <p key={e} className="break-words text-amber-700 dark:text-amber-400">{e}</p>)}</div>
+  );
+}
 
 /** Emails and contacts in a form people can check. The exact data stays below it. */
 function Readable({ approval: { tool, args } }) {
@@ -24,7 +34,7 @@ function Readable({ approval: { tool, args } }) {
   return null;
 }
 
-export function ApprovalItem({ approval: a, basePath, canDecide, onDecided }) {
+function ApprovalItem({ approval: a, basePath, canDecide, onDecided }) {
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -44,10 +54,17 @@ export function ApprovalItem({ approval: a, basePath, canDecide, onDecided }) {
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="break-words text-sm font-medium">{a.summary}</p>
-          <p className="mt-0.5 text-xs text-muted-foreground">Requested by {a.runId ? `the ${a.agentKey} agent` : 'a person'} · {new Date(a.createdAt).toLocaleString()} · {a.risk} risk</p>
+          <p className="mt-0.5 text-xs text-muted-foreground">{a.businessName ? `${a.businessName} · ` : ''}Requested by {a.runId ? `the ${a.agentName} agent` : a.requestedBy ?? 'a former user'} · {new Date(a.createdAt).toLocaleString()} · {a.risk} risk</p>
         </div>
-        <Badge tone={TONE[status]}>{LABEL[status]}</Badge>
+        <Badge tone={TONE[status]}>{a.ruleId ? 'Done by a rule' : LABEL[status]}</Badge>
       </div>
+      <dl className="grid gap-x-3 gap-y-1 text-xs sm:grid-cols-[7rem_1fr]">
+        {a.destination ? <><dt className="text-muted-foreground">Where it goes</dt><dd className="min-w-0 break-words">{a.destination}</dd></> : null}
+        {a.effect ? <><dt className="text-muted-foreground">What happens</dt><dd className="min-w-0">{a.effect}</dd></> : null}
+        {status === 'pending' ? <><dt className="text-muted-foreground">Runs out</dt><dd>{new Date(a.expiresAt).toLocaleString()}</dd></> : null}
+        {a.decidedById ? <><dt className="text-muted-foreground">Decided by</dt><dd>{a.decidedBy ?? 'A former user'}, {new Date(a.decidedAt).toLocaleString()}</dd></> : null}
+      </dl>
+      {a.outcome ? <Outcome outcome={a.outcome} /> : null}
       {a.reason ? <p className="break-words text-xs"><span className="text-muted-foreground">The agent&apos;s reason: </span>{a.reason}</p> : null}
       <Readable approval={a} />
       <details className="text-xs">
@@ -62,9 +79,35 @@ export function ApprovalItem({ approval: a, basePath, canDecide, onDecided }) {
           <Button size="sm" variant="outline" disabled={busy} onClick={() => decide('reject')}>Reject</Button>
         </div>
       ) : null}
-      {status === 'pending' && !canDecide ? <p className="text-xs text-muted-foreground">An owner or admin has to decide this.</p> : null}
+      {status === 'pending' && !canDecide ? <p className="text-xs text-muted-foreground">An admin has to decide this.</p> : null}
       {error ? <p role="alert" className="text-xs text-destructive">{error}</p> : null}
     </li>
+  );
+}
+
+/** Requests of one business, or of all that the person can open when there is no `businessId`. */
+export function ApprovalList({ view, workspaceId, businessId, canDecide }) {
+  const [automatic, setAutomatic] = useState('');
+  const [page, setPage] = useState(null);
+  const [error, setError] = useState(null);
+  const past = view === 'past';
+  const list = `/workspaces/${workspaceId}${businessId ? `/businesses/${businessId}` : ''}/approvals`;
+  const fetchPage = useCallback((cursor) => api(`${list}?${new URLSearchParams({ limit: '50', ...(past ? { view: 'past' } : { status: 'pending' }), ...(automatic ? { automatic } : {}), ...(cursor ? { cursor } : {}) })}`), [list, past, automatic]);
+  const load = useCallback(() => fetchPage().then((r) => { setPage(r); setError(null); }, (e) => setError(e.message)), [fetchPage]);
+  useEffect(() => { load(); }, [load]);
+  const more = () => fetchPage(page.nextCursor).then((r) => setPage((p) => ({ ...r, data: [...p.data, ...r.data] })), (e) => setError(e.message));
+
+  return (
+    <div className="space-y-4">
+      {past ? <Select aria-label="Decided by" value={automatic} onChange={(e) => setAutomatic(e.target.value)} className="h-8 w-auto py-0 text-xs"><option value="">Decided by: all</option><option value="false">People</option><option value="true">Rules (level 4)</option></Select> : null}
+      {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
+      {page?.data.length ? (
+        <ul className="divide-y divide-border rounded-lg border border-border">
+          {page.data.map((a) => <ApprovalItem key={a.id} approval={a} basePath={`/workspaces/${workspaceId}/businesses/${a.businessId}`} canDecide={canDecide(a)} onDecided={load} />)}
+        </ul>
+      ) : page ? <EmptyState icon={ShieldCheck} title={past ? 'Nothing here yet' : 'Nothing waiting for you'} /> : !error ? <p className="text-sm text-muted-foreground">Loading…</p> : null}
+      {page?.nextCursor ? <Button size="sm" variant="outline" onClick={more}>Show more</Button> : null}
+    </div>
   );
 }
 

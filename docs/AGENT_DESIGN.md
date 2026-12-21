@@ -97,9 +97,16 @@ sync ──> plan ──> dispatch ──> end
 | 1 Advisory | Agents produce analysis only; no drafts of external actions. |
 | 2 Drafting | Agents produce drafts and proposed actions; nothing executes externally. |
 | 3 Approval | External actions execute only after an approval decision bound to the payload hash. |
-| 4 Restricted automation | Only actions matching an explicit allow-rule (action type, destination, limits) auto-execute; all else falls back to Level 3. |
+| 4 Restricted automation | Level 3, plus rules: one agent, one action, a number per 24 hours, an end date. Everything else asks as at level 3. |
 
-The policy engine (`packages/approvals`) decides; it is pure code with tests.
+The policy (`packages/agents/src/policy.js`) decides; it is pure code with tests. Rules live in `rules.js`:
+
+* Only tools marked `automatable` can be covered: `memory.save` and `objective.activate`. Both are internal and can be undone. Nothing external, ever.
+* It asks a person instead when the limit is reached, the rule ended, the admin who made it may no longer decide, or the workflow has a Researcher task.
+* Each use is an `approvals` row with `rule_id` and an audit entry `approval.automatic`.
+
+Models often name an action, look something up, and leave the action out of the final answer while reporting it as done. A valid action from a complete reply that went back only
+for a correction counts. One named before a lookup does not: an internal change then becomes a request for a person with a warning, anything else is shown as not done.
 
 ## 6. Evaluation
 
