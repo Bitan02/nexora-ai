@@ -77,8 +77,9 @@ Base path `/api/v1`. JSON only. All input validated with Zod; unknown keys strip
   approvals                 GET (pending first); /:id/decision POST {decision, reason, payloadHash}
   agents                    GET registry + config + webSearch (on/off); /:key PATCH {enabled}; /:key/runs POST {instruction, isPrivate}
   agent-runs                GET list; /:id GET; /:id/cancel POST; /:id/save-plan POST {title}
-  memory                    GET search, POST, PATCH, DELETE
-  knowledge/documents       POST upload (multipart), GET, DELETE
+  knowledge/memories        GET, POST {category, content, isPrivate}; /:id PUT {…, version} (409 if changed), DELETE; /:id/versions GET
+  knowledge/search          POST {query, includePrivate}: passages with source, title, page
+  knowledge/documents       GET; POST raw bytes, name in X-File-Name, X-Private → 202; /:id GET (text), DELETE; /:id/file GET (download); /:id/reindex POST
   projects (Creator)        CRUD; /:id/files; /:id/builds POST
   integrations              GET; /:key/connect (OAuth start); /:key DELETE (revoke)
   analytics/usage           GET aggregated AIUsage

@@ -7,55 +7,40 @@
  "replies": [
   {
    "output": {
-    "summary": "Proposed pricing options for Harbor Social's listing video and social media management services, with trade‑offs and assumptions.",
+    "summary": "Proposed pricing strategy for Harbor Social's two services with recommended tiers, positioning, and key trade‑offs.",
     "items": [
      {
-      "kind": "fact",
-      "text": "Harbor Social provides listing videos and social media management for independent real estate brokers in Austin.",
-      "source": "business_profile"
-     },
-     {
-      "kind": "fact",
-      "text": "Current objective: sign 3 brokers by March.",
-      "source": "objectives"
-     },
-     {
       "kind": "recommendation",
-      "text": "Adopt a tiered pricing model: Basic, Standard, Premium. This creates clear entry points and upsell potential, but adds complexity to sales conversations.",
-      "source": null
-     },
-     {
-      "kind": "estimate",
-      "text": "Basic tier – Listing video only: $350 per video (single‑property) or $300 per video if purchased in a bundle of 5.",
-      "source": null
-     },
-     {
-      "kind": "estimate",
-      "text": "Standard tier – Listing video + weekly social posts (up to 4 posts/week): $850 per month.",
-      "source": null
-     },
-     {
-      "kind": "estimate",
-      "text": "Premium tier – Listing video + daily social posts (up to 7 posts/week) + ad spend management (up to $500 ad budget): $1,450 per month.",
-      "source": null
-     },
-     {
-      "kind": "assumption",
-      "text": "Brokers are willing to spend between $300‑$1,500 per month on marketing services based on typical Austin market budgets.",
-      "source": null
-     },
-     {
-      "kind": "assumption",
-      "text": "Harbor Social can deliver the content volume required for each tier with its two‑person team.",
+      "text": "Adopt a tiered pricing model: a simple “Starter” package for listing videos and a “Growth” package that bundles videos with social media management.",
       "source": null
      },
      {
       "kind": "recommendation",
-      "text": "Offer a limited‑time launch discount of 10 % for the first three brokers who sign up, aligning with the objective to sign 3 brokers by March. Risk: discount reduces early revenue if uptake is low.",
+      "text": "Starter (Listing Video Only) – $350 per video (standard 30‑second walkthrough) or $600 for a premium 60‑second video with drone footage.",
+      "source": null
+     },
+     {
+      "kind": "recommendation",
+      "text": "Growth (Video + Social Management) – $1,200 per month for up to 4 videos and daily social posting on 2 platforms; $2,100 per month for up to 8 videos and posting on 3 platforms.",
+      "source": null
+     },
+     {
+      "kind": "recommendation",
+      "text": "Risk: Pricing too high may limit early adoption; pricing too low may undervalue the service and hurt cash flow needed to hit the objective of signing 3 brokers by March.",
+      "source": null
+     },
+     {
+      "kind": "assumption",
+      "text": "Brokers in Austin are willing to pay $300‑$500 per listing video based on typical market rates for boutique video services.",
+      "source": null
+     },
+     {
+      "kind": "assumption",
+      "text": "Social media management for real‑estate brokers is commonly priced $800‑$1,200 per month for basic posting, so a bundled $1,200‑$2,100 provides a discount incentive.",
       "source": null
      }
     ],
-    "deliverable": "## Pricing Proposal for Harbor Social\n\n### 1. Tiered Structure\n| Tier | What’s Included | Price (USD) | Notes |\n|------|----------------|------------|-------|\n| **Basic** | Single listing video (per property) | **$350** per video<br>*Bundle of 5 videos:* $300 each | Ideal for brokers who only need video content. |\n| **Standard** | Listing video **+** weekly social media posts (up to 4 posts per week) | **$850 / month** | Provides regular online presence without daily posting workload. |\n| **Premium** | Listing video **+** daily social media posts (up to 7 posts per week) **+** ad‑spend management (up to $500) | **$1,450 / month** | Full‑service marketing package for aggressive lead generation. |\n\n### 2. Trade‑offs & Risks\n- **Tiered model** creates upsell pathways but may confuse price‑sensitive brokers if not explained clearly.\n- **Basic price** is competitive for a one‑off video, yet the bundle discount assumes brokers will commit to multiple listings.\n- **Standard & Premium** pricing assumes the two‑person team can sustain the content cadence; over‑promising could strain resources.\n- **Launch discount (10 %)** accelerates sign‑ups toward the March goal but reduces margin on the first contracts.\n\n### 3. Implementation Steps\n1. **Create a one‑page pricing sheet** reflecting the table above, using the friendly‑direct brand voice.\n2. **Train the sales pitch** to emphasize value of each tier and the limited‑time discount.\n3. **Set up a simple invoicing template** (e.g., monthly recurring for Standard/Premium, per‑video invoice for Basic).\n4. **Track sign‑ups** against the objective to ensure three brokers are onboarded by March.\n\n### 4. Next Actions\n- Review the pricing with the co‑founder to confirm cost coverage.\n- Update the website (once built) with the new pricing table.\n- Prepare a short email outreach script targeting independent brokers in Austin.\n\n---\n*All figures are estimates based on typical market budgets and the team’s capacity; adjust as real‑world data becomes available.*"
+    "deliverable": "# Pricing Proposal for Harbor Social\n\n## 1. Positioning\n- **Value proposition**: High‑quality, ready‑to‑publish listing videos plus consistent, broker‑focused social media content that saves agents time and generates more leads.\n- **Target**: Independent real‑estate brokers in Austin who need professional visual content but lack in‑house marketing.\n\n## 2. Tiered Packages\n| Package | Included Services | Price (USD) | Rationale |\n|---|---|---|---|\n| **Starter – Video Only** | • One 30‑second walkthrough video <br>• Basic editing, branding, background music | $350 per video | Aligns with market expectations for boutique video work; low entry barrier.\n| **Starter – Premium Video** | • One 60‑second video with drone footage <br>• Advanced editing, branding, music | $600 per video | Higher effort, higher perceived value; captures brokers with premium listings.\n| **Growth – Video + Social** | • Up to 4 videos per month <br>• Daily posts on 2 platforms (Instagram, Facebook) <br>• Content calendar & performance report | $1,200 / month | Bundles video production with social posting; price is ~30% discount vs buying services separately.\n| **Growth – Full** | • Up to 8 videos per month <br>• Daily posts on 3 platforms (Instagram, Facebook, TikTok) <br>• Content calendar, performance report, ad‑boost guidance | $2,100 / month | Serves high‑volume brokers; economies of scale for us while offering a compelling discount.\n\n## 3. Pricing Approach\n- **Value‑based**: Prices reflect the lead‑generation benefit and time saved for brokers.\n- **Discount Incentive**: Bundling video and social media yields a 20‑30% discount versus separate purchase, encouraging larger contracts.\n- **Flexibility**: Brokers can add extra videos at $300 each (or $500 for premium) to customize the Growth packages.\n\n## 4. Trade‑offs & Risks\n1. **Higher Prices** – May reduce the number of sign‑ups quickly, threatening the goal of 3 brokers by March.\n2. **Lower Prices** – Could attract more brokers but may not cover the labor cost of two‑person operation, risking cash‑flow and service quality.\n3. **Bundling Complexity** – Managing variable video counts and platform posts adds operational overhead; must ensure clear scope definitions.\n\n## 5. Priorities to Support Pricing\n- **Clear Scope Docs**: Define exact deliverables per package to avoid scope creep.\n- **Fast Turnaround**: Promise 48‑hour video delivery to justify premium pricing.\n- **Performance Reporting**: Show brokers ROI on social posts to reinforce value and reduce churn.\n\n## 6. Next Steps\n1. Finalize package language and create a one‑page pricing sheet.\n2. Pilot the **Starter – Video Only** at $350 with 1‑2 brokers to validate market acceptance.\n3. Use pilot feedback to adjust the Growth package pricing before the March deadline.\n\n---\n*Assumptions*: market willingness to pay $300‑$500 per video; social management price benchmarks; brokers value bundled discount."
    },
    "actions": []
   }

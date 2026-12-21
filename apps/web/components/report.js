@@ -11,7 +11,7 @@ const isWeb = (s) => /^https?:\/\//i.test(s ?? '') && URL.canParse(s);
 function WebLink({ url, children }) {
   return <a href={url} target="_blank" rel="noopener noreferrer nofollow" title={url} className="text-primary hover:underline">{children ?? new URL(url).hostname}</a>;
 }
-const Source = ({ value }) => (value ? <span className="text-muted-foreground"> ({isWeb(value) ? <WebLink url={value} /> : value.replaceAll('_', ' ')})</span> : null);
+const Source = ({ value, documents }) => (value ? <span className="text-muted-foreground"> ({isWeb(value) ? <WebLink url={value} /> : documents?.find((d) => d.source === value)?.title ?? value.replaceAll('_', ' ')})</span> : null);
 
 /** What an agent returned. Always rendered as plain text, so nothing a model writes can run in the page. */
 export function Report({ output: out, approvalsHref }) {
@@ -21,7 +21,7 @@ export function Report({ output: out, approvalsHref }) {
       <ul className="space-y-2">
         {out.items.map((i, n) => (
           <li key={n} className="flex items-start gap-2 text-xs"><Badge tone={ITEM_TONE[i.kind]}>{i.kind}</Badge>
-            <span className="min-w-0 break-words">{i.text}<Source value={i.source} /></span></li>
+            <span className="min-w-0 break-words">{i.text}<Source value={i.source} documents={out.documents} /></span></li>
         ))}
       </ul>
       {out.checks.relabelledFacts ? <p className="text-xs text-muted-foreground">{out.checks.relabelledFacts} claim(s) were presented as facts without a valid source, so they are shown as assumptions.</p> : null}
@@ -41,7 +41,7 @@ export function Report({ output: out, approvalsHref }) {
           <p className="mb-1 text-xs font-medium">Actions</p>
           <ul className="space-y-1 text-xs">
             {out.actions.map((a, n) => (
-              <li key={n} className="break-words">{ACTION_LABEL[a.status]}: {a.tool} {a.args?.title ?? a.args?.value ?? ''}{a.detail ? ` (${a.detail})` : ''}{' '}
+              <li key={n} className="break-words">{ACTION_LABEL[a.status]}: {a.tool} {a.args?.title ?? a.args?.value ?? a.args?.content ?? ''}{a.detail ? ` (${a.detail})` : ''}{' '}
                 {a.status === 'waiting_for_approval' ? <Link href={approvalsHref} className="text-primary hover:underline">Open approvals</Link> : null}</li>
             ))}
           </ul>

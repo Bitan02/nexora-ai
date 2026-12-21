@@ -30,17 +30,19 @@ from the registry, so the CEO and orchestrator are not edited.
 
 | Agent | MVP? | Capabilities | Default tools | Model tag | Sensitive actions |
 |---|---|---|---|---|---|
-| **CEO** | yes | interpret, plan, delegate, review, consolidate | memory.read, task.create | reasoning | none directly; escalates |
-| **Researcher** | yes | market/competitor/industry/customer/trend research, sources | web.search, web.fetch (memory.read in phase 6) | reasoning | none |
-| **Analyzer** | yes | SWOT, segments, risks, opportunities, financial read | memory.read, data.query | reasoning | none |
-| **Planner** | yes | roadmap, tasks, dependencies, milestones, replanning | task.create, memory.read | reasoning | none |
+| **CEO** | yes | interpret, plan, delegate, review, consolidate | knowledge.search, task.create | reasoning | none directly; escalates |
+| **Researcher** | yes | market/competitor/industry/customer/trend research, sources | web.search, web.fetch (no documents, see SECURITY_DESIGN §5) | reasoning | none |
+| **Analyzer** | yes | SWOT, segments, risks, opportunities, financial read | knowledge.search, data.query | reasoning | none |
+| **Planner** | yes | roadmap, tasks, dependencies, milestones, replanning | task.create, knowledge.search | reasoning | none |
 | **Creator** | yes | websites, apps, code, docs, reports, PDFs | project.fs, sandbox.run, github.* , artifact.put | code | deploy, push to default branch, create PR (approval) |
-| Strategist | phase 5 | strategy, positioning, pricing, revenue models | memory.read | reasoning | none |
-| Marketing | phase 8 | SEO, calendars, copy, campaigns | memory.read, web.search, integrations (drafts) | fast/summarize | publish, send email, spend ads (approval) |
+| Strategist | phase 5 | strategy, positioning, pricing, revenue models | knowledge.search | reasoning | none |
+| Marketing | phase 8 | SEO, calendars, copy, campaigns | knowledge.search, web.search, integrations (drafts) | fast/summarize | publish, send email, spend ads (approval) |
 | Sales | phase 8 | leads, qualification, scripts, CRM | crm.read, crm.write(approval), email.draft | fast | contact leads, CRM writes (approval) |
 | Finance | phase 9 | budgets, projections, P&L analysis | accounting.read | reasoning | **no payment execution** — never |
 | Support | phase 9 | classify, draft replies, FAQ | kb.read, ticket.read | classify | auto-reply only if business enables it |
-| Operations | phase 9 | SOPs, bottlenecks, workflow optimisation | task.read, memory.read | reasoning | none |
+| Operations | phase 9 | SOPs, bottlenecks, workflow optimisation | task.read, knowledge.search | reasoning | none |
+
+`memory.save` (Strategist, Marketing, Sales) only creates an approval request. Passages are added to every other task before its first AI call.
 
 Outputs always separate **facts (with sources)**, **estimates**, **assumptions**
 and **recommendations** — enforced by the output schemas (each claim item has a

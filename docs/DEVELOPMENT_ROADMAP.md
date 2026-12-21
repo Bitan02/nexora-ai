@@ -47,15 +47,18 @@ scheduling with parallel dispatch, limits, pause/resume/cancel, stuck-run reaper
 SSE event stream. Acceptance: resume after worker kill; cancel stops dispatch;
 budget stop.
 
-## Phase 5 — Intelligence agents ✅ (search needs the owner's key)
+## Phase 5 — Intelligence agents ✅
 - [x] Researcher with Tavily search and a safe page reader; web addresses as fact sources
 - [x] CEO plans research only when search is on and the goal is not private
 - [x] Scored evaluations of CEO planning, Analyzer, Strategist, Planner and Researcher; prompts tuned with them
-- [ ] One live search with a real key
+- [x] One live search with a real key
 
-## Phase 6 — Memory
-pgvector, document upload (local FS / S3 adapter), chunking, embeddings via
-gateway, retrieval with provenance, memory edit/delete/versioning.
+## Phase 6 — Memory ✅
+- [x] Upload, safe reading and splitting of PDF, Word, text, Markdown and CSV
+- [x] Local embeddings; search by meaning and words; pgvector under forced RLS
+- [x] Notes with versions; agents can propose notes behind approval
+- [x] Agents cite documents; private ones only in private runs on the local AI
+- [ ] OCR for scans, Excel and PowerPoint, S3 storage (when needed)
 
 ## Phase 7 — Creator
 Projects/files, sandbox runner (Docker locally), build/test execution,

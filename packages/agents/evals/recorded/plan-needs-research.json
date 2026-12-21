@@ -1,35 +1,46 @@
 {
  "recordedAt": "2026-12-21",
  "models": [
-  "gemini:gemini-3.6-flash"
+  "groq:openai/gpt-oss-120b"
  ],
  "failed": [],
  "replies": [
   {
-   "title": "Competitor Pricing Research and Price Proposal for Harbor Social",
+   "title": "Determine competitor pricing and set Harbor Social rates",
    "assumptions": [
-    "Harbor Social targets independent real estate brokers in Austin, Texas.",
-    "Public pricing for Austin real estate video and social media agencies is accessible via market research.",
-    "The final deliverables will be internal strategy documents and price proposals."
+    "The researcher can access publicly available pricing information for Austin agencies offering listing videos and social media management.",
+    "No internal cost data for Harbor Social is required to propose prices; the strategist will use market averages.",
+    "The business has no existing price list to compare against.",
+    "The goal does not require contacting agencies or creating sales outreach materials."
    ],
    "questions": [],
    "tasks": [
     {
-     "id": "task-1-competitor-pricing",
-     "title": "Research Austin competitor pricing for real estate video and social media services",
+     "id": "t1",
+     "title": "Gather competitor pricing for listing videos and social media services in Austin",
      "agent": "researcher",
-     "instruction": "Conduct web research on marketing agencies in Austin, Texas that offer real estate listing videos and social media management services. Collect data on their pricing structures, package rates, service inclusions, and pricing models (e.g., per video, monthly retainer, or bundled packages).",
-     "acceptance": "A detailed report summarizing Austin agency competitors, their specific service packages, and pricing ranges for listing videos and social media management.",
+     "instruction": "Search online sources (agency websites, service listings, review sites, industry reports) to collect current pricing information for agencies in Austin that offer (a) listing video production and (b) social media management for real estate brokers. Record at least 5 agencies, noting price ranges, package details, and any tiered pricing. Present findings in a table with columns: Agency, Service Type, Price (or range), Package Details, Source URL.",
+     "acceptance": "A table with ≥5 agencies, each entry includes clear price or range, service description, and source reference.",
      "dependsOn": []
     },
     {
-     "id": "task-2-pricing-proposal",
-     "title": "Formulate pricing strategy and service package recommendations",
-     "agent": "strategist",
-     "instruction": "Review the competitor pricing data gathered in task-1-competitor-pricing. Develop a competitive pricing structure and tier packages for Harbor Social's listing video and social media management services targeting independent Austin brokers. Provide concrete price recommendations, bundled option suggestions, and strategic rationale aligned with Harbor Social's friendly and direct brand positioning.",
-     "acceptance": "A clear pricing proposal document outlining recommended rates, service tiers, package bundles, and positioning rationale for Harbor Social.",
+     "id": "t2",
+     "title": "Analyze competitor pricing data",
+     "agent": "analyzer",
+     "instruction": "Using the table from task t1, calculate average, median, and typical price ranges for each service (listing videos, social media management). Identify any pricing patterns (e.g., tiered vs flat rates) and note gaps or opportunities for Harbor Social. Summarize findings in a brief report (max 300 words) with bullet points.",
+     "acceptance": "Report includes average and median prices for each service, identified pricing patterns, and at least two actionable insights.",
      "dependsOn": [
-      "task-1-competitor-pricing"
+      "t1"
+     ]
+    },
+    {
+     "id": "t3",
+     "title": "Propose Harbor Social pricing strategy",
+     "agent": "strategist",
+     "instruction": "Based on the analysis report from task t2, develop a pricing proposal for Harbor Social's listing video and social media management services. Suggest price points or packages that are competitive yet reflect Harbor Social's friendly and direct brand voice. Provide a short justification for each price and outline any tiered options. Present the proposal in a concise document (max 400 words).",
+     "acceptance": "Pricing proposal includes at least two package options per service with clear prices, justification, and alignment with brand positioning.",
+     "dependsOn": [
+      "t2"
      ]
     }
    ]

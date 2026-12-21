@@ -30,7 +30,7 @@ describe('NEXORA MCP connector', () => {
     await connect();
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual(['add_objective', 'get_ai_spending', 'get_business', 'get_plan',
-      'list_businesses', 'list_objectives', 'list_plans', 'save_plan']);
+      'list_businesses', 'list_objectives', 'list_plans', 'save_plan', 'search_knowledge']);
     expect(tools.filter((t) => !t.annotations.readOnlyHint).map((t) => t.name).sort()).toEqual(['add_objective', 'save_plan']);
   });
 
@@ -42,6 +42,13 @@ describe('NEXORA MCP connector', () => {
     expect(url).toBe(`http://localhost:4000/api/v1/workspaces/${W}/businesses/${B}/plans`);
     expect(init.headers.Authorization).toBe('Bearer secret-session-token');
     expect(JSON.parse(init.body)).toEqual({ title: 'Plan', content: '# Go', source: 'claude' });
+  });
+
+  it('searches documents without ever asking for private ones', async () => {
+    const fetch = await connect(() => reply({ byMeaning: true, results: [{ source: 'doc:1', title: 'Prices.pdf', text: '$350' }] }));
+    const r = await call('search_knowledge', { businessId: B, query: 'prices' });
+    expect(JSON.parse(r.content[0].text)[0].title).toBe('Prices.pdf');
+    expect(JSON.parse(fetch.mock.calls.at(-1)[1].body)).toEqual({ query: 'prices' });
   });
 
   it('gives clear errors without leaking the token', async () => {

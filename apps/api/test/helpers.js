@@ -23,11 +23,27 @@ export const config = getConfig({
 /** Fixed provider config for tests: only Gemini "configured", and no network access. */
 export const llmProviders = providersFromEnv({ GEMINI_API_KEY: 'test-gemini-key-abcdef' }, async () => { throw new Error('network disabled in tests'); });
 export const events = createEvents({ redis });
-export const app = createApp({ prisma: appDb, redis, config, llmProviders, events, webSearch: false });
+/** Stands in for the local embedding model: texts are close when they share one of these topics. */
+const TOPICS = [['price', 'cost', 'charge', '$'], ['refund', 'money back', 'cancel'], ['tone', 'voice', 'style']];
+export const fakeEmbedder = {
+  model: 'fake', down: false, seen: [],
+  async embed(texts) {
+    if (this.down) throw new Error('not running');
+    this.seen.push(...texts);
+    return texts.map((t) => {
+      const v = Array(768).fill(0);
+      TOPICS.forEach((words, i) => { if (words.some((w) => t.toLowerCase().includes(w))) v[i] = 1; });
+      if (!v.includes(1)) v[700] = 1;
+      const size = Math.hypot(...v);
+      return v.map((x) => x / size);
+    });
+  },
+};
+export const app = createApp({ prisma: appDb, redis, config, llmProviders, events, webSearch: false, embedder: fakeEmbedder });
 
 export async function resetDb() {
   await ownerDb.$executeRawUnsafe(`TRUNCATE TABLE
-    job_outbox, approvals, agent_messages, agent_runs, tasks, workflows, agent_configurations, business_plans, ai_usage, ai_budgets, audit_logs, idempotency_keys, business_objectives, business_profiles, businesses,
+    knowledge_chunks, knowledge_files, knowledge_documents, business_memory_versions, business_memories, job_outbox, approvals, agent_messages, agent_runs, tasks, workflows, agent_configurations, business_plans, ai_usage, ai_budgets, audit_logs, idempotency_keys, business_objectives, business_profiles, businesses,
     workspace_members, workspaces, sessions, users CASCADE`);
   await redis.flushdb();
 }

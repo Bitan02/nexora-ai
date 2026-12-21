@@ -56,6 +56,10 @@ export function createServer(api) {
     return { saved: true, id: p.id, title: p.title };
   });
 
+  tool('search_knowledge', "Search the business's uploaded documents and notes. Returns matching passages with their source. Private ones are never included.",
+    { businessId, query: z.string().min(1).max(500) }, READ,
+    async (a) => (await api.request(`${await api.businessPath(a.businessId)}/knowledge/search`, { method: 'POST', body: { query: a.query } })).results);
+
   tool('get_ai_spending', "Estimated AI spending of a business's background calls, against its monthly budget. Does not include the user's Claude plan.",
     { businessId, days: z.number().int().min(1).max(90).default(30) }, READ,
     async (a) => api.request(`${await api.businessPath(a.businessId)}/ai/usage?days=${a.days}`));

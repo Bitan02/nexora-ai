@@ -6,9 +6,10 @@ import { Redis } from 'ioredis';
 import { z } from 'zod';
 import { createLogger, loadConfig } from '@nexora/shared';
 import { getPrisma, disconnectPrisma } from '@nexora/database';
-import { createGateway, createHealthTracker, createPrismaUsageStore, providersFromEnv, redisHealthStore } from '@nexora/llm-gateway';
+import { createGateway, createHealthTracker, createPrismaUsageStore, providersFromEnv, redisHealthStore, embedderFromEnv } from '@nexora/llm-gateway';
 import { createRunner, relayJobs } from '@nexora/agents';
 import { createWeb } from '@nexora/research';
+import { createIndexer, createSearch } from '@nexora/knowledge';
 import { advanceWorkflow } from '@nexora/orchestration';
 
 const logger = createLogger('worker');
@@ -46,7 +47,8 @@ const gateway = createGateway({
 const notify = (businessId) => connection.publish('nexora:events', businessId).catch(() => {});
 const web = createWeb();
 if (!web.search) logger.warn('web search is off: TAVILY_API_KEY is empty');
-const runner = createRunner({ prisma, gateway, web, logger, notify, audit: (tx, e) => tx.auditLog.createMany({ data: [e] }) });
+const embedder = embedderFromEnv();
+const runner = createRunner({ prisma, gateway, web, searchKnowledge: createSearch({ prisma, embedder, logger }), logger, notify, audit: (tx, e) => tx.auditLog.createMany({ data: [e] }) });
 const agentWorker = new Worker('agent-runs', ({ data }) => runner.run({ ...data, runId: data.refId, recheck: data.kind === 'agent.recheck' }),
   { connection, concurrency: config.AGENT_CONCURRENCY });
 agentWorker.on('failed', (job, err) => logger.error({ jobId: job?.id, err: err.message }, 'agent job failed'));
@@ -58,13 +60,19 @@ const flowWorker = new Worker('workflows', async ({ data }) => {
 }, { connection, concurrency: config.WORKER_CONCURRENCY });
 flowWorker.on('failed', (job, err) => logger.error({ jobId: job?.id, attempt: job?.attemptsMade, err: err.message }, 'workflow step failed'));
 
-const queues = { agent: new Queue('agent-runs', { connection }), workflow: new Queue('workflows', { connection }) };
+// One at a time: reading files and embedding use the same processor and graphics card as the local AI.
+const indexer = createIndexer({ prisma, embedder, notify, logger });
+const documentWorker = new Worker('documents', ({ data }) => indexer.run(data), { connection, concurrency: 1 });
+documentWorker.on('failed', (job, err) => logger.error({ jobId: job?.id, err: err.message }, 'document job failed'));
+
+const queues = { agent: new Queue('agent-runs', { connection }), workflow: new Queue('workflows', { connection }), document: new Queue('documents', { connection }) };
+const QUEUE_OF = { 'agent.run': 'agent', 'agent.recheck': 'agent', 'workflow.tick': 'workflow', 'document.index': 'document', 'memory.index': 'document' };
 const deliver = (job) => {
-  const isAgent = job.kind.startsWith('agent.');
-  // Rechecks and workflow steps are safe to repeat; an agent run is attempted once per run row.
-  return queues[isAgent ? 'agent' : 'workflow'].add(job.kind, job, {
+  const queue = QUEUE_OF[job.kind];
+  // Rechecks, workflow steps and document jobs are safe to repeat; an agent run is attempted once per run row.
+  return queues[queue].add(job.kind, job, {
     jobId: job.kind === 'agent.run' ? job.refId : `${job.kind}-${job.id}`,
-    attempts: isAgent ? 1 : 5, backoff: { type: 'exponential', delay: 1000 }, removeOnComplete: 1000, removeOnFail: 1000,
+    attempts: queue === 'agent' ? 1 : 5, backoff: { type: 'exponential', delay: 1000 }, removeOnComplete: 1000, removeOnFail: 1000,
   });
 };
 let relaying = Promise.resolve();
@@ -89,7 +97,7 @@ async function shutdown(signal) {
   clearInterval(relay);
   await relaying;
   // close() waits for in-flight jobs to finish before resolving.
-  await Promise.all([systemWorker.close(), agentWorker.close(), flowWorker.close(), queues.agent.close(), queues.workflow.close()]);
+  await Promise.all([systemWorker.close(), agentWorker.close(), flowWorker.close(), documentWorker.close(), ...Object.values(queues).map((q) => q.close())]);
   await disconnectPrisma();
   await connection.del(HEARTBEAT_KEY).catch(() => {});
   await connection.quit();

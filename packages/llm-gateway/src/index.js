@@ -7,3 +7,4 @@ export { createHealthTracker, memoryHealthStore, redisHealthStore } from './heal
 export { selectCandidates } from './router.js';
 export { providersFromEnv, llmMode, createGeminiProvider, createMistralProvider, createXaiProvider, createOllamaProvider, createGroqProvider } from './providers/index.js';
 export { createPrismaUsageStore, createMemoryUsageStore, monthStart } from './usage-store.js';
+export { createEmbedder, embedderFromEnv, EMBEDDING_SIZE } from './embed.js';

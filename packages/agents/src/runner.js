@@ -8,14 +8,15 @@ import { agentEnabled, requestApproval } from './approvals.js';
 import { STALE_MS, enqueue, wakeWorkflow } from './jobs.js';
 import { RunError, converse, plannableTeam, planJob, reviewJob, taskJob } from './steps.js';
 
+const PASSAGES = { standard: { limit: 6, chars: 1200 }, private: { limit: 3, chars: 800 } };
 const PRIVATE_OUTPUT_TOKENS = 2000; // the local model has a small context window
 const DEADLINE_MS = 10 * 60_000;
 
 /**
  * Runs one agent run from start to finish.
- * @param {{ prisma: any, gateway: { complete: Function }, web?: ReturnType<import("@nexora/research").createWeb>, logger?: any, audit?: (tx: any, e: any) => Promise<any>, notify?: (businessId: string) => any, now?: () => number }} deps
+ * @param {{ prisma: any, gateway: { complete: Function }, web?: ReturnType<import("@nexora/research").createWeb>, searchKnowledge?: ReturnType<import("@nexora/knowledge").createSearch>, logger?: any, audit?: (tx: any, e: any) => Promise<any>, notify?: (businessId: string) => any, now?: () => number }} deps
  */
-export function createRunner({ prisma, gateway, web, logger, audit = async () => {}, notify = () => {}, now = Date.now }) {
+export function createRunner({ prisma, gateway, web, searchKnowledge, logger, audit = async () => {}, notify = () => {}, now = Date.now }) {
   /** Reads what the agent may know. Private plans are visible only to private runs. */
   async function loadContext(tx, run) {
     const business = await tx.business.findFirst({ where: { id: run.businessId, deletedAt: null }, include: { profile: true } });
@@ -29,10 +30,12 @@ export function createRunner({ prisma, gateway, web, logger, audit = async () =>
       where: { businessId: run.businessId, ...(run.isPrivate ? {} : { isPrivate: false }) },
       orderBy: { createdAt: 'desc' }, take: 10, select: { id: true, title: true },
     });
+    const hasKnowledge = searchKnowledge && await tx.knowledgeChunk.findFirst({ where: { businessId: run.businessId, isPrivate: false }, select: { id: true } });
     const p = business.profile;
     const wf = run.workflowId ? await loadWorkflow(tx, run) : null;
     return {
       wf,
+      hasKnowledge: Boolean(hasKnowledge),
       autonomyLevel: p?.autonomyLevel ?? 1,
       data: {
         business_profile: {
@@ -65,6 +68,7 @@ export function createRunner({ prisma, gateway, web, logger, audit = async () =>
       wf, tasks,
       // A colleague's fact keeps its original source; their guesses can't become facts here.
       sources: results.flatMap((r) => (r.items ?? []).filter((i) => i.kind === 'fact').map((i) => i.source)),
+      documents: wanted.flatMap((t) => outputOf.get(t.id)?.documents ?? []),
       data: {
         overall_goal: wf.goal,
         ...(wf.answer ? { questions_to_owner: wf.questions, owner_answer: wf.answer } : {}),
@@ -92,8 +96,16 @@ export function createRunner({ prisma, gateway, web, logger, audit = async () =>
     return { ...run, interrupted: true };
   }
 
+  /** Passages that fit the question. Private ones only for private runs, which use only the AI on this computer. */
+  async function passages(query, run, tenant) {
+    const { limit, chars } = PASSAGES[run.isPrivate ? 'private' : 'standard'];
+    const { results } = await searchKnowledge({ tenant, query, includePrivate: run.isPrivate, limit });
+    return results.map((r) => ({ source: r.source, title: r.title, ...(r.page ? { page: r.page } : {}), text: r.text.slice(0, chars) }));
+  }
+
   /** Runs a tool that reads this business's own data. */
   async function readData(tool, args, { tenant, run }) {
+    if (tool === 'knowledge.search') return { result: await passages(args.query, run, tenant) };
     try {
       return { result: await withTenant(tenant, (tx) => TOOLS[tool].execute(tx, run, args), { prisma }) };
     } catch (err) {
@@ -111,6 +123,11 @@ export function createRunner({ prisma, gateway, web, logger, audit = async () =>
       return { ctx: await loadContext(tx, run), enabled: isOn(run.agentKey), team: listAgents().filter((a) => isOn(a.key)) };
     }, { prisma });
     if (!enabled) throw new RunError('disabled', 'This agent is turned off for this business');
+    // Found before the first AI call, so it costs none and also works for small local models. Never for an agent with web access.
+    if (searchKnowledge && !agent.needsWeb && run.purpose !== 'review') {
+      const found = await passages(run.instruction, run, tenant);
+      if (found.length) ctx.data.knowledge = found;
+    }
     const common = { run, agent, ctx, today: new Date(now()).toISOString().slice(0, 10) };
     const job = run.purpose === 'plan' ? planJob({ ...common, team: plannableTeam(team, { web, isPrivate: run.isPrivate }) })
       : run.purpose === 'review' ? reviewJob(common) : taskJob({ ...common, web, readData: (tool, args) => readData(tool, args, { tenant, run }) });

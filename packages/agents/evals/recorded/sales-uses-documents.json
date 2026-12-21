@@ -1,0 +1,38 @@
+{
+ "recordedAt": "2026-12-21",
+ "models": [
+  "groq:openai/gpt-oss-20b"
+ ],
+ "failed": [],
+ "replies": [
+  {
+   "output": {
+    "summary": "Email draft to broker with pricing and cancellation policy.",
+    "items": [
+     {
+      "kind": "fact",
+      "text": "Listing video costs $385 per property, delivered in 3 working days.",
+      "source": "doc:3f0c6d4e-0000-4000-8000-00000000000a"
+     },
+     {
+      "kind": "fact",
+      "text": "Travel outside Austin incurs an additional $45 fee.",
+      "source": "doc:3f0c6d4e-0000-4000-8000-00000000000a"
+     },
+     {
+      "kind": "fact",
+      "text": "Customers may cancel free of charge up to 48 hours before the shoot.",
+      "source": "doc:3f0c6d4e-0000-4000-8000-00000000000b"
+     },
+     {
+      "kind": "fact",
+      "text": "Later cancellations cost 50%.",
+      "source": "doc:3f0c6d4e-0000-4000-8000-00000000000b"
+     }
+    ],
+    "deliverable": "Subject: Your Listing Video Quote & Cancellation Policy\n\nHi [Broker Name],\n\nThanks for reaching out about our listing video service.\n\n**Pricing**\n- Base rate: **$385** per property.\n- Delivery: 3 working days after the shoot.\n- Travel outside Austin: additional **$45**.\n\n**Cancellation**\n- Free cancellation up to 48 hours before the scheduled shoot.\n- Cancellations after that window incur a 50 % fee of the total price.\n\nLet me know if you’d like to schedule a shoot or have any other questions. We’re happy to help!\n\nBest regards,\nHarbor Social"
+   },
+   "actions": []
+  }
+ ]
+}

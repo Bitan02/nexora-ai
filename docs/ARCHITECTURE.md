@@ -74,7 +74,7 @@ packages/
   agents/         agent registry, tools, approval policy, runner (Phase 3; more agents in 5, 7-9)
   orchestration/  LangGraph CEO graph, workflow commands (Phase 4)
   research/       web search and safe page reading (Phase 5)
-  memory/         memory + knowledge retrieval, chunking, embeddings (Phase 6)
+  knowledge/      documents and notes: reading files, splitting, search (Phase 6)
   integrations/   integration registry, OAuth, adapters (Phase 8+)
 infrastructure/
   docker/         Dockerfiles
@@ -184,3 +184,8 @@ and is checked against business/workflow budgets **before** the call.
 | D26 | Tavily for web search, behind one small adapter | 1,000 free searches a month without a card (checked 2026-12-21). Exa also needs no card, Brave does, and Gemini 3 search is not on the free API tier. |
 | D27 | The agent that reads the web cannot save or change anything, and opens only addresses from search results or the user | A hostile page can influence what the model writes. This way it can't trigger an action or make the model send data out in an address. |
 | D28 | Prompts and reply checks live in `packages/agents/src/steps.js`, without a database | The evaluations run exactly what production runs. |
+| D29 | One local embedding model (Ollama `embeddinggemma`, 768 numbers) for all documents | Free, works for private text, and one model means one index. Without Ollama, search falls back to words. |
+| D30 | Uploaded files live in Postgres, not in a folder | Deleting is one transaction, tenant isolation and backups already cover them, and API and worker need no shared disk. Limits keep it small. |
+| D31 | Search joins meaning and words; exact vector scan, no HNSW index | Prices and names need exact words, questions need meaning. One business has few pieces, and an approximate index filtered by tenant can miss matches. The similarity limit of 0.25 was measured on 9 sample questions; revisit with real documents. |
+| D32 | Files are parsed in a child process with no environment, read-only access to our code, 512 MB and 60 s | Parsers of untrusted files are a common way in. A hostile file can end only that process. |
+| D33 | Passages are looked up before the first AI call | Costs no AI call on small free plans, and also works for the local model, which gets no tools. |

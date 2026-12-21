@@ -1,0 +1,16 @@
+{
+  "name": "@nexora/knowledge",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.js" },
+  "scripts": { "test": "vitest run" },
+  "dependencies": {
+    "@nexora/database": "*",
+    "@nexora/shared": "*",
+    "jszip": "^3.10.1",
+    "mammoth": "^1.13.1",
+    "unpdf": "^3.1.0"
+  },
+  "devDependencies": { "vitest": "^4.1.12" }
+}

@@ -21,22 +21,24 @@ import { objectiveRoutes } from './modules/objectives/routes.js';
 import { planRoutes } from './modules/plans/routes.js';
 import { workflowRoutes } from './modules/workflows/routes.js';
 import { createEvents } from './lib/events.js';
+import { knowledgeRoutes } from './modules/knowledge/routes.js';
 import { agentRoutes } from './modules/agents/routes.js';
 import { auditRoutes } from './modules/audit/routes.js';
 import { healthRoutes } from './modules/health/routes.js';
 import { aiProviderRoutes, aiBusinessRoutes } from './modules/ai/routes.js';
 import { searchConfigured } from '@nexora/research';
-import { createGateway, createHealthTracker, redisHealthStore, createPrismaUsageStore, providersFromEnv } from '@nexora/llm-gateway';
+import { createSearch } from '@nexora/knowledge';
+import { embedderFromEnv, createGateway, createHealthTracker, redisHealthStore, createPrismaUsageStore, providersFromEnv } from '@nexora/llm-gateway';
 
 /**
  * Build the Express app. Dependencies are injected so tests can use their own clients.
  * @param {{ prisma: import('@prisma/client').PrismaClient, redis: import('ioredis').Redis,
  *           config: import('./config.js').ApiConfig, logger?: import('pino').Logger,
  *           events?: ReturnType<typeof createEvents>,
- *           webSearch?: boolean,
+ *           webSearch?: boolean, embedder?: ReturnType<typeof embedderFromEnv>,
  *           llmProviders?: ReturnType<typeof providersFromEnv> }} deps
  */
-export function createApp({ prisma, redis, config, logger = createLogger('api'), events = createEvents({ redis, logger }), webSearch = searchConfigured(), llmProviders = providersFromEnv() }) {
+export function createApp({ prisma, redis, config, logger = createLogger('api'), events = createEvents({ redis, logger }), webSearch = searchConfigured(), embedder = embedderFromEnv(), llmProviders = providersFromEnv() }) {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', config.TRUST_PROXY);
@@ -109,6 +111,7 @@ export function createApp({ prisma, redis, config, logger = createLogger('api'),
   v1.use(`${bizPath}/agents`, agent.agents);
   v1.use(`${bizPath}/agent-runs`, agent.runs);
   v1.use(`${bizPath}/approvals`, agent.approvals);
+  v1.use(`${bizPath}/knowledge`, knowledgeRoutes({ prisma, embedder, search: createSearch({ prisma, embedder, logger }) }));
   v1.use(`${bizPath}/plans`, planRoutes({ prisma }));
   v1.use(`${bizPath}/ai`, aiBusinessRoutes({ prisma, config }));
   v1.use(bizPath, biz.scoped);

@@ -1,7 +1,6 @@
 {
  "recordedAt": "2026-12-21",
  "models": [
-  "gemini:gemini-3.6-flash",
   "groq:openai/gpt-oss-120b"
  ],
  "failed": [],
@@ -11,25 +10,19 @@
     {
      "tool": "web.search",
      "args": {
-      "query": "austin real estate listing video pricing rates"
+      "query": "Austin marketing agency listing video pricing real estate brokers"
      }
     },
     {
      "tool": "web.search",
      "args": {
-      "query": "austin real estate social media management pricing monthly"
+      "query": "monthly social media management cost real estate Austin agency"
      }
     },
     {
      "tool": "web.search",
      "args": {
-      "query": "real estate photography video pricing austin tx"
-     }
-    },
-    {
-     "tool": "web.search",
-     "args": {
-      "query": "real estate video production cost austin texas"
+      "query": "real estate video marketing services price Austin Texas"
      }
     }
    ],
@@ -55,7 +48,7 @@
   {
    "lookups": [],
    "output": {
-    "summary": "Pricing for listing videos and monthly social media management from two Austin‑area agencies.",
+    "summary": "Pricing data for two Austin‑area agencies that offer real‑estate listing videos and monthly social‑media management.",
     "items": [
      {
       "kind": "fact",
@@ -64,31 +57,26 @@
      },
      {
       "kind": "fact",
-      "text": "Austin Reels charges $1,200 per month for a social media package that includes 12 posts, with a minimum term of 3 months.",
+      "text": "Austin Reels charges $1,200 per month for a social‑media management package (12 posts per month) with a minimum 3‑month term.",
       "source": "https://austinreels.example/pricing"
      },
      {
       "kind": "fact",
-      "text": "Lone Star Media lists a price of $425 per listing video.",
+      "text": "Lone Star Media lists its listing video price at $425 per property.",
       "source": "https://lonestarmedia.example/services"
      },
      {
       "kind": "fact",
-      "text": "Lone Star Media lists social media management starting at $950 per month.",
+      "text": "Lone Star Media lists its social‑media management price starting at $950 per month.",
       "source": "https://lonestarmedia.example/services"
      },
      {
       "kind": "estimate",
-      "text": "Based on these two data points, a typical range for listing video production in Austin is roughly $350‑$425 per property, and monthly social media management costs range from $950‑$1,200.",
-      "source": null
-     },
-     {
-      "kind": "assumption",
-      "text": "Both agencies target independent real‑estate brokers in Austin, similar to Harbor Social’s market, so the pricing is directly comparable.",
+      "text": "Based on these two examples, typical pricing for listing videos in Austin ranges from $350 to $425 per property, and monthly social‑media management ranges from $950 to $1,200.",
       "source": null
      }
     ],
-    "deliverable": "## Pricing Benchmark for Austin Real‑Estate Video & Social Media Services\n\n| Agency | Listing Video Price | Monthly Social Media Management | Notes |\n|--------|--------------------|----------------------------------|-------|\n| **Austin Reels** | **$350** per property | **$1,200** per month (12 posts, minimum 3‑month term) | Updated November 2026 |\n| **Lone Star Media** | **$425** per property | **$950** per month (starting price) | Pricing listed on services page |\n\n### What This Means for Harbor Social\n- **Listing videos:** Your price point should be positioned between $350 and $425 to stay competitive. If you can offer higher quality or faster turnaround, you could justify pricing at the upper end.\n- **Social media management:** The market range is $950‑$1,200 per month. Setting a price near $1,000 – $1,100 would be competitive while still allowing a margin.\n- **Package ideas:** Consider bundling a video with a 3‑month social package (e.g., $1,300 total) to match the minimum‑term expectations of competitors.\n\n### Sources\n- Austin Reels pricing page (updated November 2026): https://austinreels.example/pricing\n- Lone Star Media services page: https://lonestarmedia.example/services\n\n### Assumptions & Estimates\n- The price ranges are assumed comparable because both agencies target the same market segment (independent real‑estate brokers in Austin).\n- No additional hidden fees or tiered pricing structures were identified on the source pages.\n\n*All facts are directly taken from the cited web pages; any interpretive statements are marked as estimates or assumptions.*"
+    "deliverable": "# Pricing Overview for Austin Real‑Estate Marketing Agencies\n\n**Austin Reels** (pricing updated November 2026)\n- **Listing video:** $350 per property\n- **Monthly social‑media management:** $1,200 per month (12 posts), minimum 3‑month term\n\n**Lone Star Media**\n- **Listing video:** $425 per property\n- **Monthly social‑media management:** starting at $950 per month\n\n### What This Means for Harbor Social\n- **Listing video price range:** $350‑$425 per property\n- **Social‑media management price range:** $950‑$1,200 per month\n\nThese figures give a benchmark for setting competitive rates while targeting independent real‑estate brokers in Austin.\n\n---\n**Assumptions**\n- The prices listed on the agencies’ webpages are current as of the page dates (Austin Reels: November 2026; Lone Star Media: no date provided, assumed recent). \n- No additional fees or tiered pricing structures were identified on the pages, so the figures are taken as base rates.\n"
    }
   }
  ]

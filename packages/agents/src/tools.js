@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { AppError, notFound } from '@nexora/shared';
+import { CATEGORIES, createMemory } from '@nexora/knowledge';
 
 /**
  * Everything an agent can do. There is no other path from model output to an effect.
@@ -25,6 +26,11 @@ export const TOOLS = {
       if (!p) throw notFound('Plan');
       return { ...p, content: p.content.slice(0, 12_000) };
     },
+  },
+  'knowledge.search': {
+    kind: 'read', risk: 'none', // carried out by packages/knowledge, see runner.js
+    description: 'Search the documents and notes of the business for more than the passages already given.',
+    args: z.strictObject({ query: text(500) }),
   },
   'web.search': {
     kind: 'read', risk: 'low', network: true,
@@ -62,6 +68,15 @@ export const TOOLS = {
         where: { id: a.objectiveId, businessId: ctx.businessId, status: 'proposed' }, data: { status: 'active' } });
       if (!count) throw new AppError('conflict', 'This objective no longer exists or is not proposed any more');
       return { objectiveId: a.objectiveId, status: 'active' };
+    },
+  },
+  'memory.save': {
+    kind: 'change', risk: 'low',
+    description: 'Remember a lasting fact or decision for all agents. Only when the user asks to remember something.',
+    args: z.strictObject({ category: z.enum(CATEGORIES), content: text(2000) }),
+    describe: (a) => `Remember (${a.category}): "${a.content}"`,
+    async execute(tx, ctx, a) {
+      return { memoryId: (await createMemory(tx, ctx, { ...a, origin: 'agent' })).id };
     },
   },
   'business.update_profile': {

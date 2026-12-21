@@ -8,6 +8,7 @@
     "eval:live": "node evals/live.js" },
   "dependencies": {
     "@nexora/database": "*",
+    "@nexora/knowledge": "*",
     "@nexora/llm-gateway": "*",
     "@nexora/research": "*",
     "@nexora/security": "*",

@@ -19,7 +19,7 @@ export const NAV = [
   { key: 'sales', label: 'Sales', icon: Handshake, phase: 8 },
   { key: 'finance', label: 'Finance', icon: Wallet, phase: 9 },
   { key: 'support', label: 'Customer Support', icon: LifeBuoy, phase: 9 },
-  { key: 'knowledge', label: 'Knowledge Base', icon: BookOpen, phase: 6 },
+  { key: 'knowledge', label: 'Knowledge Base', icon: BookOpen, href: '/knowledge' },
   { key: 'integrations', label: 'Integrations', icon: Plug, phase: 8 },
   { key: 'analytics', label: 'Analytics', icon: BarChart3, phase: 11 },
   { key: 'approvals', label: 'Approvals', icon: ShieldCheck, href: '/approvals' },

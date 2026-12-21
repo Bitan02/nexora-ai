@@ -67,9 +67,11 @@ USING (
 | TaskDependency | 4 | business | (task_id, depends_on_task_id) unique, acyclic enforced in code |
 | TaskExecution | 4 | business | attempt, started/ended, status, error, tokens, cost |
 | Approval (`approvals`) | 3 ✅ | business | tool, args, payload_hash, summary, risk, status, expires_at, decision and result. The app may update only the decision columns |
-| BusinessMemory | 6 | business | category (12 categories), content, provenance: verified / user_provided / ai_assumption / recommendation / approved_decision, version, supersedes_id, embedding vector(768), deleted_at |
-| KnowledgeDocument | 6 | business | title, mime, storage key, status, checksum |
-| KnowledgeChunk | 6 | business | document_id, ordinal, content, token_count, embedding vector(768), metadata |
+| BusinessMemory (`business_memories`) | 6 ✅ | business | category (8), content, origin (user / agent), is_private, version |
+| BusinessMemoryVersion | 6 ✅ | business | every wording; append-only, deleted with the memory |
+| KnowledgeDocument (`knowledge_documents`) | 6 ✅ | business | title, type, size, checksum (unique per business), is_private, status, error, note |
+| KnowledgeFile (`knowledge_files`) | 6 ✅ | business | the original bytes, apart so lists never load them |
+| KnowledgeChunk (`knowledge_chunks`) | 6 ✅ | business | document_id or memory_id (exactly one), ordinal, page, content, is_private, embedding vector(768), embedding_model, words (tsvector, generated) |
 | Project | 7 | business | Creator project: name, kind, repo link |
 | ProjectFile | 7 | business | path, content hash, storage key, size |
 | Artifact | 7 | business | type, storage key, produced_by_task, checksum |
@@ -80,9 +82,8 @@ USING (
 | Subscription | 12 | workspace | plan, status, provider ids |
 | Customer, Lead, Campaign, SalesActivity, SupportTicket | 8–9 | business | domain records |
 
-Embedding dimension 768 matches Gemini `text-embedding-004`-class models; the
-column dimension is fixed per deployment and recorded with each row's
-`embedding_model` so re-embedding can be done in place.
+Embeddings have 768 numbers (`embeddinggemma`). Each row records its `embedding_model`; search compares only rows of
+the current model, and "Read again" embeds a document anew after a change of model.
 
 ## 3. Indexes and constraints (principles)
 
@@ -90,9 +91,8 @@ column dimension is fixed per deployment and recorded with each row's
   `(workspace_id)` for policy evaluation.
 * Uniques scoped by tenant: `businesses(workspace_id, slug)`.
 * Status columns are Postgres enums managed by Prisma.
-* HNSW index on embedding columns (`vector_cosine_ops`), always queried with a
-  `business_id` predicate.
-* Soft delete (`deleted_at`) on Business, BusinessMemory, KnowledgeDocument, Project.
+* No vector index yet: searches cover one business, where an exact scan is fast and complete (D31). GIN index on `words`.
+* Soft delete (`deleted_at`) on Business and Project. Documents and memories are really deleted, with file, pieces and versions.
   Audit log and AI usage are never deleted by the app.
 
 ## 4. Transactions

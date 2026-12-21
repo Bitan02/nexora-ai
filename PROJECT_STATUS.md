@@ -4,9 +4,9 @@ _Last updated: 2026-12-21_
 
 ## Current phase
 
-**Phase 5 (Intelligence agents): built; web search itself is waiting for a key.** The Researcher reads real web
-pages today. Searching needs a free Tavily key in `TAVILY_API_KEY`, and has only run against scripted answers.
-Next: **Phase 6 (Memory).**
+**Phase 6 (Memory): done.** Agents find and cite the owner's documents and notes; private ones are read only by the AI on
+this PC. Web search is on: the Tavily key was added and a live search worked on 2026-12-21.
+Next: **Phase 7 (Creator; video slice first).**
 
 ## Environment (verified)
 
@@ -24,6 +24,7 @@ Chosen by the owner on 2026-12-21. No paid Claude API for now.
 | Planning with the owner | Claude Code on their Claude Pro plan, through `apps/mcp` |
 | Background agents (Phase 3+) | Groq and Gemini free tiers |
 | Data marked `private` | Ollama `qwen3:4b` on the owner's PC |
+| Finding passages in documents | Ollama `embeddinggemma` (622 MB) on the owner's PC, for all documents |
 
 * Groq and Gemini verified live, including structured output on both Groq models.
 * Ollama `qwen3:4b` verified live with private routing (only 127.0.0.1 contacted): sorting and a
@@ -32,7 +33,11 @@ Chosen by the owner on 2026-12-21. No paid Claude API for now.
 * Live workflow on 2026-12-21 (sample business, Gemini and Groq): 4 tasks and a report in 6 minutes, including a worker
   killed mid-task that recovered in about a minute. Gemini calls took 20-70 s with some server errors; Groq 3 s.
 * Live research on 2026-12-21: the Researcher read a Wikipedia page through the app and answered in 50 s with sourced facts.
-* Live evaluation on 2026-12-21: 48 of 48 checks passed in the last run of each case, after fixing two weak prompts and two flawed checks. The Gemini free quota ran out during it, so later cases ran on
+* Live memory on 2026-12-21 (sample files, since deleted): PDF, Markdown and text were searchable within seconds; searches took 0.1-0.4 s.
+  A cloud agent quoted and cited the PDF and did not know what a private file said; a private run on `qwen3:4b` found it in 35 s.
+* Live evaluation on 2026-12-21 after Phase 6: 56 of 56 checks passed in the last run of each of 11 cases (Groq; Gemini's free quota was used up). Five cases first
+  stopped at Groq's limit of 8,000 tokens a minute, so run cases one by one. One planning check was too strict (it missed indirect dependencies) and was corrected.
+* Earlier live evaluation: 48 of 48 checks passed in the last run of each case, after fixing two weak prompts and two flawed checks. The Gemini free quota ran out during it, so later cases ran on
   Groq `gpt-oss-120b` (3-5 s per call; its free plan allows 8,000 tokens a minute, so parallel tasks can wait a minute).
   These checks test basic properties, not business quality.
 * Live agent runs on 2026-12-21 (sample business): Strategist on Gemini 71 s incl. a real approval; Marketing on
@@ -56,17 +61,18 @@ AI budget ($5/business/month). Don't deploy before the MVP works locally.
 
 | Area | Status | Evidence |
 |---|---|---|
-| Monorepo (npm workspaces) | ✅ | `apps/{api,web,worker}`, `packages/{shared,database,security,llm-gateway,agents,orchestration,research}` |
+| Monorepo (npm workspaces) | ✅ | `apps/{api,web,worker}`, `packages/{shared,database,security,llm-gateway,agents,orchestration,research,knowledge}` |
 | Docker Compose infra | ✅ | pgvector/pg16 + Redis 7 healthy; api/worker/web images build. Full `docker compose --profile app up` stack not yet run end to end |
 | Prisma schema + migrations | ✅ | Phase 1 tables + `ai_usage`, `ai_budgets` |
 | Row-Level Security | ✅ | Forced RLS on all tenant tables incl. AI tables; runtime role `nexora_app` (no BYPASSRLS) |
 | Auth, CSRF, RBAC, workspaces, businesses, objectives, audit, idempotency, health | ✅ | Phase 1 |
-| Worker | ✅ | Moves jobs from the `job_outbox` table to BullMQ; queues `agent-runs` (2 at once), `workflows`, `system`; heartbeat, graceful drain |
+| Worker | ✅ | Moves jobs from the `job_outbox` table to BullMQ; queues `agent-runs` (2 at once), `workflows`, `documents` (1 at a time), `system`; heartbeat, graceful drain |
 | **AI CEO workflows** | ✅ | `packages/orchestration` (LangGraph): plan checked in code (cycles, unknown agents), parallel tasks, one round of corrections, one question round, pause, resume, cancel, retry, budget per workflow. State is only in Postgres, so any worker can continue |
 | Live updates | ✅ | One SSE stream per page (`GET .../events`) that only says "changed"; data is re-read through the authorized API |
 | **Agents** | ✅ | `packages/agents`: Researcher, Analyzer, Strategist, Planner, Marketing, Sales; step, token and cost limits; validated message trail; "facts" without a real source are relabelled as assumptions |
-| **Web research** | ✅ reading, ⚠️ search untested live | `packages/research`: Tavily search; page reader that refuses private addresses at connection time, on every redirect; size, time and type limits. Only the Researcher has it, and it has no tool that saves or changes anything. It opens only addresses from search results or the user. Never used for private work |
-| **Agent evaluations** | ✅ | `packages/agents/evals`: 10 cases with the real prompts and checks; real replies are recorded and replayed in the tests |
+| **Web research** | ✅ live search and reading checked; no whole research goal run yet | `packages/research`: Tavily search; page reader that refuses private addresses at connection time, on every redirect; size, time and type limits. Only the Researcher has it, and it has no tool that saves or changes anything. It opens only addresses from search results or the user. Never used for private work |
+| **Knowledge Base** | ✅ | `packages/knowledge` + screen: PDF, Word, text, Markdown and CSV up to 10 MB; notes with every earlier wording; search by meaning and by words together, by words only while Ollama is off. Files are read in a separate process without keys or file access, with memory and time limits. Agents get fitting passages before their first AI call and can search for more; a fact may cite a document only if the agent was shown it. Agents can propose notes, a person approves them |
+| **Agent evaluations** | ✅ | `packages/agents/evals`: 11 cases with the real prompts and checks; real replies are recorded and replayed in the tests |
 | **Approvals** | ✅ | Policy is plain code. Changes wait for an owner/admin, are bound to a hash of the exact action, run once in the same transaction as the decision, and expire after 7 days. The app's database role cannot edit a request's content |
 | AI CEO, Workflows, Tasks, Agents and Approvals screens | ✅ | Real data only, updated live |
 | **LLM gateway** | ✅ (mock-tested) | `packages/llm-gateway`: Gemini, xAI, Mistral adapters (plain `fetch`); capability routing; error classification; bounded retry with jittered backoff; fallback; per-provider circuit breaker shared via Redis; auth failures disable a key until it changes; Zod structured output with one repair; cost estimation; monthly business budget + per-workflow budget checked **before** every call; every attempt recorded in `ai_usage` |
@@ -75,19 +81,22 @@ AI budget ($5/business/month). Don't deploy before the MVP works locally.
 | Lint | ✅ | ESLint 10 flat config, clean |
 | Smoke check | ✅ (no keys yet) | `npm run llm:smoke` lists models per configured provider and flags registry ids that don't exist; `--call` sends one tiny prompt each |
 
-### Test results (actually run): 158 passed
+### Test results (actually run): 185 passed
 
 * `@nexora/security` 7, `@nexora/shared` 2
-* `@nexora/mcp` 4; `@nexora/llm-gateway` 40 (mocked HTTP; 17 cover Ollama, hybrid and private routing): error classification per class, adapter parsing,
+* `@nexora/mcp` 5; `@nexora/llm-gateway` 43 (mocked HTTP; 17 cover Ollama, hybrid and private routing): error classification per class, adapter parsing,
   fallback on quota, retry on rate limit, no fallback on invalid request / content filter,
   **acceptance 11** (bad keys tried once each, then no calls at all), circuit breaker,
   key redaction, **acceptance 12** (budget refuses before any HTTP call; workflow budget stops a run),
   schema repair then fallback.
-* `@nexora/api` 80 (real Postgres + Redis): Phase 1 suite + usage recording under RLS,
+* `@nexora/api` 95 (real Postgres + Redis): Phase 1 suite + usage recording under RLS,
   cross-tenant usage blocked, usage append-only, budgets (default, per business, hard),
   gateway refuses calls once the DB-recorded budget is spent, provider status hides keys.
-* `@nexora/agents` 17: policy at every autonomy level, unknown tools, message validation, fact check, 10 replayed evaluations.
+* `@nexora/agents` 18: policy at every autonomy level, unknown tools, message validation, fact check, 11 replayed evaluations.
 * `@nexora/research` 8: private and disguised addresses, redirects, limits, page text, Tavily errors without key leaks.
+* `@nexora/knowledge` 7: real PDF, Word and text files, damaged files, a zip bomb, time limit, blocked file and program access, splitting text.
+* 15 of the API tests cover documents and notes with the real database and a scripted embedding model: isolation, roles,
+  duplicates, deletion, model off, private content, invented sources, approval of notes.
 * 8 of the API tests cover research: sources, invented addresses, limits, search quota, private work, use in workflows.
 * 18 of the API tests cover workflows with a scripted model and the real database, outbox, scheduler and runner:
   parallel tasks, corrections, skipped tasks, a worker dying mid-task, lost queue jobs, duplicate deliveries,
@@ -117,8 +126,7 @@ Observed: xAI reports a bad key as HTTP 400 `invalid-argument` (not 401); the cl
 
 ## Not built yet (nothing is simulated)
 
-Phases 6–12: memory/pgvector and
-embeddings (moved to Phase 6), Creator sandbox, integrations, analytics, billing,
+Phases 7–12: Creator sandbox, integrations, analytics, billing,
 Terraform, CI/CD. The UI labels each with its phase.
 
 ## Known issues / decisions to revisit
@@ -147,14 +155,21 @@ Terraform, CI/CD. The UI labels each with its phase.
 14. A "fact" from the web means "this page says so"; nothing checks that the page is right or that it contains the claim.
 15. Free AI limits are small. When Gemini and Groq are both used up, goals stop and can be retried later.
 
+16. Scanned PDFs and pictures have no readable text (no OCR). Old `.doc` files, Excel and PowerPoint are not supported.
+17. Files are stored in Postgres (at most 200 per business, 10 MB each), so one database backup covers everything. Move them to S3
+    if they outgrow that.
+18. "Private" limits which AI may read something, not which people: every member of the business sees it in the Knowledge Base.
+    The user has to tick it; nothing detects private data. Its text is stored unencrypted on this PC.
+19. Deleting a document does not remove what agents already quoted from it in finished work.
+20. Word search uses English word forms; search by meaning also works across languages.
+21. The process that reads files gets no keys and can't open other files, but Node 24 can't block its network access (checked).
+
 ## Exact next steps
 
-First, the owner's step to finish Phase 5: create a free key at tavily.com, put it in `.env` as `TAVILY_API_KEY`, restart
-the API and worker, then run `node scripts/web-smoke.js --search` and one goal that needs research.
+Still to try from Phase 5: one whole goal that needs web research, through the AI CEO.
 
-Phase 6 (Memory):
-1. Choose an embedding model: a local one through Ollama (free, works for private data) or Gemini. Fix its size before the migration.
-2. Tables for documents, chunks and memories with pgvector and forced RLS; keep `isPrivate` on all of them.
-3. Upload (text, Markdown, PDF, DOCX) to a local folder adapter, parsed in the worker with size and time limits.
-4. `memory.search` tool with the document as fact source; private chunks only in private runs.
-5. Knowledge Base screen: upload, see what was stored, edit and delete.
+Phase 7 (Creator), video slice first, as described in docs/DEVELOPMENT_ROADMAP.md:
+1. Check that the tools for a $0 video on this PC (renderer, local voice, ffmpeg) install and run on Windows; ask before downloads.
+2. Script step: a scene list checked with Zod, using brand voice and documents.
+3. Render in the worker, store the file, show it in Creator Studio with download. Nothing is published.
+4. Then projects/files and the build sandbox.

@@ -127,6 +127,9 @@ model Business {
   approvals     Approval[]
   workflows     Workflow[]
   tasks         Task[]
+  documents     KnowledgeDocument[]
+  memories      BusinessMemory[]
+  chunks        KnowledgeChunk[]
 
   /// Target of composite FKs so child rows cannot reference another workspace's business.
   @@unique([id, workspaceId])
@@ -491,7 +494,7 @@ model Task {
 /// Holds ids only, never content: the relay reads it across tenants, so it has no RLS.
 model JobOutbox {
   id          BigInt   @id @default(autoincrement())
-  kind        String   /// agent.run | agent.recheck | workflow.tick
+  kind        String   /// agent.run | agent.recheck | workflow.tick | document.index | memory.index
   workspaceId String   @map("workspace_id") @db.Uuid
   businessId  String   @map("business_id") @db.Uuid
   refId       String   @map("ref_id") @db.Uuid
@@ -499,4 +502,126 @@ model JobOutbox {
 
   @@index([availableAt])
   @@map("job_outbox")
+}
+
+enum DocumentStatus {
+  processing
+  ready
+  failed
+}
+
+/// An uploaded file. Deleting it deletes the original, its text and its embeddings.
+model KnowledgeDocument {
+  id            String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  workspaceId   String         @map("workspace_id") @db.Uuid
+  businessId    String         @map("business_id") @db.Uuid
+  title         String
+  type          String         /// pdf | docx | text
+  sizeBytes     Int            @map("size_bytes")
+  checksum      String         @db.Char(64)
+  /// Only the AI on this PC may see it, and only in private runs.
+  isPrivate     Boolean        @default(false) @map("is_private")
+  status        DocumentStatus @default(processing)
+  error         String?
+  note          String?        /// something the user should know, e.g. "only the first part was read"
+  indexAttempts Int            @default(0) @map("index_attempts")
+  createdById   String?        @map("created_by_id") @db.Uuid
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business Business         @relation(fields: [businessId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  file     KnowledgeFile?
+  chunks   KnowledgeChunk[]
+
+  @@unique([id, businessId])
+  @@unique([businessId, checksum])
+  @@index([businessId, createdAt(sort: Desc)])
+  @@index([workspaceId])
+  @@map("knowledge_documents")
+}
+
+/// The original bytes, apart from the document so that lists never load them.
+model KnowledgeFile {
+  documentId  String @id @map("document_id") @db.Uuid
+  workspaceId String @map("workspace_id") @db.Uuid
+  businessId  String @map("business_id") @db.Uuid
+  content     Bytes
+
+  document KnowledgeDocument @relation(fields: [documentId, businessId], references: [id, businessId], onDelete: Cascade)
+
+  @@unique([documentId, businessId])
+  @@index([workspaceId])
+  @@map("knowledge_files")
+}
+
+/// One short thing agents should always be able to find. The id stays the same when it is edited.
+model BusinessMemory {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  workspaceId   String   @map("workspace_id") @db.Uuid
+  businessId    String   @map("business_id") @db.Uuid
+  category      String
+  content       String
+  origin        String   /// user | agent (proposed by an agent, approved by a person)
+  isPrivate     Boolean  @default(false) @map("is_private")
+  version       Int      @default(1)
+  indexAttempts Int      @default(0) @map("index_attempts")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business Business                @relation(fields: [businessId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  versions BusinessMemoryVersion[]
+  chunks   KnowledgeChunk[]
+
+  @@unique([id, businessId])
+  @@index([businessId, createdAt(sort: Desc)])
+  @@index([workspaceId])
+  @@map("business_memories")
+}
+
+/// Every wording a memory has had. Rows are only added; they go when the memory is deleted.
+model BusinessMemoryVersion {
+  memoryId    String   @map("memory_id") @db.Uuid
+  version     Int
+  workspaceId String   @map("workspace_id") @db.Uuid
+  businessId  String   @map("business_id") @db.Uuid
+  category    String
+  content     String
+  origin      String
+  createdById String?  @map("created_by_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  memory BusinessMemory @relation(fields: [memoryId, businessId], references: [id, businessId], onDelete: Cascade)
+
+  @@id([memoryId, version])
+  @@index([workspaceId])
+  @@map("business_memory_versions")
+}
+
+/// A searchable piece of a document or a memory (exactly one of the two).
+model KnowledgeChunk {
+  id             String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  workspaceId    String                      @map("workspace_id") @db.Uuid
+  businessId     String                      @map("business_id") @db.Uuid
+  documentId     String?                     @map("document_id") @db.Uuid
+  memoryId       String?                     @map("memory_id") @db.Uuid
+  ordinal        Int
+  page           Int?
+  content        String
+  isPrivate      Boolean                     @map("is_private")
+  /// Unset until the local embedding model has read it; word search works without.
+  embedding      Unsupported("vector(768)")?
+  embeddingModel String?                     @map("embedding_model")
+  /// Filled by Postgres.
+  words          Unsupported("tsvector")?
+
+  business Business           @relation(fields: [businessId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  document KnowledgeDocument? @relation(fields: [documentId, businessId], references: [id, businessId], onDelete: Cascade)
+  memory   BusinessMemory?    @relation(fields: [memoryId, businessId], references: [id, businessId], onDelete: Cascade)
+
+  @@index([businessId])
+  @@index([documentId])
+  @@index([memoryId])
+  @@index([workspaceId])
+  @@index([words], type: Gin)
+  @@map("knowledge_chunks")
 }

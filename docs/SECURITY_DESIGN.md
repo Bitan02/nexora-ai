@@ -44,6 +44,11 @@ permissions (Phase 10) can restrict a member to specific businesses.
 * **Web pages** (`packages/research`): http(s) on standard ports only; the address is checked on the connection itself and
   after every redirect, so names pointing at this PC, the home network or cloud metadata are refused. No scripts,
   cookies or logins. The model can open only addresses it got from search or the user.
+* **Uploaded files** (`packages/knowledge`): name and first bytes must agree; parsed in a child process without our environment,
+  with read access only to our code, a memory and time limit, and a limit on unpacked size. Originals are only offered as downloads.
+  Their text is data like any other: a planted instruction can influence wording, not permissions.
+* **Private documents** reach a model only in runs marked private, which use Ollama alone. Embeddings are always local.
+  The web Researcher is never given documents, because its search words leave the PC. The Claude connector searches without private ones.
 * **The boundary is code**: tool permission checks, autonomy level, approvals and
   budgets are evaluated deterministically on the server before every tool call.
 * **Approvals** are bound to `sha256(canonicalJSON(action))`. Execution re-checks:

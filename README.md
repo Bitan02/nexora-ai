@@ -4,8 +4,8 @@ A multi-tenant, agentic AI business operating system: one AI CEO plans and
 coordinates specialist agents for each of your businesses, with human approval
 for anything sensitive.
 
-> **Status:** runs on your own PC. Phases 1–5 are built: businesses, AI gateway, agents with approvals, AI CEO
-> workflows and web research. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for what is missing.
+> **Status:** runs on your own PC. Phases 1–6 are built: businesses, AI gateway, agents with approvals, AI CEO
+> workflows, web research and a knowledge base for your documents. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for what is missing.
 
 ## Documentation
 
@@ -91,6 +91,7 @@ For Ollama, install it from https://ollama.com/download, then:
 
 ```powershell
 ollama pull qwen3:4b           # about 2.5 GB, once
+ollama pull embeddinggemma     # 622 MB, once: finds passages in your documents
 npm run llm:smoke -- --call    # checks every provider with one tiny prompt
 ```
 
