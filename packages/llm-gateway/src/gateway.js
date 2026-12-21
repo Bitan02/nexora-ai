@@ -182,7 +182,7 @@ export function createGateway(deps) {
       // Report the problem most likely to pass, so that callers try again instead of giving up over another provider's quota.
       const reported = passing ?? lastError;
       const e = new LLMError(reported ? reported.kind : 'no_provider',
-        reported ? `All candidate models failed: ${reported.message}` : 'All candidate providers are currently unavailable', { attempts });
+        reported ? `All candidate models failed: ${reported.message}` : 'All candidate providers are currently unavailable', { attempts, ...(reported?.retryAfterMs ? { retryAfterMs: reported.retryAfterMs } : {}) });
       throw e;
     },
 

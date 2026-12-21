@@ -167,7 +167,7 @@ export function createRunner({ prisma, gateway, web, searchKnowledge, logger, au
   /** Talk to the model within the time, step and budget limits. Returns null when cancelled. */
   function loop(run, tenant, agent, job, totals) {
     const deadline = now() + DEADLINE_MS;
-    return converse(job, { maxSteps: agent.limits.maxSteps, ask: async ({ step, system, messages, schema }) => {
+    return converse(job, { maxSteps: agent.limits.maxSteps, ask: async ({ step, system, messages, schema, maxOutputTokens = Infinity }) => {
       if (now() > deadline) throw new RunError('timeout', 'The agent ran out of time');
       const current = await withTenant(tenant, (tx) => tx.agentRun.findFirst({ where: { id: run.id }, select: { status: true, workflow: { select: { budgetUsd: true } } } }), { prisma });
       if (current?.status !== 'running') return null;
@@ -176,7 +176,7 @@ export function createRunner({ prisma, gateway, web, searchKnowledge, logger, au
         ctx: { workspaceId: run.workspaceId, businessId: run.businessId, workflowRunId: run.workflowId ?? run.id, taskId: run.taskId ?? undefined, agentKey: agent.key,
           workflowBudgetUsd: current.workflow ? Number(current.workflow.budgetUsd) : agent.limits.maxCostUsd },
         capability: agent.model, sensitivity: run.isPrivate ? 'private' : 'standard', system, messages,
-        maxOutputTokens: run.isPrivate ? PRIVATE_OUTPUT_TOKENS : agent.limits.maxOutputTokens, timeoutMs: 120_000,
+        maxOutputTokens: Math.min(maxOutputTokens, run.isPrivate ? PRIVATE_OUTPUT_TOKENS : agent.limits.maxOutputTokens), timeoutMs: 120_000,
       }, { schema });
       totals.steps = step;
       totals.inputTokens += res.usage.inputTokens;

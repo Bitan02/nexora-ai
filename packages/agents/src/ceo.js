@@ -67,4 +67,5 @@ export const REVIEW_RULES = [
   'Your job now: check the results of your team against the acceptance criteria, then write one final report for the owner.',
   '- output.deliverable: the combined, usable result in markdown. Keep the useful detail from the tasks; resolve contradictions.',
   '- State plainly what failed or is missing. Do not claim anything was sent, published or changed.',
+  '- The owner can open the full result of every task below your report. Refer to it by its title where you were not shown everything.',
 ];

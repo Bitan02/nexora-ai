@@ -129,7 +129,7 @@ AI budget ($5/business/month). Don't deploy before the MVP works locally.
 | Lint | ✅ | ESLint 10 flat config, clean |
 | Smoke check | ✅ (no keys yet) | `npm run llm:smoke` lists models per configured provider and flags registry ids that don't exist; `--call` sends one tiny prompt each |
 
-### Test results (actually run): 365 passed
+### Test results (actually run): 368 passed
 
 * `@nexora/security` 11 (with encryption of keys and access per business), `@nexora/shared` 2
 * `@nexora/mcp` 11; `@nexora/llm-gateway` 43 (mocked HTTP; 17 cover Ollama, hybrid and private routing): error classification per class, adapter parsing,
@@ -140,7 +140,7 @@ AI budget ($5/business/month). Don't deploy before the MVP works locally.
 * `@nexora/api` 204 (real Postgres + Redis): Phase 1 suite + usage recording under RLS,
   cross-tenant usage blocked, usage append-only, budgets (default, per business, hard),
   gateway refuses calls once the DB-recorded budget is spent, provider status hides keys.
-* `@nexora/agents` 20: policy at every autonomy level, unknown tools, message validation, fact check, 11 replayed evaluations.
+* `@nexora/agents` 23: policy at every autonomy level, unknown tools, message validation, fact check, 11 replayed evaluations.
 * `@nexora/research` 8: private and disguised addresses, redirects, limits, page text, Tavily errors without key leaks.
 * `@nexora/knowledge` 7: real PDF, Word and text files, damaged files, a zip bomb, time limit, blocked file and program access, splitting text.
 * `@nexora/video` 14: script checks, invented claims, captions, photos without location data, real MP4s with FFmpeg, stop and cleanup, the real voice.
@@ -266,6 +266,8 @@ Billing and everything else that strangers would need (SECURITY_DESIGN §13), an
 51. On a server, people you invite can also create businesses in their own workspace. Each has its own AI limit, and all of them use your AI keys.
 52. There is no "forgot password". On this PC or the server, somebody with access to the database has to help.
 53. The first release on AWS will probably show something that could not be tested here. Plan an hour for it and don't promise a date to customers before.
+54. The free AI plans are small: Gemini has a daily limit, Groq takes about 8,000 tokens a minute, and Mistral needs a paid plan. When Gemini is used up, agents get shortened texts
+    and wait for Groq's limit, so a goal takes several minutes and the results are weaker.
 
 ## Exact next steps
 
