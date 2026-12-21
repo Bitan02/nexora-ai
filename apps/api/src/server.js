@@ -14,7 +14,7 @@ redis.on('error', (err) => logger.warn({ err: err.message }, 'redis error'));
 
 const events = createEvents({ redis, logger });
 const app = createApp({ prisma, redis, config, logger, events });
-const server = app.listen(config.API_PORT, () => logger.info({ port: config.API_PORT }, 'api listening'));
+const server = app.listen(config.API_PORT, config.API_HOST, () => logger.info({ port: config.API_PORT }, 'api listening'));
 
 let closing = false;
 async function shutdown(signal) {

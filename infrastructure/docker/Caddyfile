@@ -1,0 +1,30 @@
+# The only container that is reachable from outside. Gets and renews certificates by itself.
+{
+	admin off
+	servers {
+		timeouts {
+			read_header 10s
+			idle 2m
+		}
+	}
+}
+
+{$SITE_ADDRESS} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+		-Via
+	}
+	# Files are at most 60 MB (an imported video).
+	request_body {
+		max_size 65MB
+	}
+	# Straight to the API, so that it sees the visitor's address. Caddy replaces X-Forwarded-For sent by visitors.
+	handle /api/* {
+		reverse_proxy api:4000
+	}
+	handle {
+		reverse_proxy web:3000
+	}
+}

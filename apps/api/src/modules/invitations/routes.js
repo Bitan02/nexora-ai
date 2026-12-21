@@ -96,5 +96,14 @@ export function invitationRoutes({ prisma, authLimiter }) {
     }, opts);
     res.json({ data: { workspaceId } });
   });
-  return { scoped, links };
+  /** The address a valid link was made for, or null. For registration on a server that is open only to invited people. */
+  async function invitedEmail(secret) {
+    if (!token.safeParse({ token: secret }).success) return null;
+    const workspaceId = secret.split('.')[0];
+    return withTenant({ workspaceId }, (tx) => open(tx, workspaceId, secret), opts).then((i) => i.email, (err) => {
+      if (err instanceof AppError) return null;
+      throw err;
+    });
+  }
+  return { scoped, links, invitedEmail };
 }

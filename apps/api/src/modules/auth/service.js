@@ -119,6 +119,8 @@ export function createAuthService({ prisma, config }) {
       return count;
     },
 
+    endAllSessions: (userId) => prisma.session.deleteMany({ where: { userId } }),
+
     /** @param {string} sessionId */
     async logout(sessionId) {
       await prisma.session.updateMany({ where: { id: sessionId, revokedAt: null }, data: { revokedAt: new Date() } });

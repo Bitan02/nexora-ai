@@ -4,7 +4,9 @@ _Last updated: 2026-12-21_
 
 ## Current phase
 
-**Phase 11 (overview, analytics, notifications, invitations, account, phone layout, page security) is built. No real Gmail, HubSpot or GitHub account is connected yet, so sending (also answers to customers) is tested only against stand-ins.**
+**All 12 planned phases are built. Nothing is deployed, and nothing was created at AWS or GitHub.** Phase 12 brought a security review, a hardened production stack,
+tested backups, a load test, automated checks and the files for one small AWS server.
+No real Gmail, HubSpot or GitHub account is connected yet, so sending (also answers to customers) is tested only against stand-ins.
 Every number on the overview and in Analytics is counted from recorded work; only AI costs are estimates, and they are labelled so.
 Finance records and explains money but can't move it. Customer messages are read only by the AI on this PC. Procedures reach the agents once a person puts them into use.
 An email or a HubSpot contact leaves only after an approval that shows exactly what goes out.
@@ -82,7 +84,12 @@ AI budget ($5/business/month). Don't deploy before the MVP works locally.
 | Area | Status | Evidence |
 |---|---|---|
 | Monorepo (npm workspaces) | ✅ | `apps/{api,web,worker}`, `packages/{shared,database,security,llm-gateway,agents,orchestration,research,knowledge,video,projects,integrations,crm}` |
-| Docker Compose infra | ✅ | pgvector/pg16 + Redis 7 healthy; api/worker/web images build. Full `docker compose --profile app up` stack not yet run end to end |
+| Docker Compose infra | ✅ | pgvector/pg16 + Redis 7 healthy; listen on this PC only |
+| **Production stack** | ✅ on this PC | `docker-compose.prod.yml`: Caddy (HTTPS), web, API, worker, migrations, Postgres, Redis. Started from nothing, used from outside, stopped, removed and restored |
+| **Backups** | ✅ | `npm run db:backup`: each one is restored into a temporary database at once. Drill on this PC: stack and database deleted, everything back in 33 seconds (small database) |
+| **Automated checks** | ⚠️ never run on GitHub | `.github/workflows`: tests, packages, keys in commits, images, Terraform. The files pass actionlint, and the same tools ran on this PC |
+| **AWS server** | ⚠️ never applied | Terraform for one server (valid), release with return to the previous version (tested with stand-ins for AWS), nightly backup to S3 |
+| **Load test** | ✅ | 120 people at once on this PC: no errors, 95 % of API answers within 150 ms |
 | Prisma schema + migrations | ✅ | Phase 1 tables + `ai_usage`, `ai_budgets` |
 | Row-Level Security | ✅ | Forced RLS on all tenant tables incl. AI tables; runtime role `nexora_app` (no BYPASSRLS) |
 | Auth, CSRF, RBAC, workspaces, businesses, objectives, audit, idempotency, health | ✅ | Phase 1 |
@@ -122,7 +129,7 @@ AI budget ($5/business/month). Don't deploy before the MVP works locally.
 | Lint | ✅ | ESLint 10 flat config, clean |
 | Smoke check | ✅ (no keys yet) | `npm run llm:smoke` lists models per configured provider and flags registry ids that don't exist; `--call` sends one tiny prompt each |
 
-### Test results (actually run): 353 passed
+### Test results (actually run): 365 passed
 
 * `@nexora/security` 11 (with encryption of keys and access per business), `@nexora/shared` 2
 * `@nexora/mcp` 11; `@nexora/llm-gateway` 43 (mocked HTTP; 17 cover Ollama, hybrid and private routing): error classification per class, adapter parsing,
@@ -130,7 +137,7 @@ AI budget ($5/business/month). Don't deploy before the MVP works locally.
   **acceptance 11** (bad keys tried once each, then no calls at all), circuit breaker,
   key redaction, **acceptance 12** (budget refuses before any HTTP call; workflow budget stops a run),
   schema repair then fallback.
-* `@nexora/api` 192 (real Postgres + Redis): Phase 1 suite + usage recording under RLS,
+* `@nexora/api` 204 (real Postgres + Redis): Phase 1 suite + usage recording under RLS,
   cross-tenant usage blocked, usage append-only, budgets (default, per business, hard),
   gateway refuses calls once the DB-recorded budget is spent, provider status hides keys.
 * `@nexora/agents` 20: policy at every autonomy level, unknown tools, message validation, fact check, 11 replayed evaluations.
@@ -150,6 +157,8 @@ AI budget ($5/business/month). Don't deploy before the MVP works locally.
   no repeats, changed tickets and addresses, procedures in use, numbers without names.
 * 20 of the API tests cover Phase 10: closed areas, roles per business, money figures in results, rules and their limits (also with two runs at once), approval center,
   audit filters, and that every address of the API names the permission it needs.
+* 12 of the API tests cover Phase 12: unsafe settings refused, registration by invitation, first account from the terminal, limits per address and without Redis,
+  broken requests, removal of expired rows.
 * 14 of the API tests cover Phase 11: figures and time zones, closed areas in figures and notifications, invitations (once, expired, other address, no owner, inviter
   without rights), password and sessions.
 * 11 of the API tests cover videos with a scripted AI and renderer: isolation, roles, versions, stop, private scripts, repeated jobs, playing parts of a file.
@@ -184,19 +193,18 @@ Observed: xAI reports a bad key as HTTP 400 `invalid-argument` (not 401); the cl
 
 ## Not built yet (nothing is simulated)
 
-Phase 12: billing, Terraform, CI/CD, backups, load test.
+Billing and everything else that strangers would need (SECURITY_DESIGN §13), and Terraform for the large AWS topology.
 
 ## Known issues / decisions to revisit
 
-1. `npm audit`: 4 high findings, all in the Prisma CLI dev dependency. Fix requires
-   Prisma 7+ (ARCHITECTURE D2). Revisit in Phase 12.
+1. `npm audit`: no findings. Two packages of the Prisma command line are forced to fixed versions (`overrides`, ARCHITECTURE D64).
 2. `npm install --workspace` sometimes doesn't record dependencies on the first run into a
    newly created workspace; re-run and check `package.json`.
 3. On Windows, `prisma generate` fails while a dev server holds the engine file. The
    postinstall now warns instead of failing; stop servers and run `npm run db:generate`.
 4. Invitation links are passed on by hand, and email addresses are not verified: whoever has the link can register with the invited address.
    An invited person also gets a workspace of their own.
-5. Rate limiter fails open if Redis is down.
+5. While Redis is down, each API process counts requests for itself. Somebody who keeps trying a wrong password can lock that address out for up to 15 minutes.
 6. Budget checks are estimates, not reservations: parallel calls can overshoot by their combined
    estimates (at most two agents work at once by default).
 7. Provider keys are platform-wide env vars. Per-workspace keys (BYOK) are deferred.
@@ -255,6 +263,9 @@ Phase 12: billing, Terraform, CI/CD, backups, load test.
 48. An agent's text can still say that something was done when it was not. The list of actions under the result is what really happened.
 49. For old time zone names that PostgreSQL doesn't know, Analytics uses today's offset. Days before a change to or from summer time can then be off by an hour.
 50. Browsers that block sandboxed frames (Claude's built-in browser does) show an empty project preview. Checked and working in Microsoft Edge.
+51. On a server, people you invite can also create businesses in their own workspace. Each has its own AI limit, and all of them use your AI keys.
+52. There is no "forgot password". On this PC or the server, somebody with access to the database has to help.
+53. The first release on AWS will probably show something that could not be tested here. Plan an hour for it and don't promise a date to customers before.
 
 ## Exact next steps
 
@@ -270,4 +281,8 @@ Still to try with real accounts (each needs the owner, steps in the README): Gma
 
 Also still to try: one action carried out by a rule at level 4, with a real AI.
 
-Phase 12, as described in docs/DEVELOPMENT_ROADMAP.md. No deploy and no paid resources without explicit approval.
+The planned phases are finished. What comes next is the owner's choice:
+* Use NEXORA for the real business on this PC, and run `npm run db:backup` regularly.
+* Put the project on GitHub (private), so that the automated checks run.
+* Go online: infrastructure/deploy/README.md. Needs a domain, an AWS account and explicit approval, because it costs money.
+* Before offering it to strangers: SECURITY_DESIGN §13.

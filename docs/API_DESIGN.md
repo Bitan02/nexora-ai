@@ -31,7 +31,8 @@ Base path `/api/v1`. JSON only. All input validated with Zod; unknown keys strip
 |---|---|---|---|
 | GET | /health/live | — | process alive |
 | GET | /health/ready | — | DB + Redis reachable |
-| POST | /auth/register | — | create user + personal workspace |
+| GET | /auth/options | — | `{ registration: "open" \| "invite" }` |
+| POST | /auth/register | — | create user + personal workspace; `invitation` (token) is needed when registration is by invitation |
 | POST | /auth/login | — | create session |
 | POST | /auth/logout | user | revoke session |
 | GET | /auth/me | user | current user + memberships |

@@ -1,0 +1,41 @@
+#cloud-config
+# Prepares the server once, at its first start. NEXORA itself arrives with the first release.
+package_update: true
+package_upgrade: true
+packages: [docker.io, docker-compose-v2, unattended-upgrades]
+swap: { filename: /swapfile, size: 2147483648 }
+
+write_files:
+  - path: /opt/nexora/server.conf
+    permissions: "0600"
+    content: |
+      DOMAIN='${domain}'
+      AWS_REGION='${region}'
+      REGISTRY='${registry}'
+      BUCKET='${bucket}'
+      ALERTS='${alerts}'
+  - path: /etc/systemd/system/nexora-backup.service
+    content: |
+      [Unit]
+      Description=NEXORA backup
+      ConditionPathExists=/opt/nexora/current-tag
+      [Service]
+      Type=oneshot
+      ExecStart=/bin/bash /opt/nexora/infrastructure/deploy/backup-to-s3.sh
+  - path: /etc/systemd/system/nexora-backup.timer
+    content: |
+      [Unit]
+      Description=NEXORA backup every night
+      [Timer]
+      OnCalendar=*-*-* 20:30:00 UTC
+      RandomizedDelaySec=15m
+      Persistent=true
+      [Install]
+      WantedBy=timers.target
+
+runcmd:
+  - snap install aws-cli --classic
+  - ln -sf /snap/bin/aws /usr/local/bin/aws
+  - systemctl enable --now docker
+  - systemctl daemon-reload
+  - systemctl enable --now nexora-backup.timer

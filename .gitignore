@@ -2,6 +2,7 @@ node_modules/
 .env
 .env.*
 !.env.example
+!.env.production.example
 .next/
 dist/
 coverage/
@@ -9,5 +10,8 @@ coverage/
 .DS_Store
 .terraform/
 *.tfstate*
+*.tfvars
+*.tfplan
 storage/
+backups/
 .claude/settings.local.json

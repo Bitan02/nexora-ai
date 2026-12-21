@@ -58,7 +58,7 @@ function Password() {
     <Card>
       <CardHeader><div><CardTitle>Password</CardTitle><CardDescription>Changing it signs you out on every other device.</CardDescription></div></CardHeader>
       <CardContent>
-        <form className="space-y-3" onSubmit={submit}>
+        <form method="post" className="space-y-3" onSubmit={submit}>
           <input type="email" autoComplete="username" value={user.email} readOnly hidden />
           <Field label="Current password" htmlFor="current"><Input id="current" type="password" autoComplete="current-password" value={form.current} maxLength={256} onChange={set('current')} /></Field>
           <Field label="New password" htmlFor="password" hint="At least 10 characters"><Input id="password" type="password" autoComplete="new-password" minLength={10} maxLength={256} value={form.password} onChange={set('password')} /></Field>

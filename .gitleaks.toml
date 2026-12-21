@@ -1,0 +1,14 @@
+# Settings of the key search in .github/workflows/ci.yml. Only these two exceptions, both checked by hand.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Made-up keys in the tests of the AI gateway"
+regexTarget = "match"
+regexes = ['''(gsk_|gem-|xai-|mis-)secret-key-123456''']
+
+[[allowlists]]
+description = "Checksums of the voice files"
+paths = ['''^scripts/video-setup\.js$''']
+regexTarget = "match"
+regexes = ['''json': '[0-9a-f]{64}''']

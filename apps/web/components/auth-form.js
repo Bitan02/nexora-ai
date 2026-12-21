@@ -33,12 +33,14 @@ export function AuthForm({ mode }) {
 
   const next = safeNext(params.get('next'));
   const invited = next === '/invite';
+  const [closed, setClosed] = useState(false);
+  useEffect(() => { api('/auth/options').then((r) => setClosed(r.data.registration === 'invite'), () => {}); }, []);
   useEffect(() => { const email = invited && readInvite()?.email; if (email) setValue('email', email); }, [invited, setValue]);
 
   const onSubmit = async (values) => {
     setError(null);
     try {
-      await api(`/auth/${mode}`, { method: 'POST', body: values });
+      await api(`/auth/${mode}`, { method: 'POST', body: mode === 'register' && invited ? { ...values, invitation: readInvite()?.token } : values });
       router.replace(next);
     } catch (err) {
       setError(err.message);
@@ -52,9 +54,10 @@ export function AuthForm({ mode }) {
         <div className="rounded-xl border border-border bg-card p-6">
           <h1 className="text-lg font-semibold">{mode === 'login' ? 'Sign in' : 'Create your account'}</h1>
           <p className="mb-5 mt-1 text-sm text-muted-foreground">
-            {mode === 'login' ? 'Welcome back to your business operating system.' : invited ? 'Use the email address of your invitation. You also get a workspace of your own.' : 'A personal workspace is created for you.'}
+            {mode === 'login' ? 'Welcome back to your business operating system.' : closed && !invited ? 'You need an invitation here. Open the link that you were sent.' : invited ? 'Use the email address of your invitation. You also get a workspace of your own.' : 'A personal workspace is created for you.'}
           </p>
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+          {/* post: pressed before the script has loaded, a plain form would put the password into the address */}
+          <form method="post" onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
             {mode === 'register' ? (
               <Field label="Name" htmlFor="name" error={errors.name?.message}>
                 <Input id="name" autoComplete="name" aria-invalid={!!errors.name} {...register('name')} />
@@ -73,7 +76,7 @@ export function AuthForm({ mode }) {
           </form>
         </div>
         <p className="mt-4 text-center text-sm text-muted-foreground">
-          {mode === 'login' ? <>New to NEXORA? <Link className="text-primary hover:underline" href={invited ? '/register?next=/invite' : '/register'}>Create an account</Link></>
+          {mode === 'login' && closed && !invited ? 'New people need an invitation.' : mode === 'login' ? <>New to NEXORA? <Link className="text-primary hover:underline" href={invited ? '/register?next=/invite' : '/register'}>Create an account</Link></>
             : <>Already have an account? <Link className="text-primary hover:underline" href={invited ? '/login?next=/invite' : '/login'}>Sign in</Link></>}
         </p>
       </div>

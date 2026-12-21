@@ -1,0 +1,25 @@
+# Puts the chosen commit of main on the live server. Only starts by hand, and only works after the server was set up
+# (infrastructure/deploy/README.md). Give the "production" environment a required reviewer on GitHub.
+name: Release
+on: { workflow_dispatch: }
+permissions: { contents: read, id-token: write }
+concurrency: { group: release, cancel-in-progress: false }
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    environment: production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      # A short-lived sign-in; no AWS key is stored on GitHub.
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with: { role-to-assume: "${{ vars.AWS_ROLE_ARN }}", aws-region: "${{ vars.AWS_REGION }}" }
+      - run: bash infrastructure/deploy/release.sh
+        env:
+          AWS_REGION: ${{ vars.AWS_REGION }}
+          ECR_REGISTRY: ${{ vars.ECR_REGISTRY }}
+          DEPLOY_BUCKET: ${{ vars.DEPLOY_BUCKET }}
+          INSTANCE_ID: ${{ vars.INSTANCE_ID }}

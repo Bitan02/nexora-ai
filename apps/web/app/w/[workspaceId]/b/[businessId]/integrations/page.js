@@ -109,7 +109,7 @@ function KeyForm({ service: s, base, onChange }) {
     } catch (err) { setError(err.message); setBusy(false); }
   };
   return (
-    <form onSubmit={submit} className="max-w-lg space-y-3" autoComplete="off">
+    <form method="post" onSubmit={submit} className="max-w-lg space-y-3" autoComplete="off">
       <p className="text-muted-foreground">{HELP[s.key]}</p>
       <Field label="Key" htmlFor={`${s.key}-token`} hint="Tried out first, then stored encrypted. It is never shown again."><Input id={`${s.key}-token`} type="password" autoComplete="new-password" value={token} maxLength={500} required onChange={(e) => setToken(e.target.value)} /></Field>
       {s.key === 'github' ? <Field label="Repositories" htmlFor="gh-repos" hint="owner/name, separated by commas"><Input id="gh-repos" value={repos} required onChange={(e) => setRepos(e.target.value)} placeholder="yourname/website" /></Field> : null}
@@ -128,7 +128,7 @@ function Signature({ base, value, canManage, onChange }) {
     try { await api(`${base}/settings`, { method: 'PUT', body: { signature: text } }); await onChange(); } catch (err) { setError(err.message); } finally { setBusy(false); }
   };
   return (
-    <form onSubmit={save} className="max-w-lg space-y-3">
+    <form method="post" onSubmit={save} className="max-w-lg space-y-3">
       <Field label="Signature under every email" htmlFor="signature" hint="Needed before you can send. Many countries require your name, a business address and a way to say no to further emails.">
         <Textarea id="signature" rows={4} maxLength={1000} value={text} disabled={!canManage} onChange={(e) => setText(e.target.value)} placeholder={'Your name, your business\nStreet, city\nNot interested? Reply "no" and I will not write again.'} />
       </Field>

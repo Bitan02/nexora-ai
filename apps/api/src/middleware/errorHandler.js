@@ -19,6 +19,9 @@ export function errorHandler(logger) {
     } else if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
       status = 409;
       body = { code: 'conflict', message: 'A record with these values already exists' };
+    } else if (err?.status >= 400 && err.status < 500) { // from Express, for example a broken address or an unknown text encoding
+      status = err.status;
+      body = { code: 'validation_error', message: 'The request could not be read' };
     }
 
     if (status >= 500) logger.error({ err, requestId: req.id }, 'request failed');

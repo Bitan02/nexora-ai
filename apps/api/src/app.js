@@ -63,10 +63,10 @@ export function createApp({ prisma, redis, config, logger = createLogger('api'),
   app.use(pinoHttp({
     logger,
     genReqId: (req) => req.id,
-    autoLogging: config.NODE_ENV !== 'test',
+    autoLogging: config.NODE_ENV !== 'test' && { ignore: (req) => req.url.startsWith('/api/v1/health') },
     serializers: {
-      // The address Google sends the browser back to contains a one-time code.
-      req: (req) => ({ id: req.id, method: req.method, url: req.url.startsWith('/api/v1/oauth/') ? req.url.split('?')[0] : req.url }),
+      // Without what follows "?": it can hold a customer's name that was searched for, or a one-time code from Google.
+      req: (req) => ({ id: req.id, method: req.method, url: req.url.split('?')[0] }),
       res: (res) => ({ statusCode: res.statusCode }),
     },
   }));
@@ -100,12 +100,12 @@ export function createApp({ prisma, redis, config, logger = createLogger('api'),
   v1.use('/health', healthRoutes({ prisma, redis }));
   v1.use(csrfGuard);
   v1.use(authenticate(authService));
-  v1.use('/auth', authRoutes({ authService, config, prisma, authLimiter }));
+  const invitations = invitationRoutes({ prisma, authLimiter });
+  v1.use('/auth', authRoutes({ authService, config, prisma, authLimiter, limiter: (o) => rateLimit({ redis, logger, ...o }), invitedEmail: invitations.invitedEmail }));
 
   const integration = integrationRoutes({ prisma, redis, vault, google, webOrigin: config.WEB_ORIGIN, fetch, logger });
   v1.use('/oauth', authLimiter, integration.callback);
 
-  const invitations = invitationRoutes({ prisma, authLimiter });
   v1.use('/invitations', invitations.links);
 
   v1.use(requireAuth, apiLimiter);

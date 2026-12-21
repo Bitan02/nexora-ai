@@ -96,6 +96,8 @@ link, phone layout, CSP with nonces. Built.
 ## Phase 12 — Production readiness
 Security review, load test, Docker hardening, Terraform modules complete,
 GitHub Actions CI/CD, backups/DR docs, cost estimate refresh, staging plan.
+Built for one small server (the owner's choice). Terraform covers that server, not the
+large topology of AWS_ARCHITECTURE §1. Nothing was created at AWS or GitHub.
 **No deploy without explicit approval.**
 
 ## MVP definition

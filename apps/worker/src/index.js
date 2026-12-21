@@ -4,8 +4,8 @@ import '../../../scripts/load-env.js';
 import { Queue, Worker } from 'bullmq';
 import { Redis } from 'ioredis';
 import { z } from 'zod';
-import { createLogger, loadConfig } from '@nexora/shared';
-import { getPrisma, disconnectPrisma } from '@nexora/database';
+import { checkProduction, createLogger, loadConfig } from '@nexora/shared';
+import { deleteExpired, getPrisma, disconnectPrisma } from '@nexora/database';
 import { createGateway, createHealthTracker, createPrismaUsageStore, providersFromEnv, redisHealthStore, embedderFromEnv } from '@nexora/llm-gateway';
 import { createRunner, relayJobs } from '@nexora/agents';
 import { createWeb } from '@nexora/research';
@@ -18,6 +18,7 @@ import { createProjectBuilder, createPublisher } from '@nexora/projects';
 import { advanceWorkflow } from '@nexora/orchestration';
 
 const logger = createLogger('worker');
+checkProduction(process.env);
 const config = loadConfig({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   REDIS_URL: z.string().url(),
@@ -118,6 +119,10 @@ const beat = () => connection.set(HEARTBEAT_KEY, new Date().toISOString(), 'EX',
 beat();
 const heartbeat = setInterval(beat, 10_000);
 
+const tidy = () => deleteExpired(prisma).then((n) => { if (n.sessions || n.keys) logger.info(n, 'removed expired sign-ins and keys'); }, (err) => logger.warn({ err: err.message }, 'could not remove expired rows'));
+tidy();
+const tidying = setInterval(tidy, 6 * 3_600_000);
+
 let closing = false;
 async function shutdown(signal) {
   if (closing) return;
@@ -125,6 +130,7 @@ async function shutdown(signal) {
   logger.info({ signal }, 'draining worker');
   clearInterval(heartbeat);
   clearInterval(relay);
+  clearInterval(tidying);
   await relaying;
   // close() waits for in-flight jobs to finish before resolving.
   await Promise.all([systemWorker.close(), agentWorker.close(), flowWorker.close(), documentWorker.close(), videoWorker.close(), projectWorker.close(), outboundWorker.close(), supportWorker.close(), ...Object.values(queues).map((q) => q.close())]);

@@ -28,7 +28,11 @@ business boundaries via the API **and** directly through the `nexora_app` role.
   Min length 10, max 256. Constant-time-ish login: hash a dummy on unknown email.
 * Sessions: opaque random token, SHA-256 stored, 14-day absolute expiry, revocable.
   Cookie httpOnly, SameSite=Lax, Secure in production.
-* Login/register rate-limited per IP and per email.
+* Login/register rate-limited per IP address (10 a minute) and login also per email address (20 in 15 minutes, stored as a hash). While Redis is
+  down, each process counts for itself. Somebody can use the second limit to lock a person out for up to 15 minutes; guessing their password would be worse.
+* `REGISTRATION=invite` (the default in production): only the address of a valid invitation can register, so strangers can't use the server's AI keys.
+  The first account is made in a terminal on the server (`apps/api/src/create-account.js`).
+* Expired sessions and idempotency keys are deleted a week later by the worker.
 
 ## 4. Authorization (RBAC)
 
@@ -100,14 +104,15 @@ Access per business (`packages/security/src/access.js`):
 ## 7. Secrets
 
 * Never in git. `.env` is gitignored; `.env.example` documents keys.
-* Production: AWS Secrets Manager, injected into ECS tasks as secrets; KMS CMKs for
-  RDS, S3, Secrets Manager.
+* In production the API and the worker refuse to start with development passwords, without a master key, without https or without a proxy setting.
+* One server: passwords and the master key are made on the server at the first release and stored in Parameter Store (encrypted) and in `.env` on the
+  encrypted disk, readable by root only. Terraform's state contains none of them. The large topology would use Secrets Manager.
 * Keys of connected services (`packages/security/src/vault.js`): AES-256-GCM with a data key per value, wrapped by `NEXORA_MASTER_KEY` (KMS in production).
   Workspace, business and service are part of the encryption, so a copied value can't be opened elsewhere. The API never returns them.
 * Google sign-in: a random state, stored hashed for 10 minutes, usable once and only by the person who started it; the role is checked again on return.
   Its return address is logged without the code.
 * Emails: line breaks in addresses and subjects are refused, so nobody can add hidden recipients. Error texts of services are never shown or logged.
-* Logger redacts `authorization`, `cookie`, `password`, `token`, `apiKey`, `secret`.
+* Logger redacts `authorization`, `cookie`, `password`, `token`, `apiKey`, `secret`. Addresses are logged without what follows `?`: it can be a customer's name.
 
 ## 8. Web security
 
@@ -130,5 +135,42 @@ Workspace admins read all entries; the admin of one business reads only that bus
 
 ## 10. Supply chain / CI
 
-`npm audit --omit=dev`, gitleaks, and dependency review in GitHub Actions;
-lockfile committed; container images scanned by ECR on push.
+GitHub Actions (`.github/workflows/ci.yml`): tests, `npm audit`, gitleaks over all commits, Trivy on every image, Terraform validation. Actions of
+others are pinned to a commit. Lockfile committed. The images are built without install scripts of packages and contain no npm. ECR scans on push.
+
+## 11. Containers and server (`docker-compose.prod.yml`)
+
+* Only Caddy has open ports. The database and Redis are on a network without a way out; the web app can't reach them.
+* Every container: read-only system, no Linux rights beyond what starting needs (the API and the worker have none), no new privileges, limits for
+  memory and processes. The app runs as a normal user and connects as `nexora_app`; only the migration container gets the owner's password.
+* The API is reached directly through Caddy, which replaces `X-Forwarded-For`, so a visitor can't fake an address to get around the limits.
+* Server: no SSH (Session Manager), ports 80 and 443 only, metadata service closed to containers, encrypted disk. It can add backups to S3 but not delete them.
+
+## 12. Review before production (2026-12-21)
+
+Checked: every raw SQL call (all parameterised), HTML output, child processes, permissions of all routes (test), secrets in all commits, packages,
+images, a passive OWASP ZAP scan of the public pages, and an outsider's view of the running production stack.
+
+| Found | Fixed by |
+|---|---|
+| Anyone could register on a public server and use its AI keys | Invitation only in production |
+| No limit per email address, although this document promised one | Added |
+| The sign-in limit disappeared when Redis was down | Counts in the process |
+| Database, Redis, API and web app of the development setup were open to the whole home network with public passwords | Listen on this PC only |
+| Production would have started with development passwords | Refuses |
+| Search words, such as customers' names, were written to the request log | Removed |
+| Broken addresses caused a 500 error | 400 |
+| Pages without `nosniff`, referrer and permission headers | Added |
+| Found by the ZAP scan: pressing "Sign in" before the page's script had loaded put the email address and password into the web address | These forms now use POST; a repeated scan no longer reports it |
+| Known weaknesses in two packages of the Prisma command line and in npm inside the images | Newer versions forced; npm removed |
+
+The other ZAP warnings were looked at and left: styles on single elements are allowed (React needs them), pages are not cached, and there is no
+Cross-Origin-Embedder-Policy. The scan covers only pages without sign-in.
+
+Accepted: email addresses are not verified; there is no second factor and no "forgot password" (section 13); an admin can approve their own request;
+warnings by SNS and the S3 bucket use AWS's standard encryption, not a key of our own ($1 a month each).
+
+## 13. Before strangers use it
+
+This is ready for one owner and people they invite. Before selling it to others it also needs: verified email addresses, password reset, a second factor,
+payment, terms and privacy texts, a review by somebody else, and the project sandbox on a separate machine (section 6).

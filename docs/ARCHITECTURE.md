@@ -215,3 +215,8 @@ and is checked against business/workflow budgets **before** the call.
 | D57 | An invitation is a link that the admin passes on; NEXORA sends no email | Works without a mail service. Sending for the platform itself can come with deployment |
 | D58 | A nonce-based CSP, so every page is rendered per request | Pages show private data and are never cached anyway. A list of allowed scripts would be weaker |
 | D59 | Charts are small SVG components of our own | Three simple chart types don't need a library, and they work under the strict CSP |
+| D60 | Terraform only for one small server; the large topology of AWS_ARCHITECTURE §1 stays a design | The owner wants the lowest cost, and files that nobody has run would only look finished |
+| D61 | x86 server (t3a.small) instead of the slightly cheaper ARM one | The images are built and tested on an x86 PC. What was tested is what runs |
+| D62 | No SSH, no stored cloud keys: Session Manager, Run Command and short-lived GitHub sign-ins | Nothing to steal or to forget |
+| D63 | A backup counts only after it was restored into a temporary database | Backups that were never restored tend to fail when they are needed |
+| D64 | Prisma stays at 6.19 with two of its packages forced to fixed versions | Removes the known weaknesses without the large change to version 7 |

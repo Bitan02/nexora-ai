@@ -4,7 +4,7 @@ A multi-tenant, agentic AI business operating system: one AI CEO plans and
 coordinates specialist agents for each of your businesses, with human approval
 for anything sensitive.
 
-> **Status:** runs on your own PC. Phases 1–11 are built: businesses, AI gateway, agents with approvals, AI CEO
+> **Status:** runs on your own PC. All 12 planned phases are built; nothing is deployed. It has: businesses, AI gateway, agents with approvals, AI CEO
 > workflows, web research, knowledge base, videos, projects, marketing, sales, finance, support, operations, access per person,
 > analytics, notifications and invitations. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for what is missing.
 
@@ -18,7 +18,9 @@ for anything sensitive.
 | [docs/AGENT_DESIGN.md](docs/AGENT_DESIGN.md) | Agent contract, message protocol, CEO graph, autonomy levels |
 | [docs/API_DESIGN.md](docs/API_DESIGN.md) | REST conventions and endpoints |
 | [docs/SECURITY_DESIGN.md](docs/SECURITY_DESIGN.md) | Threat model and controls |
-| [docs/AWS_ARCHITECTURE.md](docs/AWS_ARCHITECTURE.md) | AWS target design and cost estimate (nothing deployed) |
+| [docs/AWS_ARCHITECTURE.md](docs/AWS_ARCHITECTURE.md) | AWS design and cost estimate (nothing deployed) |
+| [docs/RUNBOOK.md](docs/RUNBOOK.md) | Backups, restoring, problems, load test |
+| [infrastructure/deploy/README.md](infrastructure/deploy/README.md) | How to put NEXORA on one AWS server |
 | [docs/DEVELOPMENT_ROADMAP.md](docs/DEVELOPMENT_ROADMAP.md) | Phase checklist |
 
 ## Repository layout
@@ -42,7 +44,11 @@ packages/finance   income, expenses, budgets and reports
 packages/operations  customer tickets, procedures and workload
 apps/mcp        Claude Code connector
 packages/security   argon2id, session tokens, RBAC, canonical payload hashing
-infrastructure/docker   Dockerfiles + Postgres init script
+infrastructure/docker   Dockerfiles, Caddy (HTTPS), database setup and backup
+infrastructure/deploy   release and server scripts
+infrastructure/terraform/single-server   the AWS server (never applied yet)
+infrastructure/load     load test
+.github/workflows       checks for every change; release by hand
 docs/           design documents
 scripts/        env loading, Prisma wrapper, worker ping
 ```
@@ -73,6 +79,9 @@ Open http://localhost:3000, create an account, then create businesses.
 Optional sample data: set `SEED_DEMO_EMAIL` and `SEED_DEMO_PASSWORD` in `.env`,
 then `npm run db:seed`. Seeded records are labelled `[DEV SAMPLE]`.
 
+The database, Redis, the API and the web app listen on this PC only. Other devices in your network can't reach them,
+because the development passwords are public.
+
 Host ports 5442 and 6380 are used so this stack doesn't collide with other local
 Postgres/Redis instances; change them in `docker-compose.yml` and `.env` together.
 
@@ -83,6 +92,14 @@ docker compose --profile app up --build
 ```
 
 Runs migrations, then API, worker and web containers.
+
+## Backups
+
+```powershell
+npm run db:backup    # writes backups/nexora-<time>.dump and proves that it can be restored
+```
+
+Nothing does this by itself on your PC. The backup does not contain `.env`: keep a copy of that file too. More in [docs/RUNBOOK.md](docs/RUNBOOK.md).
 
 ## AI providers
 

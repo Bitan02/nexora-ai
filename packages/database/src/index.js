@@ -66,6 +66,14 @@ export function withUser(userId, fn, opts = {}) {
   });
 }
 
+/** Removes sign-ins and repeat-protection keys that ended more than a week ago. */
+export async function deleteExpired(prisma = getPrisma(), now = Date.now()) {
+  const before = { lt: new Date(now - 7 * 86_400_000) };
+  const sessions = await prisma.session.deleteMany({ where: { OR: [{ expiresAt: before }, { revokedAt: before }] } });
+  const keys = await prisma.idempotencyKey.deleteMany({ where: { expiresAt: before } });
+  return { sessions: sessions.count, keys: keys.count };
+}
+
 /** True when the error is a Prisma unique-constraint violation. */
 export function isUniqueViolation(err) {
   return err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002';

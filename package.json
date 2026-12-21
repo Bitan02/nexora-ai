@@ -28,7 +28,10 @@
     "worker:ping": "node scripts/ping-worker.js",
     "mcp:login": "npm run login -w @nexora/mcp",
     "llm:smoke": "node scripts/llm-smoke.js",
-    "setup:key": "node scripts/setup-key.js"
+    "setup:key": "node scripts/setup-key.js",
+    "db:backup": "docker compose exec -T postgres sh /scripts/backup.sh create",
+    "db:backup:check": "docker compose exec -T postgres sh /scripts/backup.sh check",
+    "db:restore": "docker compose exec -T postgres sh /scripts/backup.sh restore"
   },
   "allowScripts": {
     "@prisma/client@6.19.3": true,
@@ -46,6 +49,10 @@
     },
     "onnxruntime-node": {
       "tar": "^8.1.12"
+    },
+    "@prisma/config": {
+      "effect": "^3.22.6",
+      "deepmerge-ts": "^8.0.3"
     }
   }
 }

@@ -3,31 +3,35 @@
 > Design only. **No AWS resources have been created.** Nothing in this repo applies
 > Terraform automatically. Deployment requires explicit approval and a cost review.
 
-## 0. Starting plan: single low-cost server (current choice)
+## 0. Starting plan: single low-cost server (current choice, files ready)
 
-The owner has $200 of AWS credits and wants the lowest cost. Until there are paying
-users, run everything on **one instance** instead of the full topology below:
+Files: `infrastructure/terraform/single-server`, `infrastructure/deploy`, `docker-compose.prod.yml`. Steps: [infrastructure/deploy/README.md](../infrastructure/deploy/README.md).
+Checked: `terraform validate`, the whole stack on the owner's PC, the server script with stand-ins for AWS. **Not checked: a real `terraform apply` and a real release.**
 
-| Item | Approx. monthly |
-|---|---|
-| EC2 `t4g.small` (2 vCPU burst, 2 GB, ARM) — or a Lightsail 2 GB plan if credits apply to it | ~$12 |
-| 20 GB gp3 disk | ~$2 |
-| Public IPv4 address | ~$3.6 |
-| Nightly `pg_dump` to S3 (lifecycle: 14 days) | < $1 |
-| **Total** | **~$15–20 → $200 lasts ~10–12 months** |
+| Item | Mumbai, a month | N. Virginia, a month |
+|---|---|---|
+| EC2 `t3a.small` (2 vCPU with limited endurance, 2 GB) | ~$9 | ~$14 |
+| 20 GB disk | ~$2 | ~$2 |
+| Public IPv4 address | ~$3.7 | ~$3.7 |
+| Backups (30 days), images, Parameter Store, warnings | ~$1 | ~$1 |
+| **Total** | **~$16** | **~$20** |
 
-* Same `docker-compose.yml` (`app` profile) plus a Caddy container for HTTPS (free certificates).
-* Images built in GitHub Actions or locally and pulled from a registry; the 2 GB box should not build Next.js.
-* Postgres and Redis run as containers with volumes on the disk; port 5432/6379 never exposed publicly (security group: 80/443 only, SSH from your IP or SSM).
-* Secrets in an `.env` file on the server with `chmod 600`, or SSM Parameter Store (free tier).
-* AWS Budgets alert at $10/$15/$20 per month.
-* No NAT gateway, ALB, CloudFront, WAF, RDS or ElastiCache at this stage.
-* Trade-offs: single point of failure, manual scaling, restore from nightly dumps (RPO ≤ 24 h).
-* Move to the topology below when uptime or load requires it; the app code doesn't change.
-
-Prices are estimates; confirm with the AWS Pricing Calculator before deploying.
+* Estimates of December 2026 without tax. The Mumbai price of the server is derived from its smaller and its ARM sister. Confirm with the AWS Pricing Calculator.
+  A domain name costs extra (often $10–15 a year). AI use is separate.
+* **The $200 credits have an end date.** AWS's own pages name 6 months or 12 months after the account was opened. The Credits page in the Billing console shows yours.
+  In 6 months this server uses about $100, so the date can matter more than the amount: open the account only when you are ready to use it.
+* A budget sends warnings at 50, 80 and 100 % of $20. AWS does not switch anything off by itself.
+* Everything is on one machine: if it breaks, NEXORA is offline until it is replaced (RUNBOOK §4). Up to 24 hours of data can be lost.
+* Capacity: the six containers use about 270 MB when idle. On the owner's PC, 120 people clicking at once got 95 % of answers within 150 ms, without errors.
+  With the containers limited to 0.7 of a core together, 10 people got no errors, but the slowest 5 % of API answers took over 1.6 s, more than the
+  goal of 0.5 s. This server can keep up only about 0.4 of a core all day and more for short times. Enough for you and a small team; for more, use the next size.
+* Not on this server: local AI (private work is refused), videos, voices and the project sandbox.
+* **Staging**: `docker-compose.prod.yml` on the PC is the staging system (RUNBOOK §5). A second server would double the cost; for one that lives for a day,
+  copy the Terraform folder with its own state and other names.
 
 ## 1. Topology (per environment) — scale-up target
+
+Sections 1 to 7 are a design for later, when uptime or load needs it. There are no Terraform files for them.
 
 ```
 Route 53 ─> CloudFront (+ WAF) ─> ALB (public subnets)
