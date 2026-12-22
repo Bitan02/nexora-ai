@@ -8,6 +8,18 @@ for anything sensitive.
 > workflows, web research, knowledge base, videos, projects, marketing, sales, finance, support, operations, access per person,
 > analytics, notifications and invitations. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for what is missing.
 
+![Overview of a business: goal box for the AI CEO, workflows and requests waiting for approval](docs/screenshots/overview.png)
+
+## Screenshots
+
+| The AI CEO splits a goal into tasks | Changes wait for a person |
+|---|---|
+| ![Finished workflow with report and task graph](docs/screenshots/workflow.png) | ![Approval requests from three agents](docs/screenshots/approvals.png) |
+
+![Analytics: agent runs per day, failures and estimated cost per agent](docs/screenshots/analytics.png)
+
+The screenshots show the real app with made-up sample data. The businesses, reports and figures in them were not produced by real AI runs.
+
 ## Documentation
 
 | Doc | Contents |
