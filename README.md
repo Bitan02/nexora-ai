@@ -59,7 +59,8 @@ Requirements: Node.js ≥ 22 (developed on 24), npm ≥ 10, Docker Desktop.
 No AWS credentials are needed.
 
 ```powershell
-npm install
+npm install --ignore-scripts
+npm run db:generate
 Copy-Item .env.example .env        # skip if .env already exists
 npm run dev:infra                  # Postgres (port 5442) + Redis (port 6380)
 npm run db:migrate                 # applies schema + RLS to the dev database
