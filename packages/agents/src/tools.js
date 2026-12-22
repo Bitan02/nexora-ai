@@ -4,6 +4,7 @@ import { CATEGORIES, createMemory } from '@nexora/knowledge';
 import { campaignFields, CHANNELS, checkContacts, checkEmails, contentFields, CONTENT_LIMITS, addContent, createCampaign, emailArgs, hubspotArgs, pipeline, queueOutbound } from '@nexora/crm';
 import { PROCEDURE_LIMITS, checkReply, createProcedure, procedureFields, replyArgs } from '@nexora/operations';
 import { FOLDER, KINDS, createProject, publishable, queuePublication, startJob } from '@nexora/projects';
+import { checkPost, postArgs, queuePost } from '@nexora/video';
 
 /**
  * Everything an agent can do. There is no other path from model output to an effect.
@@ -155,6 +156,16 @@ export const TOOLS = {
       return { name: project.name, files: version.files.length };
     },
     execute: (tx, ctx, a) => queuePublication(tx, ctx, a),
+  },
+  'instagram.post': {
+    kind: 'external', risk: 'high', byPerson: true,
+    description: 'Post one finished video as a Reel on the connected Instagram account.',
+    args: postArgs,
+    target: (a) => `Instagram, account ${a.account}, visible to everyone`,
+    effect: 'The video and the text become public within a few minutes. NEXORA can not take them back: delete the Reel in the Instagram app.',
+    describe: (a, seen) => `Post the video "${seen.title}" on Instagram as ${a.account}${seen.before ? ' (it was already posted there before)' : ''}`,
+    inspect: (tx, ctx, a) => checkPost(tx, ctx, a),
+    execute: (tx, ctx, a) => queuePost(tx, ctx, a),
   },
   'objective.activate': {
     kind: 'change', risk: 'low', automatable: true,

@@ -2,7 +2,8 @@ import express, { Router } from 'express';
 import { z } from 'zod';
 import { AppError, notFound } from '@nexora/shared';
 import { withTenant } from '@nexora/database';
-import { FORMATS, PhotoError, VOICES, VideoError, addPhoto, checkVideo, createVideo, importVideo, knownClaims, preparePhoto, removePhoto, saveScenes, scenesSchema, startStage, stopStage } from '@nexora/video';
+import { requestByPerson } from '@nexora/agents';
+import { FORMATS, PhotoError, VOICES, VideoError, addPhoto, captionField, checkVideo, composePost, createVideo, importVideo, instagramAccount, knownClaims, preparePhoto, removePhoto, saveScenes, scenesSchema, startStage, stopStage } from '@nexora/video';
 import { parse } from '../../lib/validate.js';
 import { text, paginationQuery, uuid } from '../../lib/schemas.js';
 import { fileName } from '../../lib/upload.js';
@@ -19,10 +20,11 @@ const createSchema = z.strictObject({ brief: text(4000), isPrivate: z.boolean().
   format: look.format.default('9:16'), voice: look.voice.default('af_heart'), accent: look.accent.default('#4f46e5') });
 const saveSchema = z.strictObject({ ...look, version: z.number().int().min(1), title: text(100), scenes: scenesSchema,
   source: z.enum(['person', 'claude']).default('person') }); // who wrote the text: what an AI claims is checked
+const postSchema = z.strictObject({ version: z.number().int().min(1), caption: captionField, aiLabel: z.boolean() });
 const listFields = { id: true, title: true, isPrivate: true, format: true, stage: true, progress: true, error: true, version: true, renderedVersion: true, durationMs: true, sizeBytes: true, createdAt: true };
 const PART = 2_000_000; // bytes sent per request to a player that asks for "the rest"
 
-/** Short videos of one business. The worker writes scripts and makes the files; nothing here publishes anything. */
+/** Short videos of one business. The worker writes scripts and makes the files; posting waits for an approval. */
 export function videoRoutes({ prisma }) {
   const r = Router({ mergeParams: true });
   const opts = { prisma };
@@ -65,10 +67,11 @@ export function videoRoutes({ prisma }) {
   });
 
   r.get('/:id', requirePermission('video.read'), async (req, res) => {
-    const video = await withTenant(req.tenant, (tx) => tx.video.findFirst({ where: { id: id(req), businessId: req.tenant.businessId },
-      include: { photos: { orderBy: { createdAt: 'asc' }, select: { id: true, name: true, width: true, height: true } } } }), opts);
+    const [video, instagram] = await withTenant(req.tenant, async (tx) => [await tx.video.findFirst({ where: { id: id(req), businessId: req.tenant.businessId },
+      include: { photos: { orderBy: { createdAt: 'asc' }, select: { id: true, name: true, width: true, height: true } },
+        posts: { orderBy: { createdAt: 'desc' }, take: 10, select: { id: true, account: true, version: true, status: true, url: true, error: true, createdAt: true } } } }), await instagramAccount(tx, req.tenant)], opts);
     if (!video) throw notFound('Video');
-    res.json({ data: video });
+    res.json({ data: { ...video, instagram } });
   });
 
   r.put('/:id', requirePermission('video.write'), async (req, res) => {
@@ -94,6 +97,18 @@ export function videoRoutes({ prisma }) {
   r.post('/:id/stop', requirePermission('video.write'), async (req, res) => {
     await withTenant(req.tenant, async (tx) => { await stopStage(tx, req.tenant, id(req)); await log(tx, req, 'video.stopped'); }, opts);
     res.json({ data: { id: req.params.id, stage: 'idle' } });
+  });
+
+  /** Asks for approval. An owner or admin decides on the Approvals page; only then does anything go to Instagram. */
+  r.post('/:id/post', requirePermission('video.write'), async (req, res) => {
+    const body = parse(postSchema, req.body);
+    const approval = await withTenant(req.tenant, async (tx) => {
+      const args = await composePost(tx, req.tenant, id(req), body);
+      const a = await requestByPerson(tx, req.tenant, { agentKey: 'marketing', tool: 'instagram.post', args });
+      await log(tx, req, 'video.post_requested', { version: body.version, account: args.account, approvalId: a.id });
+      return a;
+    }, { ...opts, timeout: 30_000 });
+    res.status(201).json({ data: { approvalId: approval.id } });
   });
 
   r.delete('/:id', requirePermission('video.delete'), async (req, res) => {

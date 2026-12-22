@@ -7,7 +7,7 @@ import { api } from '@/lib/api';
 import { useWorkspace, PageHeader } from '@/components/app-shell';
 import { WorkerNotice, useBusinessEvents } from '@/components/live';
 import { ConfirmDelete } from '@/components/knowledge';
-import { Photos, ScriptForm, VideoStatus, seconds } from '@/components/videos';
+import { Instagram, Photos, ScriptForm, VideoStatus, seconds } from '@/components/videos';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, Badge, EmptyState } from '@/components/ui/card';
 
@@ -96,6 +96,10 @@ export default function VideoPage() {
                 ) : null}
               </CardContent>
             </Card>
+            {video.renderedVersion ? <Card>
+              <CardHeader><div><CardTitle>Instagram</CardTitle><CardDescription>Posts this video as a Reel, after your approval.</CardDescription></div></CardHeader>
+              <CardContent><Instagram base={base} video={video} site={`/w/${workspaceId}/b/${businessId}`} disabled={working || dirty} canWrite={canWrite} /></CardContent>
+            </Card> : null}
             {imported ? null : <Card>
               <CardHeader><div><CardTitle>Photos</CardTitle><CardDescription>Your own pictures, up to 12. Use only photos you have the rights to.</CardDescription></div></CardHeader>
               <CardContent><Photos base={base} photos={video.photos} disabled={!canWrite || working} reload={load} /></CardContent>

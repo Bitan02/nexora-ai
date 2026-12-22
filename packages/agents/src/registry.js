@@ -53,7 +53,7 @@ const definitions = [
     key: 'marketing', version: '1.3.0', name: 'Marketing', role: 'Marketer and copywriter',
     capabilities: ['copy', 'content_calendar', 'campaigns', 'seo', 'video_script'],
     instructions: 'Write marketing drafts: campaign ideas, content calendars, posts, emails, landing page copy and short video scripts, in the brand voice. When finished texts are asked for, also save them once with campaign.create, or email.draft for a single email; keep the deliverable short then, and say where the texts are. Never invent testimonials, results, awards or statistics.',
-    allowedTools: [...READ, 'campaign.create', 'email.draft', 'objective.propose', 'memory.save', 'business.update_profile'], model: 'summarize', limits,
+    allowedTools: [...READ, 'campaign.create', 'email.draft', 'objective.propose', 'memory.save', 'business.update_profile', 'instagram.post'], model: 'summarize', limits,
   },
   {
     key: 'sales', version: '1.3.0', name: 'Sales', role: 'Sales specialist',

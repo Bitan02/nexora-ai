@@ -32,14 +32,15 @@ function byStatus(q, now) {
   return q.view === 'past' ? { OR: [{ status: { not: 'pending' } }, over] } : {};
 }
 
-/** What became of approved emails, contacts and pull requests. They are sent by the worker after the decision. */
+/** What became of approved emails, contacts, pull requests and videos. They are sent by the worker after the decision. */
 async function outcomes(tx, rows) {
   const ids = (key) => rows.flatMap((a) => a.executionResult?.[key] ?? []);
   const sent = ids('outboundIds').length ? await tx.outboundAction.findMany({ where: { id: { in: ids('outboundIds') } }, select: { id: true, status: true, error: true } }) : [];
   const pubs = ids('publicationId').length ? await tx.projectPublication.findMany({ where: { id: { in: ids('publicationId') } }, select: { id: true, status: true, error: true, url: true } }) : [];
-  const byId = new Map([...sent, ...pubs].map((x) => [x.id, x]));
+  const posts = ids('postId').length ? await tx.videoPost.findMany({ where: { id: { in: ids('postId') } }, select: { id: true, status: true, error: true, url: true } }) : [];
+  const byId = new Map([...sent, ...pubs, ...posts].map((x) => [x.id, x]));
   return (a) => {
-    const mine = [a.executionResult?.outboundIds ?? [], a.executionResult?.publicationId ?? []].flat();
+    const mine = [a.executionResult?.outboundIds ?? [], a.executionResult?.publicationId ?? [], a.executionResult?.postId ?? []].flat();
     if (!mine.length) return null;
     const found = mine.map((id) => byId.get(id)).filter(Boolean);
     const count = (...s) => found.filter((x) => s.includes(x.status)).length;

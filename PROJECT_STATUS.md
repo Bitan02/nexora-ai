@@ -6,7 +6,8 @@ _Last updated: 2026-12-21_
 
 **All 12 planned phases are built. Nothing is deployed, and nothing was created at AWS or GitHub.** Phase 12 brought a security review, a hardened production stack,
 tested backups, a load test, automated checks and the files for one small AWS server.
-No real Gmail, HubSpot or GitHub account is connected yet, so sending (also answers to customers) is tested only against stand-ins.
+No real Gmail, Instagram, HubSpot or GitHub account is connected yet, so sending (also answers to customers) and posting are tested only against stand-ins.
+Added after the phases (2026-12-21): posting finished videos on Instagram, always after an approval.
 Every number on the overview and in Analytics is counted from recorded work; only AI costs are estimates, and they are labelled so.
 Finance records and explains money but can't move it. Customer messages are read only by the AI on this PC. Procedures reach the agents once a person puts them into use.
 An email or a HubSpot contact leaves only after an approval that shows exactly what goes out.
@@ -108,7 +109,8 @@ AI budget ($5/business/month). Don't deploy before the MVP works locally.
 | **Connections** | ⚠️ only the refusal of a wrong GitHub token was tried live | `packages/integrations` + Integrations screen: Gmail (sign-in at Google, permission to send only), HubSpot and GitHub (key, tried out before it is saved). One per service and business. Keys are encrypted with `NEXORA_MASTER_KEY` and never shown again |
 | **Sales** | ✅ | `packages/crm` + screen: leads with stages, value, history and "do not contact", CSV import, HubSpot import. Agents see only numbers about leads, never who they are |
 | **Emails to leads** | ⚠️ sending not tried live | One text with `{{first_name}}`, `{{name}}`, `{{company}}`, filled in on this PC. At most 20 per approval and 40 in 24 hours. Agents write drafts but can never ask to send. An email whose fate is unclear is never sent again |
-| **Marketing** | ✅ | Campaigns with finished texts and dates, written by the Marketing agent, Claude or the owner. Invented numbers are marked and block "ready" and sending. Posts are copied by hand: nothing is published |
+| **Marketing** | ✅ | Campaigns with finished texts and dates, written by the Marketing agent, Claude or the owner. Invented numbers are marked and block "ready" and sending. Texts are copied by hand: nothing here is published |
+| **Posting on Instagram** | ⚠️ never tried with a real account | Creator Studio → text → approval that shows the video and the text → the worker uploads the file from this PC and posts it as a Reel. Tied to the exact file, at most once, 10 in 24 hours, needs autonomy level 3. Agents can never ask for it. The connection goes through Facebook and needs the owner's own free app at Meta |
 | **Agent evaluations** | ✅ | `packages/agents/evals`: 11 cases with the real prompts and checks; real replies are recorded and replayed in the tests |
 | **Approvals** | ✅ | Policy is plain code. Changes wait for an owner/admin, are bound to a hash of the exact action, run once in the same transaction as the decision, and expire after 7 days. The app's database role cannot edit a request's content |
 | **Approval center** | ✅ | Per business and for all businesses together: where it goes, what happens, who asked, who decided, what became of it. The person's access is checked again in the same transaction as the decision |
@@ -129,7 +131,7 @@ AI budget ($5/business/month). Don't deploy before the MVP works locally.
 | Lint | ✅ | ESLint 10 flat config, clean |
 | Smoke check | ✅ (no keys yet) | `npm run llm:smoke` lists models per configured provider and flags registry ids that don't exist; `--call` sends one tiny prompt each |
 
-### Test results (actually run): 368 passed
+### Test results (actually run): 383 passed
 
 * `@nexora/security` 11 (with encryption of keys and access per business), `@nexora/shared` 2
 * `@nexora/mcp` 11; `@nexora/llm-gateway` 43 (mocked HTTP; 17 cover Ollama, hybrid and private routing): error classification per class, adapter parsing,
@@ -137,7 +139,7 @@ AI budget ($5/business/month). Don't deploy before the MVP works locally.
   **acceptance 11** (bad keys tried once each, then no calls at all), circuit breaker,
   key redaction, **acceptance 12** (budget refuses before any HTTP call; workflow budget stops a run),
   schema repair then fallback.
-* `@nexora/api` 204 (real Postgres + Redis): Phase 1 suite + usage recording under RLS,
+* `@nexora/api` 213 (real Postgres + Redis): Phase 1 suite + usage recording under RLS,
   cross-tenant usage blocked, usage append-only, budgets (default, per business, hard),
   gateway refuses calls once the DB-recorded budget is spent, provider status hides keys.
 * `@nexora/agents` 23: policy at every autonomy level, unknown tools, message validation, fact check, 11 replayed evaluations.
@@ -148,7 +150,8 @@ AI budget ($5/business/month). Don't deploy before the MVP works locally.
 * `@nexora/projects` 20: file rules, secrets, broken links, invented claims, closed preview, replies of the AI, GitHub steps (stand-in), and 7 tests that attack the
   sandbox with real containers (skipped on a PC without Docker or the image).
 * 16 of the API tests cover projects with a scripted AI and sandbox: repair, cut-off answers, stop and restart, versions, roles, isolation, approval before GitHub.
-* `@nexora/integrations` 9: hidden recipients, Google sign-in, unclear and refused sends, HubSpot paging and saving (stand-ins).
+* 9 of the API tests cover Instagram with a stand-in for Meta: key of one page only, choice of account, approval, exact file and account, no repeats after a lost answer or a stop, roles, isolation.
+* `@nexora/integrations` 15: Instagram sign-in, upload and refusals, hidden recipients, Google sign-in, unclear and refused sends, HubSpot paging and saving (stand-ins).
 * `@nexora/crm` 7: CSV files, lead fields, filling in emails.
 * 19 of the API tests cover Phase 8: encrypted keys, sign-in state used once, roles, isolation, exact emails after approval, no repeats after a crash or lost answer,
   "do not contact" up to the last moment, daily limit, invented claims.
@@ -252,7 +255,7 @@ Billing and everything else that strangers would need (SECURITY_DESIGN §13), an
 37. Deleting a lead removes its history and sent emails here, but an approval request keeps the address and text it was about, and backups keep everything.
 38. The placeholders protect leads only if nobody types real names into a request to an agent. Text typed there goes to the AI like any other request.
 39. Leads and notes are stored unencrypted on this PC. Rules for cold emails differ by country; the owner has to know the ones that apply.
-40. Not built: publishing to social networks, spending on ads, calendar, Google Drive, Shopify, Stripe and Salesforce.
+40. Not built: publishing to social networks other than Instagram, posts with pictures, planned posting times, likes and views of posts, spending on ads, calendar, Google Drive, Shopify, Stripe and Salesforce.
 41. Tickets are typed or pasted by hand: NEXORA can't read a mailbox, and there is no automatic answer.
 42. Members and viewers who were added before Phase 10 no longer see finances, tickets and leads until an admin opens these for them (Workspace & members → Access).
 43. The privacy of tickets covers the ticket itself. Text pasted from one into a request to an agent goes to the AI like any other request.
@@ -269,6 +272,10 @@ Billing and everything else that strangers would need (SECURITY_DESIGN §13), an
 54. The free AI plans are small: Gemini has a daily limit, Groq takes about 8,000 tokens a minute, and Mistral needs a paid plan. When Gemini is used up, agents get shortened texts
     and wait for Groq's limit, so a goal takes several minutes and the results are weaker.
 
+55. Instagram was built from Meta's documents, which contradict each other in places (which key posts, whether posts of an app in development mode are public, whether the owner's own account
+    needs a review). The first real post will show it. Only Reels; the text is typed by the owner and its claims are not checked.
+56. Disconnecting Instagram does not withdraw the access at Facebook, because one sign-in there can serve several businesses. The owner removes it in the Facebook settings.
+
 ## Exact next steps
 
 Video skills in the owner's Claude Code (`~/.claude/skills`, installed 2026-12-21 with their OK; not part of this repository):
@@ -279,7 +286,7 @@ HyperFrames 0.10.58 (heygen-com, Apache 2.0: `hyperframes`, `hyperframes-cli`, `
 
 Still to try from Phase 5: one whole goal that needs web research, through the AI CEO.
 
-Still to try with real accounts (each needs the owner, steps in the README): Gmail with one email to the owner's own address, HubSpot, and one GitHub pull request.
+Still to try with real accounts (each needs the owner, steps in the README): Instagram with one video, Gmail with one email to the owner's own address, HubSpot, and one GitHub pull request.
 
 Also still to try: one action carried out by a rule at level 4, with a real AI.
 

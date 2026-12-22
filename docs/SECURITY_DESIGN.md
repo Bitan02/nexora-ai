@@ -86,6 +86,8 @@ Access per business (`packages/security/src/access.js`):
   128 processes, 45 s, output cut at 20 KB. Files go in through stdin; there are no mounts, no environment values and no Docker socket.
 * File names are checked (no hidden files, no `..`, only known text types) and files with keys or tokens are refused before anything is stored or run.
 * The preview runs in a frame with `sandbox="allow-scripts"` and a policy that blocks every connection. The API returns it only inside JSON.
+* Instagram: a person asks, an owner or admin sees the video and the text and approves, the worker checks the SHA-256 of the file and posts it. Agents can never ask. Only the key of the one Page is kept, encrypted;
+  the person's own Facebook key is thrown away after the sign-in. The key is sent to two fixed addresses only. Disconnecting deletes it here; the access at Facebook is removed there by the owner.
 * GitHub: a person asks, an owner or admin approves the exact version (hash), the worker sends the approved copy to a listed repository as a pull request.
   Hidden files are impossible, so a project can't add GitHub workflows. The token is stored encrypted and never logged.
 

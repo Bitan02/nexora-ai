@@ -40,7 +40,7 @@ import { auditRoutes } from './modules/audit/routes.js';
 import { healthRoutes } from './modules/health/routes.js';
 import { aiProviderRoutes, aiBusinessRoutes } from './modules/ai/routes.js';
 import { createVault } from '@nexora/security';
-import { googleFromEnv } from '@nexora/integrations';
+import { googleFromEnv, metaFromEnv } from '@nexora/integrations';
 import { searchConfigured } from '@nexora/research';
 import { createSearch } from '@nexora/knowledge';
 import { embedderFromEnv, createGateway, createHealthTracker, redisHealthStore, createPrismaUsageStore, providersFromEnv } from '@nexora/llm-gateway';
@@ -51,10 +51,10 @@ import { embedderFromEnv, createGateway, createHealthTracker, redisHealthStore, 
  *           config: import('./config.js').ApiConfig, logger?: import('pino').Logger,
  *           events?: ReturnType<typeof createEvents>,
  *           webSearch?: boolean, embedder?: ReturnType<typeof embedderFromEnv>,
- *           vault?: ReturnType<typeof createVault>, google?: ReturnType<typeof googleFromEnv>, fetch?: typeof globalThis.fetch,
+ *           vault?: ReturnType<typeof createVault>, google?: ReturnType<typeof googleFromEnv>, meta?: ReturnType<typeof metaFromEnv>, fetch?: typeof globalThis.fetch,
  *           llmProviders?: ReturnType<typeof providersFromEnv> }} deps
  */
-export function createApp({ prisma, redis, config, logger = createLogger('api'), events = createEvents({ redis, logger }), webSearch = searchConfigured(), embedder = embedderFromEnv(), llmProviders = providersFromEnv(), vault = createVault(), google = googleFromEnv(), fetch }) {
+export function createApp({ prisma, redis, config, logger = createLogger('api'), events = createEvents({ redis, logger }), webSearch = searchConfigured(), embedder = embedderFromEnv(), llmProviders = providersFromEnv(), vault = createVault(), google = googleFromEnv(), meta = metaFromEnv(), fetch }) {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', config.TRUST_PROXY);
@@ -103,7 +103,7 @@ export function createApp({ prisma, redis, config, logger = createLogger('api'),
   const invitations = invitationRoutes({ prisma, authLimiter });
   v1.use('/auth', authRoutes({ authService, config, prisma, authLimiter, limiter: (o) => rateLimit({ redis, logger, ...o }), invitedEmail: invitations.invitedEmail }));
 
-  const integration = integrationRoutes({ prisma, redis, vault, google, webOrigin: config.WEB_ORIGIN, fetch, logger });
+  const integration = integrationRoutes({ prisma, redis, vault, google, meta, webOrigin: config.WEB_ORIGIN, fetch, logger });
   v1.use('/oauth', authLimiter, integration.callback);
 
   v1.use('/invitations', invitations.links);

@@ -111,7 +111,7 @@ describe('connections', () => {
     await alice.http.post(`${root}/integrations/github`).send({ token: 'github-token-1', repos: ['../x'] }).expect(400);
     await alice.http.post(`${root}/integrations/github`).send({ token: 'github-token-1', repos: ['o/site'] }).expect(201);
     const list = (await alice.http.get(`${root}/integrations`)).body.data.services;
-    expect(list.map((s) => s.connection?.account)).toEqual([undefined, 'Account 42', 'o']);
+    expect(list.map((s) => s.connection?.account)).toEqual([undefined, undefined, 'Account 42', 'o']);
   });
 
   it('a key copied to another business can not be opened there', async () => {

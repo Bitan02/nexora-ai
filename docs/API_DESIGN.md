@@ -86,6 +86,7 @@ Base path `/api/v1`. JSON only. All input validated with Zod; unknown keys strip
   videos                    GET (also voices), POST {brief, isPrivate, targetSeconds, format, voice, accent}; /:id GET, PUT {version, title, scenes, …} (409 if changed), DELETE
   videos/import             POST raw MP4 (≤ 60 MB), title in X-File-Name: H.264/AAC, 9:16, 1:1 or 16:9, ≤ 10 minutes
   videos/:id/write|render   POST → 202 (409 while busy); /:id/stop POST; /:id/file GET (Range; ?download)
+  videos/:id/post           POST {version, caption, aiLabel} → {approvalId}: asks for approval to post on Instagram
   videos/:id/photos         POST raw bytes, name in X-File-Name; /:photoId GET, DELETE (409 while used)
   projects                  GET, POST {name, kind, brief, isPrivate, files?: [{path, content}] | null = let the AI write}; /:id GET, DELETE
   projects/:id/files        PUT {version, files, summary, source} saves a new version and checks it (409 if changed)
@@ -93,7 +94,7 @@ Base path `/api/v1`. JSON only. All input validated with Zod; unknown keys strip
   projects/:id/versions/:n  /preview GET {page, html} as JSON; /zip GET; /restore, /confirm-claims POST
   projects/:id/publish      POST {version, contentHash, repo, folder, title} → an approval request, nothing is sent yet
   projects (Creator)        CRUD; /:id/files; /:id/builds POST
-  integrations              GET; /google/start POST → {url}; /hubspot, /github POST {token, repos?}; /google/settings PUT {signature}; /:key DELETE
+  integrations              GET; /google/start and /instagram/start POST → {url}; /instagram/choices GET; /instagram/choose POST {id}; /hubspot, /github POST {token, repos?}; /google/settings PUT {signature}; /:key DELETE
   sales/leads               GET ?stage&q, POST; /import POST {csv}; /import-hubspot POST; /:id GET, PATCH, DELETE; /:id/notes POST
   sales/pipeline|outbound   GET
   sales/emails              POST {contentId, version, leadIds} → approval request; /preview POST → the finished emails

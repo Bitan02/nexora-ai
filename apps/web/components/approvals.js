@@ -23,13 +23,20 @@ function Outcome({ outcome: o }) {
 }
 
 /** Emails and contacts in a form people can check. The exact data stays below it. */
-function Readable({ approval: { tool, args } }) {
+function Readable({ approval: { tool, args }, basePath }) {
   if (tool === 'email.send') return (
     <ul className="max-h-96 space-y-2 overflow-y-auto">{args.messages.map((m) => (
       <li key={m.leadId} className="rounded-lg border border-border p-3 text-xs"><p className="break-words"><span className="text-muted-foreground">To: </span>{m.to}</p><p className="break-words font-medium">{m.subject}</p><p className="mt-2 whitespace-pre-wrap break-words">{m.body}</p></li>
     ))}</ul>
   );
   if (tool === 'support.reply') return <div className="max-h-96 overflow-y-auto rounded-lg border border-border p-3 text-xs"><p className="break-words"><span className="text-muted-foreground">To: </span>{args.to}</p><p className="break-words font-medium">{args.subject}</p><p className="mt-2 whitespace-pre-wrap break-words">{args.body}</p></div>;
+  if (tool === 'instagram.post') return (
+    <div className="space-y-2 rounded-lg border border-border p-3 text-xs">
+      <video controls preload="metadata" src={`/api/v1${basePath}/videos/${args.videoId}/file?v=${args.version}`} className="max-h-80 rounded-lg bg-black" />
+      <p className="whitespace-pre-wrap break-words">{args.caption || 'No text'}</p>
+      <p className="text-muted-foreground">{args.aiLabel ? 'Marked as made with AI' : 'Not marked as made with AI'}</p>
+    </div>
+  );
   if (tool === 'hubspot.save_contacts') return <ul className="space-y-1 text-xs">{args.contacts.map((c) => <li key={c.leadId} className="break-words">{[`${c.firstname} ${c.lastname}`.trim(), c.email, c.company, c.phone].filter(Boolean).join(' · ')}</li>)}</ul>;
   return null;
 }
@@ -66,7 +73,7 @@ function ApprovalItem({ approval: a, basePath, canDecide, onDecided }) {
       </dl>
       {a.outcome ? <Outcome outcome={a.outcome} /> : null}
       {a.reason ? <p className="break-words text-xs"><span className="text-muted-foreground">The agent&apos;s reason: </span>{a.reason}</p> : null}
-      <Readable approval={a} />
+      <Readable approval={a} basePath={basePath} />
       <details className="text-xs">
         <summary className="cursor-pointer text-muted-foreground">Exact action</summary>
         <pre className="mt-2 overflow-x-auto whitespace-pre-wrap break-words rounded-lg bg-muted/50 p-3">{a.tool}{'\n'}{JSON.stringify(a.args, null, 2)}</pre>

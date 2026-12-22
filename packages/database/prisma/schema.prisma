@@ -755,6 +755,7 @@ model Video {
   business Business     @relation(fields: [businessId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
   photos   VideoPhoto[]
   file     VideoFile?
+  posts    VideoPost[]
 
   @@unique([id, businessId])
   @@index([businessId, createdAt(sort: Desc)])
@@ -793,6 +794,37 @@ model VideoFile {
   @@unique([videoId, businessId])
   @@index([workspaceId])
   @@map("video_files")
+}
+
+/// One approved video on its way to a social network. Created only by an approval.
+model VideoPost {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  videoId     String   @map("video_id") @db.Uuid
+  workspaceId String   @map("workspace_id") @db.Uuid
+  businessId  String   @map("business_id") @db.Uuid
+  channel     String /// instagram
+  accountId   String   @map("account_id")
+  account     String
+  caption     String
+  aiLabel     Boolean  @map("ai_label")
+  version     Int
+  /// SHA-256 of the approved file. Another file is never sent.
+  contentHash String   @map("content_hash") @db.Char(64)
+  status      String   @default("waiting") /// waiting | sending | done | failed | unknown
+  /// The prepared upload at Instagram, to look up what became of it.
+  containerId String?  @map("container_id")
+  externalId  String?  @map("external_id")
+  url         String?
+  error       String?
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  video Video @relation(fields: [videoId, businessId], references: [id, businessId], onDelete: Cascade)
+
+  @@index([videoId, createdAt(sort: Desc)])
+  @@index([businessId, createdAt(sort: Desc)])
+  @@index([workspaceId])
+  @@map("video_posts")
 }
 
 enum ProjectStage {
@@ -887,12 +919,12 @@ model Integration {
   id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   workspaceId   String   @map("workspace_id") @db.Uuid
   businessId    String   @map("business_id") @db.Uuid
-  provider      String /// google | hubspot | github
+  provider      String /// google | instagram | hubspot | github
   status        String   @default("connected") /// connected | problem
   /// Which account it is, for example the email address.
   account       String
   scopes        Json     @default("[]")
-  /// google: { signature }, github: { repos }
+  /// google: { signature }, github: { repos }, instagram: { accountId, page }
   settings      Json     @default("{}")
   error         String?
   connectedById String?  @map("connected_by_id") @db.Uuid

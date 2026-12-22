@@ -38,7 +38,7 @@ packages/research   web search and safe page reading
 packages/knowledge  documents, notes and search
 packages/video  scripts, voice, captions and rendering of short videos
 packages/projects  small websites and programs: files, checks, sandbox, preview, GitHub
-packages/integrations  Gmail, HubSpot and saved connections
+packages/integrations  Gmail, Instagram, HubSpot and saved connections
 packages/crm       leads, campaigns, emails to leads
 packages/finance   income, expenses, budgets and reports
 packages/operations  customer tickets, procedures and workload
@@ -155,6 +155,15 @@ Then restart the API and the worker, and open **Integrations** in the business.
   5. Under Integrations, sign in with Google, tick the box for sending emails, and save your signature.
 
   While the registration is in "Testing", Google ends the connection after 7 days; then sign in again.
+* **Instagram** (posting finished videos as Reels, free): it goes through Facebook, because only that way takes the video straight from this PC.
+  1. In the Instagram app, switch to a professional account (business or creator). Create a Facebook Page and link the two.
+  2. On developers.facebook.com, create an app with your own Facebook account and add the Instagram API **with Facebook login**. The names of the buttons change now and then.
+  3. In its Facebook Login settings, enter the redirect address `http://localhost:3000/api/v1/oauth/instagram/callback`.
+  4. Put the app ID and the app secret in `.env` as `META_APP_ID` and `META_APP_SECRET`, and restart the API and the worker.
+  5. Under Integrations, sign in with Facebook. Tick the Page and the Instagram account, and allow everything that is asked.
+  6. Then switch the app to "Live" at Meta: what an app in development mode posts may be visible only to you. Meta may ask for the address of a privacy policy.
+
+  To post: open a finished video in Creator Studio, write the text, ask for approval, and approve it under Approvals. This needs autonomy level 3. Your own account should need no review by Meta.
 
 To write to leads: add or import them under Sales, let the Sales agent write a text, choose leads, look at the finished emails and ask for approval. Sending needs autonomy level 3.
 Try it with your own address first.
@@ -170,7 +179,7 @@ Try it with your own address first.
 
 * **People**: under *Workspace & members*, press "Access" next to a person. Choose which businesses they can open, their role there, and whether they see finance, customer tickets and leads.
   These three are closed for members and viewers until you open them. Owners and admins see everything.
-* **Agents**: the autonomy level is in the settings of each business. 1 = advice only, 2 = drafts, and changes inside NEXORA after your approval, 3 = also emails, HubSpot and GitHub after your approval,
+* **Agents**: the autonomy level is in the settings of each business. 1 = advice only, 2 = drafts, and changes inside NEXORA after your approval, 3 = also emails, Instagram, HubSpot and GitHub after your approval,
   4 = like 3, but your rules can let an agent do small internal things without asking.
 * **Rules** for level 4 are under *Approvals → Autonomy*. They end by themselves, and you can end them at any time. Emails and other actions outside NEXORA always need a person.
 * **All approvals** collects the requests of all your businesses. The **Audit log** shows admins who did what, and when.

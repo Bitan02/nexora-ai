@@ -220,3 +220,5 @@ and is checked against business/workflow budgets **before** the call.
 | D62 | No SSH, no stored cloud keys: Session Manager, Run Command and short-lived GitHub sign-ins | Nothing to steal or to forget |
 | D63 | A backup counts only after it was restored into a temporary database | Backups that were never restored tend to fail when they are needed |
 | D64 | Prisma stays at 6.19 with two of its packages forced to fixed versions | Removes the known weaknesses without the large change to version 7 |
+| D65 | Instagram is connected through Facebook Login, not Instagram Login | Only this way uploads a file directly. The other one needs the video at a public web address, which a PC at home doesn't have |
+| D66 | A post is tied to the SHA-256 of the file and made public at most once; an unclear answer is looked up at Instagram, never repeated | A re-made video can't slip in, and nothing appears twice |

@@ -76,6 +76,7 @@ USING (
 | KnowledgeChunk (`knowledge_chunks`) | 6 ✅ | business | document_id or memory_id (exactly one), ordinal, page, content, is_private, embedding vector(768), embedding_model, words (tsvector, generated) |
 | Video (`videos`) | 7 ✅ | business | title, brief, is_private, format, voice, accent, scenes (JSON, checked with Zod), unverified claims, version, stage, progress, error, rendered_version |
 | VideoPhoto (`video_photos`) | 7 ✅ | business | a photo of one video, re-encoded; rows can't be changed |
+| VideoPost (`video_posts`) | 13 ✅ | business | one approved post on Instagram: account, caption, AI label, version and SHA-256 of the file (the app can't change these), status, address |
 | VideoFile (`video_files`) | 7 ✅ | business | the MP4, stored uncompressed so parts can be read quickly |
 | Project (`projects`) | 7 ✅ | business | name, kind (website, tool), brief, is_private, version, stage, job, error |
 | ProjectVersion (`project_versions`) | 7 ✅ | business | all files as JSON, content hash, summary, origin (ai, claude, person), unverified claims, check result. The app may change only the last two |

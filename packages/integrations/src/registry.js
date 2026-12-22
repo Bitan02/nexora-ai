@@ -4,8 +4,12 @@
  */
 export const PROVIDERS = {
   google: {
-    name: 'Gmail', auth: 'oauth', does: [{ kind: 'execute', text: 'Send emails you approved, from your address' }],
+    name: 'Gmail', auth: 'oauth', signIn: 'Google', keys: 'GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET', does: [{ kind: 'execute', text: 'Send emails you approved, from your address' }],
     never: 'It cannot read, change or delete your emails.',
+  },
+  instagram: {
+    name: 'Instagram', auth: 'oauth', signIn: 'Facebook', keys: 'META_APP_ID and META_APP_SECRET', does: [{ kind: 'read', text: 'Read the name of your account' }, { kind: 'execute', text: 'Videos you approved, as public Reels on your account' }],
+    never: 'It never reads messages, and never deletes posts, follows, likes or comments.',
   },
   hubspot: {
     name: 'HubSpot', auth: 'token', does: [{ kind: 'read', text: 'Import contacts as leads when you ask' }, { kind: 'create', text: 'Add leads you approved as contacts' }, { kind: 'update', text: 'Update contacts with the same email address' }],

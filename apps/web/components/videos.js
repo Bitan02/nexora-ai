@@ -150,3 +150,42 @@ export function Photos({ base, photos, disabled, reload }) {
     </div>
   );
 }
+
+const POSTED = { waiting: ['warning', 'Waiting'], sending: ['warning', 'Being posted'], done: ['success', 'Posted'], failed: ['warning', 'Not posted'], unknown: ['warning', 'Unclear'] };
+
+/** Ask for approval to post the finished file. Nothing is public before an owner or admin approved it. */
+export function Instagram({ base, video: v, site, disabled, canWrite }) {
+  const [caption, setCaption] = useState('');
+  const [aiLabel, setAiLabel] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  const [asked, setAsked] = useState(false);
+  const ask = async (e) => {
+    e.preventDefault(); setBusy(true); setError(null);
+    try { await api(`${base}/post`, { method: 'POST', body: { version: v.version, caption, aiLabel } }); setAsked(true); } catch (err) { setError(err.message); } finally { setBusy(false); }
+  };
+  const block = v.renderedVersion !== v.version ? 'The script was changed after this video was made. Make it again first.' : v.unverified.length ? 'First correct or remove the marked claims.' : null;
+  return (
+    <div className="space-y-3 text-xs">
+      {v.isPrivate ? <p className="text-muted-foreground">Private videos never leave this PC.</p>
+        : !v.instagram ? <p className="text-muted-foreground">Not connected. <a href={`${site}/integrations`} className="text-primary hover:underline">Connect Instagram</a></p>
+          : block ? <p className="text-muted-foreground">{block}</p>
+            : canWrite ? asked ? <p>Waiting for approval. <a href={`${site}/approvals`} className="text-primary hover:underline">Open approvals</a></p> : (
+              <form onSubmit={ask} className="space-y-3">
+                <Field label="Text under the video" htmlFor="ig-caption" hint={`${caption.length} of 2,200 characters, at most 30 hashtags. Say how people can reach you.`}><Textarea id="ig-caption" rows={5} maxLength={2200} value={caption} onChange={(e) => setCaption(e.target.value)} /></Field>
+                <label className="flex items-start gap-2"><input type="checkbox" checked={aiLabel} onChange={(e) => setAiLabel(e.target.checked)} className="mt-0.5" /><span>Mark as made with AI. Keep this on for videos with an AI voice or AI pictures.</span></label>
+                <Button size="sm" type="submit" disabled={busy || disabled}>Ask for approval to post as {v.instagram}</Button>
+              </form>
+            ) : null}
+      {error ? <p role="alert" className="text-destructive">{error}</p> : null}
+      {v.posts.length ? (
+        <ul className="space-y-2">{v.posts.map((p) => (
+          <li key={p.id} className="space-y-1">
+            <span className="flex items-center justify-between gap-2"><span className="truncate">{new Date(p.createdAt).toLocaleDateString()} → {p.url?.startsWith('https://') ? <a href={p.url} target="_blank" rel="noreferrer" className="text-primary hover:underline">{p.account}</a> : p.account}</span><Badge tone={POSTED[p.status][0]}>{POSTED[p.status][1]}</Badge></span>
+            {p.error ? <span className="block text-destructive">{p.error}</span> : null}
+          </li>
+        ))}</ul>
+      ) : null}
+    </div>
+  );
+}

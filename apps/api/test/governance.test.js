@@ -273,8 +273,8 @@ describe('audit log', () => {
 
 describe('every address of the API', () => {
   it('names the permission it needs', () => {
-    // Before sign-in, about oneself, or checked inside: leaving a workspace, an invitation link, and the way back from Google.
-    const open = ["links.post('/preview'", "links.post('/accept'", "root.get('/'", "root.post('/'", "scoped.delete('/members/:userId'", "callback.get('/google/callback'"];
+    // Before sign-in, about oneself, or checked inside: leaving a workspace, an invitation link, and the way back from Google or Facebook.
+    const open = ["links.post('/preview'", "links.post('/accept'", "root.get('/'", "root.post('/'", "scoped.delete('/members/:userId'", "callback.get('/:provider/callback'"];
     const missing = [];
     for (const name of readdirSync(new URL('../src/modules', import.meta.url))) {
       if (['auth', 'health'].includes(name)) continue;

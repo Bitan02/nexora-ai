@@ -9,9 +9,18 @@ import { Field, Input, Textarea } from '@/components/ui/input';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, Badge } from '@/components/ui/card';
 
 const RESULT = {
-  connected: ['ok', 'Gmail is connected. Now add your signature below.'], cancelled: ['bad', 'Gmail was not connected: the sign-in was cancelled.'],
-  missing_permission: ['bad', 'Gmail was not connected: the box for sending emails was not ticked at Google. Try again and tick it.'],
-  failed: ['bad', 'Gmail could not be connected. Try again.'],
+  google: {
+    connected: ['ok', 'Gmail is connected. Now add your signature below.'], cancelled: ['bad', 'Gmail was not connected: the sign-in was cancelled.'],
+    missing_permission: ['bad', 'Gmail was not connected: the box for sending emails was not ticked at Google. Try again and tick it.'],
+    failed: ['bad', 'Gmail could not be connected. Try again.'],
+  },
+  instagram: {
+    connected: ['ok', 'Instagram is connected. You can now post a finished video from Creator Studio.'], cancelled: ['bad', 'Instagram was not connected: the sign-in was cancelled.'],
+    missing_permission: ['bad', 'Instagram was not connected: not everything was allowed at Facebook. Try again and allow all of it.'],
+    no_account: ['bad', 'No Instagram account was found. It needs to be a professional account that is linked to a Facebook Page, and both have to be ticked at Facebook.'],
+    choose: ['ok', 'Almost done: choose the Instagram account for this business below.'],
+    failed: ['bad', 'Instagram could not be connected. Try again.'],
+  },
 };
 const KIND = { read: 'Reads', create: 'Adds', update: 'Changes', execute: 'Sends' };
 const HELP = {
@@ -31,9 +40,9 @@ export default function IntegrationsPage() {
   }, [base]);
   useBusinessEvents(base, load);
   useEffect(() => { // shown once, then removed from the address
-    const r = new URLSearchParams(window.location.search).get('google');
-    if (!r) return;
-    setResult(RESULT[r] ?? null);
+    const [service, r] = [...new URLSearchParams(window.location.search)].find(([k]) => Object.hasOwn(RESULT, k)) ?? [];
+    if (!service) return;
+    setResult(RESULT[service][r] ?? null);
     window.history.replaceState(null, '', window.location.pathname);
   }, []);
   const canManage = role === 'owner' || role === 'admin';
@@ -45,13 +54,13 @@ export default function IntegrationsPage() {
         {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
         {result ? <p role="status" className={`rounded-lg border px-4 py-3 text-sm ${result[0] === 'ok' ? 'border-emerald-500/40 bg-emerald-500/10' : 'border-amber-500/40 bg-amber-500/10'}`}>{result[1]}</p> : null}
         {data && !data.encryptionReady ? <p className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs">Keys are stored encrypted, and that needs to be set up once: run <code>npm run setup:key</code>, then restart the API and the worker.</p> : null}
-        {data ? data.services.map((s) => <Service key={s.key} service={s} base={`${base}/integrations/${s.key}`} canManage={canManage} ready={data.encryptionReady} redirectUri={data.redirectUri} onChange={load} />) : !error ? <p className="text-sm text-muted-foreground">Loading…</p> : null}
+        {data ? data.services.map((s) => <Service key={s.key} service={s} base={`${base}/integrations/${s.key}`} canManage={canManage} ready={data.encryptionReady} onChange={load} />) : !error ? <p className="text-sm text-muted-foreground">Loading…</p> : null}
       </div>
     </>
   );
 }
 
-function Service({ service: s, base, canManage, ready, redirectUri, onChange }) {
+function Service({ service: s, base, canManage, ready, onChange }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [asking, setAsking] = useState(false);
@@ -62,7 +71,7 @@ function Service({ service: s, base, canManage, ready, redirectUri, onChange }) 
   const disconnect = () => act(async () => {
     const { data } = await api(base, { method: 'DELETE' });
     setAsking(false);
-    setNote(data.revoked ? 'Disconnected, and the access was also withdrawn at Google.' : `Disconnected. The key was deleted here. Also remove the access at ${s.auth === 'oauth' ? 'Google' : s.name}.`);
+    setNote(data.revoked ? 'Disconnected, and the access was also withdrawn.' : `Disconnected. The key was deleted here. Also remove the access at ${s.signIn ?? s.name}.`);
     await onChange();
   });
 
@@ -78,12 +87,14 @@ function Service({ service: s, base, canManage, ready, redirectUri, onChange }) 
           <li className="text-muted-foreground">{s.never}</li>
         </ul>
         {c?.error ? <p className="text-destructive">{c.error}</p> : null}
-        {!s.configured ? <p>To use it, register NEXORA at Google once and put GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in <code>.env</code>. The steps are in the README. The redirect address is <code className="break-all">{redirectUri}</code></p> : null}
+        {!s.configured ? <p>To use it, register NEXORA at {s.signIn} once and put {s.keys} in <code>.env</code>. The steps are in the README. The redirect address is <code className="break-all">{s.redirectUri}</code></p> : null}
         {canManage && ready && s.configured && (!c || c.status !== 'connected') ? (s.auth === 'oauth'
-          ? <Button size="sm" disabled={busy} onClick={signIn}>Sign in with Google</Button>
+          ? <Button size="sm" disabled={busy} onClick={signIn}>Sign in with {s.signIn}</Button>
           : <KeyForm service={s} base={base} onChange={onChange} />) : null}
+        {canManage && s.key === 'instagram' && s.configured ? <ChooseAccount base={base} onChange={onChange} /> : null}
         {!canManage && !c ? <p className="text-muted-foreground">An owner or admin can connect it.</p> : null}
         {c && s.key === 'google' ? <Signature key={c.settings.signature ?? ''} base={base} value={c.settings.signature ?? ''} canManage={canManage} onChange={onChange} /> : null}
+        {c?.settings.page ? <p><span className="text-muted-foreground">Facebook Page: </span>{c.settings.page}</p> : null}
         {c?.settings.repos ? <p><span className="text-muted-foreground">Repositories: </span>{c.settings.repos.join(', ')}</p> : null}
         {c && canManage ? (asking ? (
           <div className="flex flex-wrap items-center gap-2"><span>Disconnect {s.name}? Requests that still wait can then not be carried out.</span>
@@ -93,6 +104,23 @@ function Service({ service: s, base, canManage, ready, redirectUri, onChange }) 
         {error ? <p role="alert" className="text-destructive">{error}</p> : null}
       </CardContent>
     </Card>
+  );
+}
+
+/** Shown only after a sign-in that allowed several Instagram accounts. */
+function ChooseAccount({ base, onChange }) {
+  const [accounts, setAccounts] = useState([]);
+  const [error, setError] = useState(null);
+  const load = useCallback(() => api(`${base}/choices`).then((r) => setAccounts(r.data), (e) => setError(e.message)), [base]);
+  useEffect(() => { load(); }, [load]);
+  const choose = async (id) => { setError(null); try { await api(`${base}/choose`, { method: 'POST', body: { id } }); setAccounts([]); await onChange(); } catch (e) { setError(e.message); } };
+  if (!accounts.length && !error) return null;
+  return (
+    <div className="space-y-2">
+      {accounts.length ? <p className="font-medium">Which account belongs to this business?</p> : null}
+      <ul className="space-y-2">{accounts.map((a) => <li key={a.id} className="flex flex-wrap items-center gap-2"><Button size="sm" variant="outline" onClick={() => choose(a.id)}>@{a.username}</Button><span className="text-muted-foreground">Facebook Page: {a.page}</span></li>)}</ul>
+      {error ? <p role="alert" className="text-destructive">{error}</p> : null}
+    </div>
   );
 }
 

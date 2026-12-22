@@ -10,7 +10,7 @@ import { createGateway, createHealthTracker, createPrismaUsageStore, providersFr
 import { createRunner, relayJobs } from '@nexora/agents';
 import { createWeb } from '@nexora/research';
 import { createIndexer, createSearch } from '@nexora/knowledge';
-import { createVideoMaker } from '@nexora/video';
+import { createPoster, createVideoMaker } from '@nexora/video';
 import { createVault } from '@nexora/security';
 import { createSender } from '@nexora/crm';
 import { createAnswerer } from '@nexora/operations';
@@ -96,8 +96,13 @@ const sender = createSender({ prisma, vault, notify, logger, audit: writeAudit }
 const outboundWorker = new Worker('outbound', (job) => sender.run(job.data, { lastTry: job.attemptsMade + 1 >= job.opts.attempts }), { connection, concurrency: 1 });
 outboundWorker.on('failed', (job, err) => logger.error({ jobId: job?.id, err: err.message }, 'outbound job failed'));
 
-const queues = { support: new Queue('support', { connection }), outbound: new Queue('outbound', { connection }), agent: new Queue('agent-runs', { connection }), workflow: new Queue('workflows', { connection }), document: new Queue('documents', { connection }), video: new Queue('videos', { connection }), project: new Queue('projects', { connection }) };
-const QUEUE_OF = { 'agent.run': 'agent', 'agent.recheck': 'agent', 'workflow.tick': 'workflow', 'document.index': 'document', 'memory.index': 'document', 'video.write': 'video', 'video.render': 'video', 'project.write': 'project', 'project.check': 'project', 'project.publish': 'project', 'outbound.send': 'outbound', 'ticket.answer': 'support' };
+// Approved videos for Instagram. Apart from the emails, because Instagram takes minutes to prepare a video.
+const poster = createPoster({ prisma, vault, notify, logger, audit: writeAudit });
+const socialWorker = new Worker('social', (job) => poster.run(job.data, { lastTry: job.attemptsMade + 1 >= job.opts.attempts }), { connection, concurrency: 1 });
+socialWorker.on('failed', (job, err) => logger.error({ jobId: job?.id, err: err.message }, 'social job failed'));
+
+const queues = { social: new Queue('social', { connection }), support: new Queue('support', { connection }), outbound: new Queue('outbound', { connection }), agent: new Queue('agent-runs', { connection }), workflow: new Queue('workflows', { connection }), document: new Queue('documents', { connection }), video: new Queue('videos', { connection }), project: new Queue('projects', { connection }) };
+const QUEUE_OF = { 'agent.run': 'agent', 'agent.recheck': 'agent', 'workflow.tick': 'workflow', 'document.index': 'document', 'memory.index': 'document', 'video.write': 'video', 'video.render': 'video', 'video.post': 'social', 'project.write': 'project', 'project.check': 'project', 'project.publish': 'project', 'outbound.send': 'outbound', 'ticket.answer': 'support' };
 const deliver = (job) => {
   const queue = QUEUE_OF[job.kind];
   // Rechecks, workflow steps, document, video and project jobs are safe to repeat; an agent run is attempted once per run row.
@@ -133,7 +138,7 @@ async function shutdown(signal) {
   clearInterval(tidying);
   await relaying;
   // close() waits for in-flight jobs to finish before resolving.
-  await Promise.all([systemWorker.close(), agentWorker.close(), flowWorker.close(), documentWorker.close(), videoWorker.close(), projectWorker.close(), outboundWorker.close(), supportWorker.close(), ...Object.values(queues).map((q) => q.close())]);
+  await Promise.all([systemWorker.close(), agentWorker.close(), flowWorker.close(), documentWorker.close(), videoWorker.close(), projectWorker.close(), outboundWorker.close(), socialWorker.close(), supportWorker.close(), ...Object.values(queues).map((q) => q.close())]);
   await disconnectPrisma();
   await connection.del(HEARTBEAT_KEY).catch(() => {});
   await connection.quit();
