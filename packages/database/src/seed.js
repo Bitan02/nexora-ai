@@ -40,7 +40,7 @@ if (!ws) {
       description: 'Residential real estate brokerage.' },
   ]) {
     await prisma.business.create({
-      data: { ...b, workspaceId: ws.id, profile: { create: { workspaceId: ws.id } } },
+      data: { ...b, workspaceId: ws.id, profile: { create: {} } },
     });
   }
 }
